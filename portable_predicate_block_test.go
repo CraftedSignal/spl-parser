@@ -85,6 +85,26 @@ func TestSPLPortableNegationNestedGroupAndBounds(t *testing.T) {
 	}
 }
 
+func TestSPLPortableNegationDoesNotTreatUnicodeWordSuffixAsNOT(t *testing.T) {
+	for _, text := range []string{
+		`caféNOT (foo="x")`,
+		"cafe\u0301NOT (foo=\"x\")",
+	} {
+		if portableNegatedAt(text, strings.Index(text, "foo"), false) {
+			t.Errorf("NOT suffix inside Unicode word unexpectedly negated the group in %q", text)
+		}
+	}
+	if hasWordAt("NOTé", 0, "NOT") || hasWordAt("NOT\u0301", 0, "NOT") {
+		t.Fatal("NOT followed by a Unicode word character was treated as a keyword")
+	}
+}
+
+func TestSPLUnicodeSearchTermDoesNotNegateFollowingGroup(t *testing.T) {
+	text := `caféNOT (foo="x")`
+	result := ExtractConditions(text)
+	requireSPLCondition(t, result.Conditions, "foo", "=", "x", false)
+}
+
 func TestDatasetPowerQueryFunctionValueIgnoresTripleBacktickComment(t *testing.T) {
 	query := "| dataset account=xdr method=powerquery search=\"| where user=if(size>5 ``` comment ) inside ```, \\\"big\\\", \\\"small\\\")\""
 	result := ExtractConditions(query)
