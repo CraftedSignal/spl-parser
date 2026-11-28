@@ -1215,20 +1215,24 @@ func hasWordAt(text string, pos int, word string) bool {
 	if !strings.EqualFold(text[pos:pos+len(word)], word) {
 		return false
 	}
-	if pos > 0 && isPortableWordByte(text[pos-1]) {
-		return false
+	if pos > 0 {
+		previous, _ := utf8.DecodeLastRuneInString(text[:pos])
+		if isPortableWordRune(previous) {
+			return false
+		}
 	}
-	if pos+len(word) < len(text) && isPortableWordByte(text[pos+len(word)]) {
-		return false
+	if end := pos + len(word); end < len(text) {
+		next, _ := utf8.DecodeRuneInString(text[end:])
+		if isPortableWordRune(next) {
+			return false
+		}
 	}
 	return true
 }
 
-func isPortableWordByte(c byte) bool {
-	return c == '_' || c == '.' || c == '-' ||
-		(c >= 'a' && c <= 'z') ||
-		(c >= 'A' && c <= 'Z') ||
-		(c >= '0' && c <= '9')
+func isPortableWordRune(r rune) bool {
+	return r == '_' || r == '.' || r == '-' ||
+		unicode.IsLetter(r) || unicode.IsNumber(r) || unicode.IsMark(r)
 }
 
 func extractQuotedSearchOptionConditions(query string, depth int, budget *parseBudget) []Condition {
