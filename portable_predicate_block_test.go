@@ -102,7 +102,12 @@ func TestSPLPortableNegationDoesNotTreatUnicodeWordSuffixAsNOT(t *testing.T) {
 func TestSPLUnicodeSearchTermDoesNotNegateFollowingGroup(t *testing.T) {
 	text := `caféNOT (foo="x")`
 	result := ExtractConditions(text)
-	requireSPLCondition(t, result.Conditions, "foo", "=", "x", false)
+	if len(result.Errors) != 0 || len(result.Conditions) != 1 {
+		t.Fatalf("conditions=%+v errors=%q", result.Conditions, result.Errors)
+	}
+	if result.Conditions[0].Field != "foo" || result.Conditions[0].Negated {
+		t.Fatalf("condition = %+v, want non-negated foo condition", result.Conditions[0])
+	}
 }
 
 func TestDatasetPowerQueryFunctionValueIgnoresTripleBacktickComment(t *testing.T) {
