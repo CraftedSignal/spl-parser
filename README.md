@@ -93,6 +93,31 @@ projection when scalars occur. Malformed or unresolved syntax still reports
 `ExpressionIncomplete`; resource entries such as `_spl.outputlookup` do not
 become expression leaves.
 
+`HasComplexWhereConditions` checks both flat conditions and preserved scalar
+leaves in this result's own `where` stages. It returns true for unevaluated
+scalars (including `len(user)>2`), the existing match/like/cidrmatch operators,
+and negated where conditions. Stage IDs keep predicates from other commands
+from borrowing an unrelated `where` stage. Without stage provenance, a
+potentially complex predicate is conservatively treated as belonging to
+`where`. An errored result, incomplete or malformed expression, a cycle, or exhaustion of the
+65,536-item structural work limit also returns true when classification cannot
+be established. This helper does not validate or execute scalar syntax. Child
+query results must be checked separately. No `where` command or stage means
+false for an ordinarily sized result; plain equality filters remain false.
+See the SPL1 [where reference](https://help.splunk.com/en/splunk-enterprise/spl-search-reference/9.1/search-commands/where)
+and [text functions](https://help.splunk.com/en/splunk-enterprise/spl-search-reference/9.1/evaluation-functions/text-functions).
+
+`GetEventTypeFromConditions` retains its first-positive-equality heuristic:
+it recognizes the exact field names `EventCode` and `EventID`, and the exact
+metadata field `sourcetype`. Differently cased fields are distinct, as required
+by Splunk's [field-name case sensitivity](https://help.splunk.com/?resourceId=Splunk_SearchTutorial_Usefieldstosearch).
+Sourcetype value matching for `sysmon` remains case-insensitive. Negated and
+non-equality predicates do not select a type; among qualifying conditions the
+first value wins, including the first IN alternative. This is a compatibility
+hint, not proof that every Boolean branch, transformed field, or output row has
+the selected event type. Consult the expression, conditions, and dataflow for
+those decisions.
+
 `ParseResult.Dataflow` and `SemanticQuery.Dataflow` record the ordered field
 environments of parsed pipeline stages. Each stage has its authored `Source`,
 input and output scope IDs, and any field bindings. `eval` assignments have
