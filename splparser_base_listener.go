@@ -236,6 +236,12 @@ func (s *BaseSPLParserListener) EnterAppendCommand(ctx *AppendCommandContext) {}
 // ExitAppendCommand is called when production appendCommand is exited.
 func (s *BaseSPLParserListener) ExitAppendCommand(ctx *AppendCommandContext) {}
 
+// EnterAppendOption is called when production appendOption is entered.
+func (s *BaseSPLParserListener) EnterAppendOption(ctx *AppendOptionContext) {}
+
+// ExitAppendOption is called when production appendOption is exited.
+func (s *BaseSPLParserListener) ExitAppendOption(ctx *AppendOptionContext) {}
+
 // EnterTransactionCommand is called when production transactionCommand is entered.
 func (s *BaseSPLParserListener) EnterTransactionCommand(ctx *TransactionCommandContext) {}
 

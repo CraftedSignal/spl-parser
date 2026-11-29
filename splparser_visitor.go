@@ -115,6 +115,9 @@ type SPLParserVisitor interface {
 	// Visit a parse tree produced by SPLParser#appendCommand.
 	VisitAppendCommand(ctx *AppendCommandContext) interface{}
 
+	// Visit a parse tree produced by SPLParser#appendOption.
+	VisitAppendOption(ctx *AppendOptionContext) interface{}
+
 	// Visit a parse tree produced by SPLParser#transactionCommand.
 	VisitTransactionCommand(ctx *TransactionCommandContext) interface{}
 
