@@ -29,6 +29,7 @@ type parseBudget struct {
 	work, tokens, output int
 	interpretationDepth  int
 	arithmeticPaths      map[antlr.Token]bool
+	implicitSearchFields map[ISearchCommandContext]bool
 }
 
 type budgetAbort struct{ err error }
