@@ -28,6 +28,7 @@ type parseBudget struct {
 	limits               parseLimits
 	work, tokens, output int
 	interpretationDepth  int
+	arithmeticPaths      map[antlr.Token]bool
 }
 
 type budgetAbort struct{ err error }

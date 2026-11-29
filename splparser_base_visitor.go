@@ -434,3 +434,7 @@ func (v *BaseSPLParserVisitor) VisitFieldOrQuoted(ctx *FieldOrQuotedContext) int
 func (v *BaseSPLParserVisitor) VisitValueList(ctx *ValueListContext) interface{} {
 	return v.VisitChildren(ctx)
 }
+
+func (v *BaseSPLParserVisitor) VisitArithmeticPathSuffix(ctx *ArithmeticPathSuffixContext) interface{} {
+	return v.VisitChildren(ctx)
+}
