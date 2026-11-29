@@ -2910,12 +2910,17 @@ func (e *conditionExtractor) EnterFromCommand(ctx *FromCommandContext) {
 	if source == "" {
 		return
 	}
+	value := fromDatasetNameValue(name, e.budget)
+	if value == "" {
+		e.errors = append(e.errors, "from dataset name cannot be empty")
+		return
+	}
 	field := "_spl.from." + typeName
 	if typeName == "datamodel" {
 		field = "_spl.datamodel"
 	}
 	condition := resourceConditionFromParsedName(field, source, name.GetText(), e.currentStage)
-	condition.Value = fromDatasetNameValue(name, e.budget)
+	condition.Value = value
 	condition.RHS.Value = condition.Value
 	e.fromResourceConditions = e.budget.appendConditions(e.fromResourceConditions, condition)
 }
@@ -2965,8 +2970,12 @@ func fromCommandHasCleanBoundary(ctx *FromCommandContext, sourceMap splSourceMap
 		if !fromCommandTriviaGap(typeContext.GetStop(), colon, sourceMap, budget) || !fromCommandTriviaGap(colon, name.GetStart(), sourceMap, budget) {
 			return false
 		}
-	} else if !fromCommandTriviaGap(typeContext.GetStop(), name.GetStart(), sourceMap, budget) {
-		return false
+	} else {
+		separatorStart := typeContext.GetStop().GetStop() + 1
+		separatorEnd := name.GetStart().GetStart()
+		if separatorEnd <= separatorStart || !fromCommandTriviaGap(typeContext.GetStop(), name.GetStart(), sourceMap, budget) {
+			return false
+		}
 	}
 	if name.QUOTED_STRING() == nil && !fromDatasetNameIsContiguous(name, sourceMap, budget) {
 		return false

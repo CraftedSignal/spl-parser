@@ -230,6 +230,12 @@ func TestFromCommandRequiresOwnedAuthenticatedBoundary(t *testing.T) {
 		`| from lookup:foo]`,
 		`| from lookup:foo *`,
 		`| from lookup:foo [ * ]`,
+		`| from lookup"foo"`,
+		`| from savedsearch"foo bar"`,
+		`| from datamodel"A.B"`,
+		`| from lookup:""`,
+		`| from savedsearch:""`,
+		`| from datamodel:""`,
 		"| from lookup:foo\u00a0bar",
 		"| from lookup:foo```type comment\n-bar",
 	} {
@@ -291,6 +297,7 @@ func TestFromCommandDecodesQuotedNameExactlyOnce(t *testing.T) {
 	for _, tc := range []struct{ query, value string }{
 		{`| from lookup:"\"foo.csv\""`, `"foo.csv"`},
 		{`| from lookup:" foo.csv "`, ` foo.csv `},
+		{`| from lookup:" "`, ` `},
 		{`| from savedsearch:"'VIP'"`, `'VIP'`},
 		{`| from lookup:"foo\\bar.csv"`, `foo\bar.csv`},
 	} {
@@ -331,6 +338,9 @@ func TestFromDatamodelCompatibilityMetadataDoesNotBindSearchField(t *testing.T) 
 	if parsed.Conditions[0].Field != "_datamodel" || parsed.Conditions[0].IsComputed || parsed.Conditions[0].SourceField != "" {
 		t.Fatalf("compatibility metadata falsely bound an event field: %+v", parsed.Conditions[0])
 	}
+	if ClassifyFieldProvenance(parsed, "_datamodel") != ProvenanceAmbiguous {
+		t.Fatalf("field provenance without joins should remain ambiguous: %+v", parsed)
+	}
 	joined := ExtractConditions(`| from datamodel:A.B | join id [| search id=1] | where _datamodel=evil`)
 	if len(joined.Errors) != 0 || len(joined.Conditions) == 0 || ClassifyFieldProvenance(joined, "_datamodel") != ProvenanceAmbiguous {
 		t.Fatalf("from metadata created false main-side provenance: %+v (%v)", joined, ClassifyFieldProvenance(joined, "_datamodel"))
@@ -350,8 +360,8 @@ func TestFromDatamodelCompatibilityMetadataDoesNotBindSearchField(t *testing.T) 
 	if len(eval.Errors) != 0 || len(eval.Conditions) != 2 || !eval.Conditions[0].IsComputed || eval.Conditions[0].SourceField != "real_field" {
 		t.Fatalf("real eval mapping was not retained: %+v", eval)
 	}
-	if eval.ComputedFields["_datamodel"] != "real_field" || ClassifyFieldProvenance(eval, "_datamodel") != ProvenanceMain {
-		t.Fatalf("real eval mapping was lost to datamodel metadata: %+v", eval)
+	if eval.ComputedFields["_datamodel"] != "real_field" || ClassifyFieldProvenance(eval, "_datamodel") != ProvenanceAmbiguous {
+		t.Fatalf("real eval mapping was lost or no-join provenance changed: %+v", eval)
 	}
 }
 
