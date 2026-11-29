@@ -5,16 +5,17 @@ import (
 	"testing"
 )
 
-// Splunk implies the search command only at the beginning of a search, so a
-// later stage, or the first stage after a leading pipe, that has no grammar
-// rule of its own is a generic command, not "search".
-func TestClassifyPipelineStagesUnprefixedLaterStageIsGeneric(t *testing.T) {
+// Splunk implies the search command only at the beginning of a search. Later
+// unrecognized stages are generic; recognized command shapes such as regex
+// keep their own command identity even though the grammar accepts them as
+// implicit searches.
+func TestClassifyPipelineStagesDistinguishesUnprefixedCommands(t *testing.T) {
 	for _, tc := range []struct {
 		query string
 		want  []string
 	}{
 		{`index=a | iplocation src_ip | regex user="^adm" | appendcols [search index=b] | search user=bob`,
-			[]string{"search", "generic", "generic", "generic", "search"}},
+			[]string{"search", "generic", "regex", "generic", "search"}},
 		{`| makeresults count=5 | search user=bob`, []string{"generic", "search"}},
 		{`| search index=a | where user="bob"`, []string{"search", "where"}},
 	} {
