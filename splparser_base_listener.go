@@ -512,6 +512,12 @@ func (s *BaseSPLParserListener) EnterComparisonExpression(ctx *ComparisonExpress
 // ExitComparisonExpression is called when production comparisonExpression is exited.
 func (s *BaseSPLParserListener) ExitComparisonExpression(ctx *ComparisonExpressionContext) {}
 
+// EnterArithmeticRhs is called when production arithmeticRhs is entered.
+func (s *BaseSPLParserListener) EnterArithmeticRhs(ctx *ArithmeticRhsContext) {}
+
+// ExitArithmeticRhs is called when production arithmeticRhs is exited.
+func (s *BaseSPLParserListener) ExitArithmeticRhs(ctx *ArithmeticRhsContext) {}
+
 // EnterAdditiveExpression is called when production additiveExpression is entered.
 func (s *BaseSPLParserListener) EnterAdditiveExpression(ctx *AdditiveExpressionContext) {}
 

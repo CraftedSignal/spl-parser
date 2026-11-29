@@ -253,6 +253,9 @@ type SPLParserListener interface {
 	// EnterComparisonExpression is called when entering the comparisonExpression production.
 	EnterComparisonExpression(c *ComparisonExpressionContext)
 
+	// EnterArithmeticRhs is called when entering the arithmeticRhs production.
+	EnterArithmeticRhs(c *ArithmeticRhsContext)
+
 	// EnterAdditiveExpression is called when entering the additiveExpression production.
 	EnterAdditiveExpression(c *AdditiveExpressionContext)
 
@@ -558,6 +561,9 @@ type SPLParserListener interface {
 
 	// ExitComparisonExpression is called when exiting the comparisonExpression production.
 	ExitComparisonExpression(c *ComparisonExpressionContext)
+
+	// ExitArithmeticRhs is called when exiting the arithmeticRhs production.
+	ExitArithmeticRhs(c *ArithmeticRhsContext)
 
 	// ExitAdditiveExpression is called when exiting the additiveExpression production.
 	ExitAdditiveExpression(c *AdditiveExpressionContext)

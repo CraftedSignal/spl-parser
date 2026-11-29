@@ -540,6 +540,12 @@ func classifyComparison(ctx IComparisonExpressionContext, budget *parseBudget) p
 	if ctx == nil {
 		return predicateShape{}
 	}
+	if ctx.ArithmeticRhs() != nil {
+		if ambiguousArithmeticWildcard(ctx, budget) {
+			return predicateShape{}
+		}
+		return eligibleScalarShape(ctx, budget)
+	}
 	if condition, ok := directRuleChild[IConditionContext](ctx, budget); ok {
 		shape := classifyCondition(condition, budget)
 		if shape.kind == predicateScalar {
@@ -638,6 +644,25 @@ func evalWildcardInCondition(ctx IConditionContext, budget *parseBudget) bool {
 			if value.WildcardValue() != nil {
 				return true
 			}
+		}
+	}
+	return false
+}
+
+// Search wildcard values can consume an arithmetic multiplication token (b*2
+// can become b* followed by an adjacent 2). Never certify that partial parse
+// as a complete scalar predicate.
+func ambiguousArithmeticWildcard(node antlr.Tree, budget *parseBudget) bool {
+	budget.step()
+	if _, ok := node.(IWildcardValueContext); ok {
+		return true
+	}
+	if field, ok := node.(IFieldNameContext); ok && field.WILDCARD() != nil {
+		return true
+	}
+	for i := 0; i < node.GetChildCount(); i++ {
+		if ambiguousArithmeticWildcard(node.GetChild(i), budget) {
+			return true
 		}
 	}
 	return false

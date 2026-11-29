@@ -253,6 +253,9 @@ type SPLParserVisitor interface {
 	// Visit a parse tree produced by SPLParser#comparisonExpression.
 	VisitComparisonExpression(ctx *ComparisonExpressionContext) interface{}
 
+	// Visit a parse tree produced by SPLParser#arithmeticRhs.
+	VisitArithmeticRhs(ctx *ArithmeticRhsContext) interface{}
+
 	// Visit a parse tree produced by SPLParser#additiveExpression.
 	VisitAdditiveExpression(ctx *AdditiveExpressionContext) interface{}
 
