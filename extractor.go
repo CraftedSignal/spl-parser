@@ -1824,9 +1824,70 @@ func extractCommandResourceConditions(query string, budget *parseBudget) []Condi
 			if value := extractTstatsDatamodelValue(trimmed); value != "" {
 				conditions = budget.appendConditions(conditions, resourceCondition("_spl.datamodel", value, stage))
 			}
+		case isFromCommandPrefix(trimmed):
+			if datasetType, value := extractFromDatasetSource(trimmed); value != "" {
+				field := ""
+				switch datasetType {
+				case "datamodel":
+					// Keep this aligned with tstats' public datamodel resource.
+					field = "_spl.datamodel"
+				case "lookup", "savedsearch":
+					field = "_spl.from." + datasetType
+				}
+				if field != "" {
+					conditions = budget.appendConditions(conditions, resourceCondition(field, value, stage))
+				}
+			}
 		}
 	}
 	return deduplicateConditions(conditions, budget)
+}
+
+func isFromCommandPrefix(segment string) bool {
+	if len(segment) < len("from") || !strings.EqualFold(segment[:len("from")], "from") {
+		return false
+	}
+	return len(segment) == len("from") || unicode.IsSpace(rune(segment[len("from")]))
+}
+
+// extractFromDatasetSource preserves the supported generating-source forms:
+// `from type:name` and `from type name`. Quoted dataset names stay quoted in
+// Source and are decoded by resourceCondition for Value.
+func extractFromDatasetSource(segment string) (datasetType, source string) {
+	segment = strings.TrimSpace(segment)
+	if !isFromCommandPrefix(segment) {
+		return "", ""
+	}
+	rest := strings.TrimSpace(segment[len("from"):])
+	separator := strings.IndexAny(rest, ": \t\r\n")
+	if separator <= 0 {
+		return "", ""
+	}
+	datasetType = strings.ToLower(rest[:separator])
+	if datasetType != "datamodel" && datasetType != "lookup" && datasetType != "savedsearch" {
+		return "", ""
+	}
+	if rest[separator] == ':' {
+		rest = strings.TrimSpace(rest[separator+1:])
+	} else {
+		rest = strings.TrimSpace(rest[separator:])
+	}
+	if rest == "" {
+		return "", ""
+	}
+	args := splitSPLArgs(rest)
+	if len(args) == 0 {
+		return "", ""
+	}
+	source = args[0]
+	if strings.HasPrefix(source, "\"") || strings.HasPrefix(source, "'") {
+		if len(source) < 2 || source[len(source)-1] != source[0] {
+			return "", ""
+		}
+	} else if strings.ContainsAny(source, "|()") {
+		return "", ""
+	}
+	return datasetType, source
 }
 
 func resourceCondition(field, value string, stage int) Condition {
@@ -2872,6 +2933,25 @@ func (e *conditionExtractor) EnterInputlookupCommand(ctx *InputlookupCommandCont
 		return
 	}
 	e.commands = append(e.commands, "inputlookup")
+}
+
+// EnterFromCommand records FROM as a generating stage and rejects dataset
+// types outside the documented forms we can preserve as source metadata.
+func (e *conditionExtractor) EnterFromCommand(ctx *FromCommandContext) {
+	if !e.ownsDataflow(ctx) {
+		return
+	}
+	e.commands = append(e.commands, "from")
+	typeName := strings.ToLower(ctx.FromDatasetType().GetText())
+	switch typeName {
+	case "datamodel":
+		if ctx.FromDatasetName() != nil {
+			e.computedFields["_datamodel"] = normalizePortableValue(ctx.FromDatasetName().GetText())
+		}
+	case "lookup", "savedsearch":
+	default:
+		e.errors = append(e.errors, "unsupported from dataset type: "+typeName)
+	}
 }
 
 // EnterStatsCommand extracts group-by fields from stats commands
@@ -4375,6 +4455,9 @@ func classifyStage(stage IPipelineStageContext) string {
 	}
 	if stage.TstatsCommand() != nil {
 		return "tstats"
+	}
+	if stage.FromCommand() != nil {
+		return "from"
 	}
 	if stage.MstatsCommand() != nil {
 		return "mstats"

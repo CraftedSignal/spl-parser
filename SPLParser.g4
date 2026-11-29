@@ -161,6 +161,7 @@ pipelineStage
     | bucketCommand
     | restCommand
     | tstatsCommand
+    | fromCommand
     | mstatsCommand
     | inputlookupCommand
     | fieldformatCommand
@@ -486,6 +487,22 @@ inputlookupCommand
 
 inputlookupOption
     : (IDENTIFIER | APPEND) EQ (QUOTED_STRING | fieldName | NUMBER)
+    ;
+
+// Generating dataset source. Splunk accepts both `from type:name` and
+// `from type name`; the dataset itself may be quoted when its name has spaces.
+fromCommand
+    : FROM fromDatasetType (COLON fromDatasetName | fromDatasetName)
+    ;
+
+fromDatasetType
+    : IDENTIFIER
+    | LOOKUP
+    ;
+
+fromDatasetName
+    : QUOTED_STRING
+    | fieldName
     ;
 
 // Generic command for unrecognized commands

@@ -428,6 +428,24 @@ func (s *BaseSPLParserListener) EnterInputlookupOption(ctx *InputlookupOptionCon
 // ExitInputlookupOption is called when production inputlookupOption is exited.
 func (s *BaseSPLParserListener) ExitInputlookupOption(ctx *InputlookupOptionContext) {}
 
+// EnterFromCommand is called when production fromCommand is entered.
+func (s *BaseSPLParserListener) EnterFromCommand(ctx *FromCommandContext) {}
+
+// ExitFromCommand is called when production fromCommand is exited.
+func (s *BaseSPLParserListener) ExitFromCommand(ctx *FromCommandContext) {}
+
+// EnterFromDatasetType is called when production fromDatasetType is entered.
+func (s *BaseSPLParserListener) EnterFromDatasetType(ctx *FromDatasetTypeContext) {}
+
+// ExitFromDatasetType is called when production fromDatasetType is exited.
+func (s *BaseSPLParserListener) ExitFromDatasetType(ctx *FromDatasetTypeContext) {}
+
+// EnterFromDatasetName is called when production fromDatasetName is entered.
+func (s *BaseSPLParserListener) EnterFromDatasetName(ctx *FromDatasetNameContext) {}
+
+// ExitFromDatasetName is called when production fromDatasetName is exited.
+func (s *BaseSPLParserListener) ExitFromDatasetName(ctx *FromDatasetNameContext) {}
+
 // EnterGenericCommand is called when production genericCommand is entered.
 func (s *BaseSPLParserListener) EnterGenericCommand(ctx *GenericCommandContext) {}
 

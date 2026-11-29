@@ -473,6 +473,11 @@ func (b *splDataflowBuilder) build(tree antlr.Tree) (*QueryDataflow, []string) {
 			Inputs: []ScopeReference{{ScopeID: input}},
 		}
 		b.stageCommand(ctx, &stage)
+		if ctx.FromCommand() != nil {
+			// FROM is a generating command. It starts a new relation and must
+			// not inherit the search input scope as a dataflow parent.
+			stage.Inputs = nil
+		}
 		b.stageEffect(ctx, &stage, input)
 		if b.sourceFailure {
 			return nil, b.warnings
@@ -554,6 +559,8 @@ func (b *splDataflowBuilder) stageCommand(ctx *PipelineStageContext, stage *Data
 		stage.Command = "join"
 	case ctx.AppendCommand() != nil:
 		stage.Command = "append"
+	case ctx.FromCommand() != nil:
+		stage.Command = "from"
 	default:
 		stage.Command = strings.ToLower(ctx.GetStart().GetText())
 	}
@@ -844,6 +851,10 @@ func (b *splDataflowBuilder) stageEffect(ctx *PipelineStageContext, stage *Dataf
 				alias.LeftInput, alias.RightInput = stage.Inputs[0], stage.Inputs[1]
 			}
 		}
+	case ctx.FromCommand() != nil:
+		stage.Effect = "opaque"
+		stage.OutputScopeID = b.scope("opaque", "", nil, nil)
+		b.diagnostic("unsupported_stage_dataflow", stage.ID, "unsupported field scope for generating source from")
 	default:
 		b.opaque(stage, input)
 	}

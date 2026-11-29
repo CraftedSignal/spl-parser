@@ -82,6 +82,15 @@ spelling. Search clauses use search field/value roles, and resource conditions
 use the resource context. Nil operands or an empty context on caller-created
 conditions mean that provenance is unknown; decoded `Value` does not infer it.
 
+The generating [`from` command](https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference/9.2/search-commands/from)
+accepts `from type:name` and `from type name` for `datamodel`, `lookup`, and
+`savedsearch` sources. Extraction preserves each source as a resource
+condition: datamodels use the existing `_spl.datamodel` field, while lookup
+and saved-search references use `_spl.from.lookup` and
+`_spl.from.savedsearch`. These are source references, not event fields. The
+dataflow records `from` as a generating opaque stage with its authored source
+and no pipeline input; downstream field provenance is therefore unknown.
+
 Splunk's documented `where in(status,"404","500")` form uses the same typed
 `in` condition as `where status in("404","500")` when the first argument is a
 direct field and the list consists of direct string or number literals. The
