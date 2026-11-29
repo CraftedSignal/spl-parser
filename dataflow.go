@@ -544,6 +544,10 @@ func (b *splDataflowBuilder) addStandaloneChildren(ctx *PipelineStageContext, st
 }
 
 func (b *splDataflowBuilder) stageCommand(ctx *PipelineStageContext, stage *DataflowStage) {
+	if command := splExtractKVStage(ctx, b.budget); command != "" {
+		stage.Command = command
+		return
+	}
 	switch {
 	case ctx.SearchCommand() != nil:
 		stage.Command = "search"
@@ -601,6 +605,11 @@ func dedupKeepsFieldValues(ctx IDedupCommandContext, budget *parseBudget) bool {
 
 func (b *splDataflowBuilder) stageEffect(ctx *PipelineStageContext, stage *DataflowStage, input string) {
 	switch {
+	case stage.Command == "extract" || stage.Command == "kv":
+		// These commands discover fields dynamically from event contents. The
+		// current schema model cannot name those outputs, so do not claim that
+		// following field references are exact.
+		b.opaque(stage, input)
 	case ctx.SearchCommand() != nil:
 		if searchHasIndexTimeModifier(ctx.SearchCommand(), ctx.SearchCommand(), b.budget) {
 			b.opaque(stage, input)
@@ -865,6 +874,42 @@ func (b *splDataflowBuilder) stageEffect(ctx *PipelineStageContext, stage *Dataf
 		b.diagnostic("unsupported_stage_dataflow", stage.ID, "unsupported field scope for generating source from")
 	default:
 		b.opaque(stage, input)
+	}
+}
+
+// splExtractKVStage identifies the field-generating search commands that the
+// grammar currently accepts through its generic SearchCommand fallback. A
+// comparison operator after the initial word means it is an implicit search
+// predicate (for example, `extract=foo`), not a command.
+func splExtractKVStage(ctx IPipelineStageContext, budget *parseBudget) string {
+	if ctx == nil || ctx.SearchCommand() == nil || ctx.SearchCommand().SEARCH() != nil || ctx.GetStart() == nil {
+		return ""
+	}
+	start := ctx.GetStart()
+	name := strings.ToLower(start.GetText())
+	if name != "extract" && name != "kv" {
+		return ""
+	}
+	stream := ctx.GetParser().GetTokenStream()
+	for i := start.GetTokenIndex() + 1; ; i++ {
+		budget.step()
+		token := stream.Get(i)
+		if token == nil || token.GetTokenType() == antlr.TokenEOF {
+			return name
+		}
+		if token.GetChannel() != antlr.TokenDefaultChannel {
+			continue
+		}
+		switch token.GetTokenType() {
+		case SPLParserEQ, SPLParserNEQ, SPLParserLT, SPLParserGT, SPLParserLTE, SPLParserGTE,
+			SPLParserIN, SPLParserAND, SPLParserOR, SPLParserNOT:
+			// These tokens can continue an implicit field predicate or search
+			// expression. In particular, IN is a native search condition; the
+			// identifier may happen to spell a field-generating command.
+			return ""
+		default:
+			return name
+		}
 	}
 }
 

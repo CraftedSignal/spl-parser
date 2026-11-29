@@ -2403,6 +2403,9 @@ func (e *conditionExtractor) EnterPipelineStage(ctx *PipelineStageContext) {
 
 func (e *conditionExtractor) shouldInvalidateCurrentOutputFields(ctx *PipelineStageContext) bool {
 	e.budget.step()
+	if splExtractKVStage(ctx, e.budget) != "" {
+		return true
+	}
 	switch {
 	case ctx.TstatsCommand() != nil || ctx.MstatsCommand() != nil:
 		return false // Their listeners establish a fresh, intentionally partial inventory.
@@ -5114,7 +5117,7 @@ func classifyPipelineStagesInternal(query string, budget *parseBudget) []Pipelin
 
 	for i, stage := range stages {
 		budget.step()
-		cmdType := classifyStage(stage)
+		cmdType := classifyStageWithBudget(stage, budget)
 
 		// Extract original text with whitespace from the query string using
 		// ANTLR token positions, since GetText() strips whitespace. The
@@ -5159,6 +5162,13 @@ func FirstJoinOrSubsearchStage(query string) int {
 // classifyStage determines the command type of a pipeline stage by checking
 // which typed child context is non-nil.
 func classifyStage(stage IPipelineStageContext) string {
+	return classifyStageWithBudget(stage, nil)
+}
+
+func classifyStageWithBudget(stage IPipelineStageContext, budget *parseBudget) string {
+	if command := splExtractKVStage(stage, budget); command != "" {
+		return command
+	}
 	if search := stage.SearchCommand(); search != nil {
 		// Search is implied only in the first stage; a later command
 		// without a rule of its own parses as a search but is generic.

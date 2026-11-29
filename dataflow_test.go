@@ -625,6 +625,128 @@ func TestFieldsSelectorsRespectKnownAndOpaqueOutputs(t *testing.T) {
 	}
 }
 
+func TestExtractAndKVStagesHaveOpaqueOutputScopes(t *testing.T) {
+	for _, fixture := range []struct {
+		name    string
+		query   string
+		command string
+		source  string
+	}{
+		{
+			name:    "extract options",
+			query:   `search index=main | extract reload=true | where username="u"`,
+			command: "extract",
+			source:  ` extract reload=true `,
+		},
+		{
+			name:    "default extract",
+			query:   `search index=main | extract | where username="u"`,
+			command: "extract",
+			source:  ` extract `,
+		},
+		{
+			name:    "kv alias",
+			query:   `search index=main | kv pairdelim="|;" kvdelim="=:" | where username="u"`,
+			command: "kv",
+			source:  ` kv pairdelim="|;" kvdelim="=:" `,
+		},
+	} {
+		t.Run(fixture.name, func(t *testing.T) {
+			for _, analyze := range []struct {
+				name string
+				run  func(string) (*ParseResult, *SemanticQuery)
+			}{
+				{
+					name: "extract",
+					run: func(query string) (*ParseResult, *SemanticQuery) {
+						return ExtractConditions(query), nil
+					},
+				},
+				{
+					name: "analyze",
+					run: func(query string) (*ParseResult, *SemanticQuery) {
+						return nil, AnalyzeQuery(query)
+					},
+				},
+			} {
+				t.Run(analyze.name, func(t *testing.T) {
+					parsed, semantic := analyze.run(fixture.query)
+					var flow *QueryDataflow
+					var errors []string
+					var conditions []Condition
+					if parsed != nil {
+						flow, errors, conditions = parsed.Dataflow, parsed.Errors, parsed.Conditions
+					} else {
+						flow, errors, conditions = semantic.Dataflow, semantic.Errors, semantic.Conditions
+					}
+					if len(errors) != 0 || flow == nil || flow.Complete || len(flow.Stages) < 3 {
+						t.Fatalf("expected incomplete extraction flow: errors=%v flow=%#v", errors, flow)
+					}
+					stage := flow.Stages[1]
+					if stage.Command != fixture.command || stage.Effect != "opaque" ||
+						stage.Source != fixture.source ||
+						flow.Scopes[2].Mode != "opaque" {
+						t.Fatalf("extraction stage was not preserved as opaque: %#v", stage)
+					}
+					if len(conditions) == 0 || conditions[len(conditions)-1].Field != "username" ||
+						conditions[len(conditions)-1].FieldBinding == nil ||
+						conditions[len(conditions)-1].FieldBinding.Kind != "unknown" {
+						t.Fatalf("extracted field should remain unknown: %#v", conditions)
+					}
+				})
+			}
+		})
+	}
+
+	// A field selector beginning with the same letters remains an ordinary
+	// implicit search stage; recognizing extract must not swallow it.
+	control := ExtractConditions(`search index=main | extract=foo | where username="u"`)
+	if len(control.Errors) != 0 || control.Dataflow == nil || !control.Dataflow.Complete ||
+		control.Dataflow.Stages[1].Command != "search" || control.Dataflow.Stages[1].Effect != "filter" {
+		t.Fatalf("extract field predicate was mistaken for a command: %#v", control)
+	}
+	for _, name := range []string{"kv", "extract"} {
+		query := `stats count AS ` + name + ` | ` + name + ` IN (1,2) | where ` + name + `>0`
+		for api, flowAndConditions := range map[string]struct {
+			flow       *QueryDataflow
+			conditions []Condition
+			errors     []string
+		}{
+			"extract": func() struct {
+				flow       *QueryDataflow
+				conditions []Condition
+				errors     []string
+			} {
+				result := ExtractConditions(query)
+				return struct {
+					flow       *QueryDataflow
+					conditions []Condition
+					errors     []string
+				}{result.Dataflow, result.Conditions, result.Errors}
+			}(),
+			"analyze": func() struct {
+				flow       *QueryDataflow
+				conditions []Condition
+				errors     []string
+			} {
+				result := AnalyzeQuery(query)
+				return struct {
+					flow       *QueryDataflow
+					conditions []Condition
+					errors     []string
+				}{result.Dataflow, result.Conditions, result.Errors}
+			}(),
+		} {
+			last := flowAndConditions.conditions[len(flowAndConditions.conditions)-1]
+			if len(flowAndConditions.errors) != 0 || flowAndConditions.flow == nil || !flowAndConditions.flow.Complete ||
+				flowAndConditions.flow.Stages[1].Command != "search" || flowAndConditions.flow.Stages[1].Effect != "filter" ||
+				last.Field != name || last.FieldBinding == nil || last.FieldBinding.Kind != "binding" {
+				t.Errorf("valid IN predicate on command-named field lost exact lineage via %s: %#v", api, flowAndConditions)
+			}
+		}
+	}
+}
+
 func TestDynamicEvalTargetDoesNotPublishExactBinding(t *testing.T) {
 	result := ExtractConditions(`search index=main | eval <<FIELD>>=src | where x="a"`)
 	if len(result.Errors) != 0 || result.Dataflow == nil || result.Dataflow.Complete ||
@@ -658,6 +780,51 @@ func TestQuotedDollarEvalTargetRetainsExactBinding(t *testing.T) {
 			t.Fatalf("literal quoted dollar field did not resolve: %#v", condition)
 		}
 	}
+
+	for _, fixture := range []struct {
+		query, command string
+	}{
+		{`search index=main | extract reload=true | where username="u"`, "extract"},
+		{`search index=main | kv | where username="u"`, "kv"},
+	} {
+		stages := ClassifyPipelineStages(fixture.query)
+		if len(stages) != 3 || stages[1].CommandType != fixture.command || stages[1].OriginalText != strings.TrimSpace(strings.Split(fixture.query, "|")[1]) {
+			t.Fatalf("stage classification/source drift for %q: %#v", fixture.query, stages)
+		}
+	}
+}
+
+func TestExtractAndKVClassificationHonorsCancellationAndWorkBudget(t *testing.T) {
+	query := `search index=main | extract reload=true | where username="u"`
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if result := ExtractConditionsContext(ctx, query); result == nil || len(result.Errors) != 1 ||
+		!strings.Contains(result.Errors[0], "context canceled") || result.Dataflow != nil || len(result.Conditions) != 0 {
+		t.Fatalf("extract cancellation was not propagated: %#v", result)
+	}
+	if result := AnalyzeQueryContext(ctx, query); result == nil || len(result.Errors) != 1 ||
+		!strings.Contains(result.Errors[0], "context canceled") || result.Dataflow != nil || len(result.Conditions) != 0 {
+		t.Fatalf("semantic extract cancellation was not propagated: %#v", result)
+	}
+	malformed := `search index=main | extract reload=true | where (`
+	if result := ExtractConditions(malformed); result == nil || len(result.Errors) == 0 || result.Dataflow != nil {
+		t.Fatalf("malformed extract input produced a dataflow: %#v", result)
+	}
+	if result := AnalyzeQuery(malformed); result == nil || len(result.Errors) == 0 || result.Dataflow != nil {
+		t.Fatalf("semantic malformed extract input produced a dataflow: %#v", result)
+	}
+
+	parser := splParserForTest(t, query)
+	stage := parser.Root().Query().PipelineStage(1)
+	budget := &parseBudget{ctx: context.Background(), limits: parseLimits{maxWork: 0}}
+	defer func() {
+		if recovered := recover(); recovered == nil {
+			t.Fatal("extract command recognition escaped the shared work budget")
+		} else if failure := parseFailure(recovered); !strings.Contains(failure.Error(), "work budget") {
+			t.Fatalf("unexpected work-budget failure: %v", failure)
+		}
+	}()
+	splExtractKVStage(stage, budget)
 }
 
 func TestPatternAggregateAliasDoesNotPublishPartialBindings(t *testing.T) {
