@@ -492,7 +492,15 @@ func (b *splDataflowBuilder) build(tree antlr.Tree) (*QueryDataflow, []string) {
 			stage.OutputScopeID = b.scope("inherit", input, nil, nil)
 		}
 		b.stages[ctx] = len(b.flow.Stages)
-		b.annotateStage(ctx, &stage, input)
+		predicateInput := input
+		if ctx.TstatsCommand() != nil || ctx.MstatsCommand() != nil {
+			// tstats/mstats WHERE filters describe the indexed source query, not
+			// the preceding pipeline stream. Keep stage.Inputs intact (append
+			// options may consume it), but do not resolve source predicates
+			// through earlier stream bindings.
+			predicateInput = b.scope("opaque", "", nil, nil)
+		}
+		b.annotateStage(ctx, &stage, predicateInput)
 		b.flow.Stages = append(b.flow.Stages, stage)
 		b.current = stage.OutputScopeID
 		b.extractor.dataflowOwners[0].InputScopeID = input
