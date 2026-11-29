@@ -464,7 +464,7 @@ tstatsCommand
     ;
 
 tstatsPreOption
-    : IDENTIFIER EQ (QUOTED_STRING | fieldName | NUMBER | TIME_SPAN)
+    : (IDENTIFIER | APPEND) EQ (QUOTED_STRING | fieldName | NUMBER | TIME_SPAN)
     | MACRO
     ;
 

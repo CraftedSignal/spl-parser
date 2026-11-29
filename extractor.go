@@ -94,16 +94,19 @@ type ParseResult struct {
 	Errors               []string             `json:"errors,omitempty"`
 }
 
-// Aggregation is one stats-like aggregation and the column it outputs.
-// Conditions with a higher PipeStage filter the aggregated results.
+// Aggregation is one stats-like calculation and any output column it names.
+// Column is empty when the command leaves the output name to a later consumer,
+// as tstats/mstats do in prestats mode. Conditions with a higher PipeStage
+// filter the aggregated results.
 type Aggregation struct {
-	StageID   string `json:"stage_id,omitempty"`
-	BindingID string `json:"binding_id,omitempty"`
-	Command   string `json:"command"`         // stats, eventstats, streamstats, chart, timechart, tstats, mstats, top or rare
-	Function  string `json:"function"`        // Lower-case aggregation function, e.g. count, dc, sum
-	Field     string `json:"field,omitempty"` // Aggregated field when the argument is a plain field
-	Column    string `json:"column"`          // Output column: the alias, or Splunk's default name such as count or dc(src)
-	PipeStage int    `json:"pipe_stage"`      // Pipeline stage of the aggregating command
+	StageID       string `json:"stage_id,omitempty"`
+	BindingID     string `json:"binding_id,omitempty"`
+	Command       string `json:"command"`                  // stats, eventstats, streamstats, chart, timechart, tstats, mstats, top or rare
+	Function      string `json:"function"`                 // Lower-case aggregation function, e.g. count, dc, sum
+	Field         string `json:"field,omitempty"`          // Aggregated field when the argument is a plain field
+	Column        string `json:"column,omitempty"`         // Known output column; omitted when the command does not determine its name
+	AuthoredAlias string `json:"authored_alias,omitempty"` // AS text that is not an output name, such as in prestats mode
+	PipeStage     int    `json:"pipe_stage"`               // Pipeline stage of the aggregating command
 }
 
 // FieldProvenance indicates where a field originates relative to a join
@@ -2732,8 +2735,15 @@ func (e *conditionExtractor) ExitStatsFunction(ctx *StatsFunctionContext) {
 		return
 	}
 
+	// prestats output names belong to the downstream aggregate consumer. Keep
+	// authored AS text on the aggregation record, but do not make it look like
+	// a field produced by this stage. Unknown or duplicate prestats settings
+	// are treated the same way because they do not prove an output name.
+	outputNameUnknown := tstatsPrestatsOutputUnknown(ctx)
+
 	// If this stats function has an AS alias, register it as a computed field
-	if ctx.AS() != nil && (ctx.FieldName() != nil || ctx.QUOTED_STRING() != nil) {
+	// only when this command proves that the alias names an output field.
+	if !outputNameUnknown && ctx.AS() != nil && (ctx.FieldName() != nil || ctx.QUOTED_STRING() != nil) {
 		alias := splFieldName(ctx.FieldName())
 		if ctx.QUOTED_STRING() != nil {
 			alias = decodeSPLQuotedOperand(trimMatchingQuotes(ctx.QUOTED_STRING().GetText()))
@@ -2755,6 +2765,44 @@ func (e *conditionExtractor) ExitStatsFunction(ctx *StatsFunctionContext) {
 	if aggregation, ok := newAggregation(ctx, e.currentStage); ok {
 		e.aggregations = append(e.aggregations, aggregation)
 	}
+}
+
+// tstatsPrestatsOutputUnknown reports whether a tstats/mstats function's
+// output name is not known from this stage. No prestats option defaults to
+// false. Splunk documents true/false and t/f spellings; unknown values and
+// every duplicate prestats option remain ambiguous, so callers must not
+// assert either an alias or the default aggregate name as an output column.
+func tstatsPrestatsOutputUnknown(ctx *StatsFunctionContext) bool {
+	var options []ITstatsPreOptionContext
+	switch parent := ctx.GetParent().(type) {
+	case *TstatsCommandContext:
+		options = parent.AllTstatsPreOption()
+	case *MstatsCommandContext:
+		options = parent.AllTstatsPreOption()
+	default:
+		return false
+	}
+
+	seenPrestats := false
+	for _, option := range options {
+		key, value, hasValue := strings.Cut(strings.ToLower(option.GetText()), "=")
+		if key != "prestats" {
+			continue
+		}
+		if seenPrestats || !hasValue {
+			return true
+		}
+		seenPrestats = true
+		switch value {
+		case "true", "t":
+			return true
+		case "false", "f":
+			// A single explicit false is equivalent to the documented default.
+		default:
+			return true
+		}
+	}
+	return false
 }
 
 // newAggregation describes a stats-like function and the column it outputs.
@@ -2797,13 +2845,21 @@ func newAggregation(ctx *StatsFunctionContext, stage int) (Aggregation, bool) {
 		}
 		column += "(" + argument + ")"
 	}
+	authoredAlias := ""
 	switch {
 	case ctx.FieldName() != nil:
 		column = splFieldName(ctx.FieldName())
 	case ctx.QUOTED_STRING() != nil:
 		column = decodeSPLQuotedOperand(trimMatchingQuotes(ctx.QUOTED_STRING().GetText()))
 	}
-	aggregation.Column = column
+	if tstatsPrestatsOutputUnknown(ctx) {
+		if ctx.AS() != nil {
+			authoredAlias = column
+		}
+	} else {
+		aggregation.Column = column
+	}
+	aggregation.AuthoredAlias = authoredAlias
 	return aggregation, true
 }
 

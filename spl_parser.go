@@ -257,7 +257,7 @@ func splparserParserInit() {
 		200, 202, 204, 206, 208, 210, 212, 214, 216, 218, 220, 222, 0, 18, 1, 0,
 		67, 68, 2, 0, 74, 74, 79, 79, 2, 0, 71, 71, 74, 74, 3, 0, 71, 71, 74, 74,
 		79, 79, 1, 0, 36, 37, 3, 0, 71, 72, 74, 74, 79, 79, 2, 0, 5, 5, 42, 42,
-		2, 0, 71, 71, 79, 79, 2, 0, 24, 24, 79, 79, 2, 0, 22, 22, 79, 79, 2, 0,
+		2, 0, 24, 24, 79, 79, 2, 0, 71, 71, 79, 79, 2, 0, 22, 22, 79, 79, 2, 0,
 		68, 68, 80, 80, 2, 0, 9, 9, 79, 79, 1, 0, 46, 51, 1, 0, 1, 2, 2, 0, 67,
 		68, 80, 80, 2, 0, 69, 70, 76, 76, 4, 0, 8, 37, 39, 40, 43, 45, 52, 56,
 		1, 0, 68, 69, 1694, 0, 224, 1, 0, 0, 0, 2, 228, 1, 0, 0, 0, 4, 276, 1,
@@ -561,7 +561,7 @@ func splparserParserInit() {
 		1, 0, 0, 0, 908, 902, 1, 0, 0, 0, 909, 912, 1, 0, 0, 0, 910, 908, 1, 0,
 		0, 0, 910, 911, 1, 0, 0, 0, 911, 914, 1, 0, 0, 0, 912, 910, 1, 0, 0, 0,
 		913, 896, 1, 0, 0, 0, 913, 914, 1, 0, 0, 0, 914, 123, 1, 0, 0, 0, 915,
-		916, 5, 79, 0, 0, 916, 921, 5, 46, 0, 0, 917, 922, 5, 71, 0, 0, 918, 922,
+		916, 7, 7, 0, 0, 916, 921, 5, 46, 0, 0, 917, 922, 5, 71, 0, 0, 918, 922,
 		3, 210, 105, 0, 919, 922, 5, 74, 0, 0, 920, 922, 5, 72, 0, 0, 921, 917,
 		1, 0, 0, 0, 921, 918, 1, 0, 0, 0, 921, 919, 1, 0, 0, 0, 921, 920, 1, 0,
 		0, 0, 922, 925, 1, 0, 0, 0, 923, 925, 5, 82, 0, 0, 924, 915, 1, 0, 0, 0,
@@ -592,9 +592,9 @@ func splparserParserInit() {
 		1, 0, 0, 0, 988, 981, 1, 0, 0, 0, 988, 989, 1, 0, 0, 0, 989, 131, 1, 0,
 		0, 0, 990, 994, 5, 44, 0, 0, 991, 993, 3, 134, 67, 0, 992, 991, 1, 0, 0,
 		0, 993, 996, 1, 0, 0, 0, 994, 992, 1, 0, 0, 0, 994, 995, 1, 0, 0, 0, 995,
-		997, 1, 0, 0, 0, 996, 994, 1, 0, 0, 0, 997, 1000, 7, 7, 0, 0, 998, 999,
+		997, 1, 0, 0, 0, 996, 994, 1, 0, 0, 0, 997, 1000, 7, 8, 0, 0, 998, 999,
 		5, 8, 0, 0, 999, 1001, 3, 162, 81, 0, 1000, 998, 1, 0, 0, 0, 1000, 1001,
-		1, 0, 0, 0, 1001, 133, 1, 0, 0, 0, 1002, 1003, 7, 8, 0, 0, 1003, 1007,
+		1, 0, 0, 0, 1001, 133, 1, 0, 0, 0, 1002, 1003, 7, 7, 0, 0, 1003, 1007,
 		5, 46, 0, 0, 1004, 1008, 5, 71, 0, 0, 1005, 1008, 3, 210, 105, 0, 1006,
 		1008, 5, 74, 0, 0, 1007, 1004, 1, 0, 0, 0, 1007, 1005, 1, 0, 0, 0, 1007,
 		1006, 1, 0, 0, 0, 1008, 135, 1, 0, 0, 0, 1009, 1010, 4, 68, 5, 0, 1010,
@@ -14961,8 +14961,9 @@ type ITstatsPreOptionContext interface {
 	GetParser() antlr.Parser
 
 	// Getter signatures
-	IDENTIFIER() antlr.TerminalNode
 	EQ() antlr.TerminalNode
+	IDENTIFIER() antlr.TerminalNode
+	APPEND() antlr.TerminalNode
 	QUOTED_STRING() antlr.TerminalNode
 	FieldName() IFieldNameContext
 	NUMBER() antlr.TerminalNode
@@ -15005,12 +15006,16 @@ func NewTstatsPreOptionContext(parser antlr.Parser, parent antlr.ParserRuleConte
 
 func (s *TstatsPreOptionContext) GetParser() antlr.Parser { return s.parser }
 
+func (s *TstatsPreOptionContext) EQ() antlr.TerminalNode {
+	return s.GetToken(SPLParserEQ, 0)
+}
+
 func (s *TstatsPreOptionContext) IDENTIFIER() antlr.TerminalNode {
 	return s.GetToken(SPLParserIDENTIFIER, 0)
 }
 
-func (s *TstatsPreOptionContext) EQ() antlr.TerminalNode {
-	return s.GetToken(SPLParserEQ, 0)
+func (s *TstatsPreOptionContext) APPEND() antlr.TerminalNode {
+	return s.GetToken(SPLParserAPPEND, 0)
 }
 
 func (s *TstatsPreOptionContext) QUOTED_STRING() antlr.TerminalNode {
@@ -15078,6 +15083,8 @@ func (s *TstatsPreOptionContext) Accept(visitor antlr.ParseTreeVisitor) interfac
 func (p *SPLParser) TstatsPreOption() (localctx ITstatsPreOptionContext) {
 	localctx = NewTstatsPreOptionContext(p, p.GetParserRuleContext(), p.GetState())
 	p.EnterRule(localctx, 124, SPLParserRULE_tstatsPreOption)
+	var _la int
+
 	p.SetState(924)
 	p.GetErrorHandler().Sync(p)
 	if p.HasError() {
@@ -15085,14 +15092,17 @@ func (p *SPLParser) TstatsPreOption() (localctx ITstatsPreOptionContext) {
 	}
 
 	switch p.GetTokenStream().LA(1) {
-	case SPLParserIDENTIFIER:
+	case SPLParserAPPEND, SPLParserIDENTIFIER:
 		p.EnterOuterAlt(localctx, 1)
 		{
 			p.SetState(915)
-			p.Match(SPLParserIDENTIFIER)
-			if p.HasError() {
-				// Recognition error - abort rule
-				goto errorExit
+			_la = p.GetTokenStream().LA(1)
+
+			if !(_la == SPLParserAPPEND || _la == SPLParserIDENTIFIER) {
+				p.GetErrorHandler().RecoverInline(p)
+			} else {
+				p.GetErrorHandler().ReportMatch(p)
+				p.Consume()
 			}
 		}
 		{
