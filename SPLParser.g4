@@ -3,6 +3,16 @@ parser grammar SPLParser;
 options { tokenVocab=SPLLexer; }
 
 @members {
+// Append option names are contextual, so fields with these names stay legal.
+func (p *SPLParser) isAppendOption() bool {
+    switch p.GetTokenStream().LT(1).GetText() {
+    case "extendtimerange", "maxtime", "maxout":
+        return true
+    default:
+        return false
+    }
+}
+
 // Keep the documented option local to mvexpand, without a global keyword.
 func (p *SPLParser) isMvexpandLimit() bool {
     name := p.GetTokenStream().LT(1).GetText()
@@ -249,9 +259,14 @@ joinOption
     : IDENTIFIER EQ (QUOTED_STRING | fieldName | NUMBER)
     ;
 
-// Append command with subsearch
+// SPL append accepts subsearch processing options before the bracketed query.
+// These are execution controls, not predicates on either result stream.
 appendCommand
-    : APPEND subsearch
+    : APPEND appendOption* subsearch
+    ;
+
+appendOption
+    : {p.isAppendOption()}? IDENTIFIER EQ (NUMBER | IDENTIFIER)
     ;
 
 // Transaction command

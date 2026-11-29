@@ -151,6 +151,10 @@ func (v *BaseSPLParserVisitor) VisitAppendCommand(ctx *AppendCommandContext) int
 	return v.VisitChildren(ctx)
 }
 
+func (v *BaseSPLParserVisitor) VisitAppendOption(ctx *AppendOptionContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
 func (v *BaseSPLParserVisitor) VisitTransactionCommand(ctx *TransactionCommandContext) interface{} {
 	return v.VisitChildren(ctx)
 }

@@ -115,6 +115,9 @@ type SPLParserListener interface {
 	// EnterAppendCommand is called when entering the appendCommand production.
 	EnterAppendCommand(c *AppendCommandContext)
 
+	// EnterAppendOption is called when entering the appendOption production.
+	EnterAppendOption(c *AppendOptionContext)
+
 	// EnterTransactionCommand is called when entering the transactionCommand production.
 	EnterTransactionCommand(c *TransactionCommandContext)
 
@@ -417,6 +420,9 @@ type SPLParserListener interface {
 
 	// ExitAppendCommand is called when exiting the appendCommand production.
 	ExitAppendCommand(c *AppendCommandContext)
+
+	// ExitAppendOption is called when exiting the appendOption production.
+	ExitAppendOption(c *AppendOptionContext)
 
 	// ExitTransactionCommand is called when exiting the transactionCommand production.
 	ExitTransactionCommand(c *TransactionCommandContext)
