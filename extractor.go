@@ -92,6 +92,11 @@ type ParseResult struct {
 	Joins                []JoinInfo           `json:"joins,omitempty"`           // Extracted join/append info
 	Subsearches          []*ParseResult       `json:"subsearches,omitempty"`     // Recursively parsed direct subsearches
 	Errors               []string             `json:"errors,omitempty"`
+	computedFieldStages  map[string]int
+	computedFieldActive  map[string]bool
+	computedFieldRenamed map[string]bool
+	opaqueStatsStage     int
+	hasOpaqueStatsStage  bool
 }
 
 // Aggregation is one stats-like calculation and any output column it names.
@@ -227,8 +232,11 @@ type conditionExtractor struct {
 	aggregations               []Aggregation     // Aggregations computed by stats-like commands
 	computedFields             map[string]string // Fields created by eval commands: computed field -> source field
 	computedFieldStages        map[string]int    // Stage at which each current computed-field binding was defined
-	opaqueStatsStage           int               // Latest prestats tstats/mstats stage that hides earlier flat bindings
+	computedFieldActive        map[string]bool   // Current flat-binding evidence; historical map remains unchanged
+	computedFieldRenamed       map[string]bool   // Whether a current alias depends on a possibly absent source field
+	opaqueStatsStage           int               // Latest opaque tstats/mstats stage that hides earlier flat bindings
 	statsOutputNameUnknown     map[antlr.ParserRuleContext]bool
+	inStatsSourceCommand       int
 	fieldAliases               map[string]string // Rename mappings: new name -> original name
 	commands                   []string          // Commands used in the query (stats, eventstats, etc.)
 	joins                      []JoinInfo        // Extracted join info
@@ -2210,6 +2218,8 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 	budget.step() // source-binding map allocation
 	budget.step() // cached stats option state
 	budget.step() // computed-field stage map allocation
+	budget.step() // current computed-field evidence allocation
+	budget.step() // renamed computed-field evidence allocation
 	extractor := &conditionExtractor{
 		budget:                 budget,
 		conditions:             make([]Condition, 0),
@@ -2217,6 +2227,8 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		scalarRoots:            make(map[antlr.Tree]bool),
 		computedFields:         make(map[string]string), // computed field -> source field
 		computedFieldStages:    make(map[string]int),
+		computedFieldActive:    make(map[string]bool),
+		computedFieldRenamed:   make(map[string]bool),
 		opaqueStatsStage:       -1,
 		statsOutputNameUnknown: make(map[antlr.ParserRuleContext]bool),
 		fieldAliases:           make(map[string]string), // rename mappings: new name -> original name
@@ -2353,6 +2365,11 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		GroupByFields:        extractor.groupByFields,
 		Aggregations:         extractor.aggregations,
 		ComputedFields:       extractor.computedFields,
+		computedFieldStages:  extractor.computedFieldStages,
+		computedFieldActive:  extractor.computedFieldActive,
+		computedFieldRenamed: extractor.computedFieldRenamed,
+		opaqueStatsStage:     extractor.opaqueStatsStage,
+		hasOpaqueStatsStage:  extractor.opaqueStatsStage >= 0,
 		FieldAliases:         extractor.fieldAliases,
 		Commands:             extractor.commands,
 		Joins:                extractor.joins,
@@ -2537,11 +2554,28 @@ func deriveExposedFields(subResult *ParseResult, joinFields []string, budget *pa
 	} else {
 		// No explicit output — fall back to condition fields and computed fields
 		for _, c := range subResult.Conditions {
+			budget.step()
+			if subResult.hasOpaqueStatsStage && c.PipeStage <= subResult.opaqueStatsStage {
+				continue
+			}
 			if c.Context != PredicateResource && !conditionIsSearchScopeMetadata(c) {
 				fieldSet[c.Field] = true
 			}
 		}
 		for computed := range subResult.ComputedFields {
+			budget.step()
+			if subResult.hasOpaqueStatsStage {
+				stage, staged := subResult.computedFieldStages[computed]
+				active := subResult.computedFieldActive[computed]
+				if !staged || stage <= subResult.opaqueStatsStage || !active {
+					continue
+				}
+				// A rename after an opaque source does not prove that the old
+				// field existed in that source's output.
+				if subResult.computedFieldRenamed[computed] {
+					continue
+				}
+			}
 			fieldSet[computed] = true
 		}
 	}
@@ -2843,13 +2877,19 @@ func (e *conditionExtractor) tstatsPrestatsOutputNameUnknown(ctx *StatsFunctionC
 
 func (e *conditionExtractor) computedFieldSource(field string) (string, bool) {
 	e.budget.step()
+	if e.inStatsSourceCommand > 0 {
+		return "", false
+	}
 	source, exists := e.computedFields[field]
 	if !exists {
 		return "", false
 	}
 	stage, staged := e.computedFieldStages[field]
-	if staged && stage <= e.opaqueStatsStage && e.currentStage > e.opaqueStatsStage {
-		return "", false
+	if e.opaqueStatsStage >= 0 && e.currentStage > e.opaqueStatsStage {
+		active, known := e.computedFieldActive[field]
+		if !known || !active || (staged && stage < e.opaqueStatsStage) {
+			return "", false
+		}
 	}
 	return source, true
 }
@@ -2860,9 +2900,42 @@ func (e *conditionExtractor) setComputedField(field, source string) {
 		e.budget.step()
 		e.computedFieldStages = make(map[string]int)
 	}
+	if e.computedFieldActive == nil {
+		e.budget.step()
+		e.computedFieldActive = make(map[string]bool)
+	}
+	if e.computedFieldRenamed == nil {
+		e.budget.step()
+		e.computedFieldRenamed = make(map[string]bool)
+	}
+	e.budget.step()
+	e.budget.step()
+	e.budget.step()
 	e.budget.step()
 	e.computedFields[field] = source
 	e.computedFieldStages[field] = e.currentStage
+	e.computedFieldActive[field] = true
+	e.computedFieldRenamed[field] = false
+}
+
+func (e *conditionExtractor) setRenamedComputedField(field, source string) {
+	e.budget.step()
+	active := e.computedFieldActive[source]
+	if stage, staged := e.computedFieldStages[source]; e.opaqueStatsStage >= 0 && staged && stage <= e.opaqueStatsStage {
+		active = false
+	}
+	e.setComputedField(field, source)
+	e.budget.step()
+	e.computedFieldRenamed[field] = true
+	if !active {
+		e.budget.step()
+		e.computedFieldActive[field] = false
+	}
+}
+
+func (e *conditionExtractor) markOpaqueStatsStage() {
+	e.budget.step()
+	e.opaqueStatsStage = e.currentStage
 }
 
 func (e *conditionExtractor) cacheStatsOutputNameUnknown(command antlr.ParserRuleContext) bool {
@@ -2943,9 +3016,10 @@ func (e *conditionExtractor) EnterTstatsCommand(ctx *TstatsCommandContext) {
 		return
 	}
 	e.budget.step()
-	if e.cacheStatsOutputNameUnknown(ctx) && e.currentStage > e.opaqueStatsStage {
-		e.budget.step()
-		e.opaqueStatsStage = e.currentStage
+	e.cacheStatsOutputNameUnknown(ctx)
+	e.inStatsSourceCommand++
+	if e.currentStage > e.opaqueStatsStage {
+		e.markOpaqueStatsStage()
 	}
 	e.commands = append(e.commands, "tstats")
 
@@ -2988,15 +3062,22 @@ func (e *conditionExtractor) EnterTstatsCommand(ctx *TstatsCommandContext) {
 	}
 }
 
+func (e *conditionExtractor) ExitTstatsCommand(ctx *TstatsCommandContext) {
+	if e.ownsDataflow(ctx) && e.inStatsSourceCommand > 0 {
+		e.inStatsSourceCommand--
+	}
+}
+
 // EnterMstatsCommand extracts group-by fields from mstats commands (metrics store)
 func (e *conditionExtractor) EnterMstatsCommand(ctx *MstatsCommandContext) {
 	if !e.ownsDataflow(ctx) {
 		return
 	}
 	e.budget.step()
-	if e.cacheStatsOutputNameUnknown(ctx) && e.currentStage > e.opaqueStatsStage {
-		e.budget.step()
-		e.opaqueStatsStage = e.currentStage
+	e.cacheStatsOutputNameUnknown(ctx)
+	e.inStatsSourceCommand++
+	if e.currentStage > e.opaqueStatsStage {
+		e.markOpaqueStatsStage()
 	}
 	e.commands = append(e.commands, "mstats")
 
@@ -3015,6 +3096,12 @@ func (e *conditionExtractor) EnterMstatsCommand(ctx *MstatsCommandContext) {
 				e.groupByFields = append(e.groupByFields, field)
 			}
 		}
+	}
+}
+
+func (e *conditionExtractor) ExitMstatsCommand(ctx *MstatsCommandContext) {
+	if e.ownsDataflow(ctx) && e.inStatsSourceCommand > 0 {
+		e.inStatsSourceCommand--
 	}
 }
 
@@ -3621,7 +3708,7 @@ func (e *conditionExtractor) EnterRenameCommand(ctx *RenameCommandContext) {
 				e.fieldAliases[newName] = oldName
 				// Also track as computed field so downstream conditions
 				// on the renamed field are marked as computed.
-				e.setComputedField(newName, oldName)
+				e.setRenamedComputedField(newName, oldName)
 			}
 		}
 	}

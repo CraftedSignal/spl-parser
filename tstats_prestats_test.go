@@ -233,6 +233,133 @@ func TestPrestatsOpaqueStageAllowsLaterComputedRedefinition(t *testing.T) {
 	}
 }
 
+func TestTstatsSourceWhereDoesNotUsePriorStreamBindings(t *testing.T) {
+	result := ExtractConditions(`index=main | eval x=user | tstats prestats=true append=true count where x=1 by host | search x=2`)
+	if len(result.Errors) != 0 {
+		t.Fatalf("unexpected errors: %v", result.Errors)
+	}
+	var sourceWhere, downstream *Condition
+	for i := range result.Conditions {
+		condition := &result.Conditions[i]
+		if condition.Field == "x" && condition.Value == "1" {
+			sourceWhere = condition
+		}
+		if condition.Field == "x" && condition.Value == "2" {
+			downstream = condition
+		}
+	}
+	if sourceWhere == nil || downstream == nil {
+		t.Fatalf("missing tstats source/downstream filters: %+v", result.Conditions)
+	}
+	if sourceWhere.IsComputed || sourceWhere.SourceField != "" || sourceWhere.FieldBinding == nil || sourceWhere.FieldBinding.Kind == "binding" {
+		t.Errorf("tstats WHERE inherited a prior stream binding: %+v", *sourceWhere)
+	}
+	if downstream.IsComputed || downstream.SourceField != "" || downstream.FieldBinding == nil || downstream.FieldBinding.Kind == "binding" {
+		t.Errorf("post-tstats filter inherited a prior stream binding: %+v", *downstream)
+	}
+	var tstatsStage *DataflowStage
+	for i := range result.Dataflow.Stages {
+		if result.Dataflow.Stages[i].Command == "tstats" {
+			tstatsStage = &result.Dataflow.Stages[i]
+		}
+	}
+	if tstatsStage == nil || len(tstatsStage.Inputs) != 1 {
+		t.Fatalf("tstats append input was not retained in stage graph: %+v", result.Dataflow)
+	}
+	if sourceWhere.InputScopeID == tstatsStage.Inputs[0].ScopeID {
+		t.Errorf("tstats source filter reused the append/input stream scope: %+v", *sourceWhere)
+	}
+}
+
+func TestMstatsSourceWhereDoesNotUsePriorStreamBindings(t *testing.T) {
+	result := ExtractConditions(`index=main | eval metric_name=source | mstats prestats=false count(_value) where metric_name=cpu by host | search metric_name=cpu`)
+	if len(result.Errors) != 0 {
+		t.Fatalf("unexpected errors: %v", result.Errors)
+	}
+	for _, value := range []string{"cpu"} {
+		found := 0
+		for _, condition := range result.Conditions {
+			if condition.Field == "metric_name" && condition.Value == value {
+				found++
+				if condition.IsComputed || condition.SourceField != "" || condition.FieldBinding == nil || condition.FieldBinding.Kind == "binding" {
+					t.Errorf("mstats source/downstream predicate inherited prior binding: %+v", condition)
+				}
+			}
+		}
+		if found != 2 {
+			t.Errorf("found %d metric_name predicates, want source and downstream filters: %+v", found, result.Conditions)
+		}
+	}
+}
+
+func TestOpaqueStatsSubsearchExposureUsesCurrentFields(t *testing.T) {
+	tests := []struct {
+		name       string
+		child      string
+		wrapper    string
+		wantExpose bool
+	}{
+		{name: "drops earlier eval", child: `search index=other | eval x=user | tstats prestats=true append=true count where index=other by host`},
+		{name: "drops append rename of earlier field", wrapper: "append", child: `search index=other | eval user=source | tstats prestats=true append=true count where index=other by host | rename user as x`},
+		{name: "keeps later eval", child: `search index=other | eval x=user | tstats prestats=true append=true count where index=other by host | eval x=other`, wantExpose: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			wrapper := tt.wrapper
+			if wrapper == "" {
+				wrapper = "join host"
+			}
+			query := `index=main | ` + wrapper + ` [` + tt.child + `] | search x=1`
+			result := ExtractConditions(query)
+			if len(result.Errors) != 0 {
+				t.Fatalf("unexpected errors: %v", result.Errors)
+			}
+			if len(result.Joins) != 1 || result.Joins[0].Subsearch == nil {
+				t.Fatalf("join child result missing: %+v", result.Joins)
+			}
+			childResult := result.Joins[0].Subsearch
+			if childResult.ComputedFields["x"] != "user" && tt.name == "drops earlier eval" {
+				t.Errorf("historical computed map should retain x=user: %v", childResult.ComputedFields)
+			}
+			found := containsString(result.Joins[0].ExposedFields, "x")
+			if found != tt.wantExpose {
+				t.Errorf("exposed fields = %v, x present=%t want %t", result.Joins[0].ExposedFields, found, tt.wantExpose)
+			}
+			encoded, err := json.Marshal(result)
+			if err != nil {
+				t.Fatalf("marshal result: %v", err)
+			}
+			var roundTrip ParseResult
+			if err := json.Unmarshal(encoded, &roundTrip); err != nil {
+				t.Fatalf("unmarshal result: %v", err)
+			}
+			if len(roundTrip.Joins) != 1 || containsString(roundTrip.Joins[0].ExposedFields, "x") != tt.wantExpose {
+				t.Errorf("JSON roundtrip changed exposure: %+v", roundTrip.Joins)
+			}
+		})
+	}
+}
+
+func TestGraphlessJSONDoesNotGuessComputedBindingAcrossOpaqueStats(t *testing.T) {
+	legacy := &ParseResult{
+		Conditions:     []Condition{},
+		ComputedFields: map[string]string{"x": "user"},
+		Commands:       []string{"eval", "tstats", "join"},
+		Joins:          []JoinInfo{{Type: "inner", JoinFields: []string{"host"}, PipeStage: 2}},
+	}
+	encoded, err := json.Marshal(legacy)
+	if err != nil {
+		t.Fatalf("marshal legacy result: %v", err)
+	}
+	var roundTrip ParseResult
+	if err := json.Unmarshal(encoded, &roundTrip); err != nil {
+		t.Fatalf("unmarshal legacy result: %v", err)
+	}
+	if got := ClassifyFieldProvenance(&roundTrip, "x"); got != ProvenanceAmbiguous {
+		t.Errorf("graphless JSON inferred %v across an opaque stats source, want ambiguous", got)
+	}
+}
+
 func TestTstatsAppendOptionDoesNotChangePipelineAppend(t *testing.T) {
 	result := ExtractConditions(`| tstats prestats=t append=t count where index=main by host | append [ search index=other ]`)
 	if len(result.Errors) != 0 {

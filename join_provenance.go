@@ -109,9 +109,28 @@ func computedFieldBeforeJoin(result *ParseResult, field string, firstJoinStage i
 		return false
 	}
 	if result.Dataflow == nil {
-		return true
+		// JSON/legacy results have no per-field stage history. If an opaque
+		// stats source precedes the join, the global computed-name inventory
+		// cannot prove whether this field was defined before or after it.
+		return !opaqueStatsBeforeFirstJoin(result.Commands)
 	} // Preserve the legacy computed-name hint.
 	return preJoinFieldVisibility(result, field, firstJoinStage) == joinFieldPresent
+}
+
+func opaqueStatsBeforeFirstJoin(commands []string) bool {
+	firstJoin := len(commands)
+	for i, command := range commands {
+		if command == "join" || command == "append" {
+			firstJoin = i
+			break
+		}
+	}
+	for _, command := range commands[:firstJoin] {
+		if command == "tstats" || command == "mstats" {
+			return true
+		}
+	}
+	return false
 }
 
 func preJoinFieldVisibility(result *ParseResult, field string, firstJoinStage int) joinFieldVisibility {
