@@ -155,8 +155,8 @@ var splCommandKeywords = map[string]bool{
 // Parsed field positions are unambiguous even when a field is named after a
 // command. Keep only search modifiers neutral; the broader keyword heuristic
 // remains available to the portable text fallback.
-func isExcludedConditionField(fieldLower string) bool {
-	return fieldLower == "earliest" || fieldLower == "latest" || fieldLower == "splunk_server"
+func isExcludedConditionField(fieldLower string, syntax PredicateContext) bool {
+	return syntax == PredicateSearch && (fieldLower == "earliest" || fieldLower == "latest" || fieldLower == "splunk_server")
 }
 
 // isExcludedField returns true if a field should be excluded from condition extraction
@@ -3453,7 +3453,7 @@ func (e *conditionExtractor) EnterCondition(ctx *ConditionContext) {
 
 		// Parsed command-name fields remain predicates. Only search modifiers
 		// are omitted from event conditions.
-		if isExcludedConditionField(fieldLower) {
+		if isExcludedConditionField(fieldLower, syntax) {
 			return
 		}
 
@@ -3515,7 +3515,7 @@ func (e *conditionExtractor) EnterCondition(ctx *ConditionContext) {
 		fieldLower := strings.ToLower(field)
 
 		// Search modifiers are not event predicates.
-		if isExcludedConditionField(fieldLower) {
+		if isExcludedConditionField(fieldLower, syntax) {
 			return
 		}
 
@@ -3579,9 +3579,6 @@ func (e *conditionExtractor) EnterComparisonExpression(ctx *ComparisonExpression
 			return
 		}
 		field := lhs.Value
-		if isExcludedConditionField(strings.ToLower(field)) && !strings.HasPrefix(lhs.Source, "'") {
-			return
-		}
 		value, reference := rhs.Value, ""
 		if rhs.Kind == OperandField {
 			value, reference = "", rhs.Value
