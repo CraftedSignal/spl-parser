@@ -205,7 +205,7 @@ type conditionExtractor struct {
 	inSubsearch                int // depth of subsearch nesting
 	inFunctionCall             int // depth of function call nesting (eval, count, etc.)
 	inStatsFunction            int // depth of stats function nesting (count(), sum(), etc.)
-	inEvalCommand              int // depth of eval and fieldformat expressions; they compute or format fields, they do not filter events
+	inEvalCommand              int // depth of expressions that do not define global event filters (eval, fieldformat, head)
 	inWhereCommand             int // depth of where command predicates
 	negated                    bool
 	lastLogicalOp              string
@@ -3027,6 +3027,20 @@ func (e *conditionExtractor) ExitEvalCommand(ctx *EvalCommandContext) {
 		return
 	}
 	if e.inEvalCommand > 0 {
+		e.inEvalCommand--
+	}
+}
+
+// Head evaluates a stopping condition over the ordered stream. It can retain
+// the first false row (keeplast=true), so its expression is not a row filter.
+func (e *conditionExtractor) EnterHeadCommand(ctx *HeadCommandContext) {
+	if e.ownsDataflow(ctx) {
+		e.inEvalCommand++
+	}
+}
+
+func (e *conditionExtractor) ExitHeadCommand(ctx *HeadCommandContext) {
+	if e.ownsDataflow(ctx) && e.inEvalCommand > 0 {
 		e.inEvalCommand--
 	}
 }

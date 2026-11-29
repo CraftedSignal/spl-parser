@@ -3,6 +3,37 @@ parser grammar SPLParser;
 options { tokenVocab=SPLLexer; }
 
 @members {
+// Only an unconnected top-level option ends head's stopping expression.
+// Inside parentheses, function arguments or a subsearch it remains a field.
+func (p *SPLParser) isHeadOptionName() bool {
+    if p.GetTokenStream().LT(2).GetTokenType() != SPLParserEQ { return false }
+    name := p.GetTokenStream().LT(1).GetText()
+    option := false
+    for _, candidate := range []string{"limit", "null", "keeplast"} {
+        if len(name) != len(candidate) { continue }
+        equal := true
+        for i := range candidate { if name[i] | 0x20 != candidate[i] { equal = false; break } }
+        option = option || equal
+    }
+    return option
+}
+
+func (p *SPLParser) isHeadOptionBoundary() bool {
+    if !p.isHeadOptionName() { return false }
+    for ctx := p.GetParserRuleContext(); ctx != nil; {
+        switch ctx.GetRuleIndex() {
+        case SPLParserRULE_primaryExpression, SPLParserRULE_subsearch:
+            return false
+        case SPLParserRULE_headCommand:
+            return true
+        }
+        parent, ok := ctx.GetParent().(antlr.ParserRuleContext)
+        if !ok { return false }
+        ctx = parent
+    }
+    return false
+}
+
 // Append option names are contextual, so fields with these names stay legal.
 func (p *SPLParser) isAppendOption() bool {
     switch p.GetTokenStream().LT(1).GetText() {
@@ -199,13 +230,13 @@ sortFieldWrapper
     : {p.isSortFieldWrapper()}? IDENTIFIER LPAREN fieldOrQuoted RPAREN
     ;
 
-// Head command: head [<N>] [limit=<int>] [null=<bool>] [keeplast=<bool>]
+// Head returns a prefix of the stream, optionally bounded by an eval expression.
 headCommand
-    : HEAD NUMBER? headOption*
+    : HEAD NUMBER? headOption* expression? headOption*
     ;
 
 headOption
-    : IDENTIFIER EQ (NUMBER | IDENTIFIER)
+    : {p.isHeadOptionName()}? IDENTIFIER EQ (NUMBER | IDENTIFIER)
     ;
 
 // Tail command
@@ -501,7 +532,7 @@ orExpression
     ;
 
 andExpression
-    : notExpression (AND? notExpression)*
+    : notExpression ({!p.isHeadOptionBoundary()}? AND? notExpression)*
     ;
 
 notExpression
