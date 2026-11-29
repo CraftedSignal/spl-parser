@@ -156,8 +156,26 @@ var splCommandKeywords = map[string]bool{
 // command. Keep only search modifiers neutral; the broader keyword heuristic
 // remains available to the portable text fallback. Field names are case-sensitive,
 // so differently cased event fields must not inherit modifier behavior.
-func isExcludedConditionField(field string, syntax PredicateContext) bool {
-	return syntax == PredicateSearch && (field == "earliest" || field == "latest" || field == "splunk_server")
+func isExcludedConditionField(ctx IConditionContext, syntax PredicateContext, budget *parseBudget) bool {
+	if syntax != PredicateSearch || ctx == nil || ctx.FieldName() == nil {
+		return false
+	}
+	field := ctx.FieldName().GetText()
+	if field != "earliest" && field != "latest" && field != "splunk_server" {
+		return false
+	}
+	// inputlookup WHERE filters lookup rows, with no search modifier syntax.
+	for parent := ctx.GetParent(); parent != nil; parent = parent.GetParent() {
+		budget.step()
+		switch parent.(type) {
+		case IInputlookupCommandContext:
+			return false
+		case ISearchCommandContext, ITstatsCommandContext, IMstatsCommandContext:
+			// Time modifiers use equality. Other operators and IN address fields.
+			return field == "splunk_server" || (ctx.ComparisonOp() != nil && ctx.ComparisonOp().EQ() != nil && ctx.Value() != nil)
+		}
+	}
+	return false
 }
 
 // isExcludedField returns true if a field should be excluded from condition extraction
@@ -174,6 +192,15 @@ func isExcludedField(fieldLower string) bool {
 // what fields to include in test data.
 func IsSearchScopeMetadata(field string) bool {
 	return SearchScopeMetadata[field]
+}
+
+// These search modifiers are omitted before conditions are emitted. Any
+// remaining same-named condition denotes an event or lookup field instead.
+func conditionIsSearchScopeMetadata(c Condition) bool {
+	if c.Field == "earliest" || c.Field == "latest" || c.Field == "splunk_server" {
+		return false
+	}
+	return IsSearchScopeMetadata(c.Field)
 }
 
 // IsCommandKeyword returns true if the string is a SPL command keyword
@@ -2485,7 +2512,7 @@ func deriveExposedFields(subResult *ParseResult, joinFields []string) []string {
 	} else {
 		// No explicit output — fall back to condition fields and computed fields
 		for _, c := range subResult.Conditions {
-			if !IsSearchScopeMetadata(c.Field) {
+			if !conditionIsSearchScopeMetadata(c) {
 				fieldSet[c.Field] = true
 			}
 		}
@@ -3460,7 +3487,7 @@ func (e *conditionExtractor) EnterCondition(ctx *ConditionContext) {
 
 		// Parsed command-name fields remain predicates. Only search modifiers
 		// are omitted from event conditions.
-		if isExcludedConditionField(field, syntax) {
+		if isExcludedConditionField(ctx, syntax, e.budget) {
 			return
 		}
 
@@ -3528,7 +3555,7 @@ func (e *conditionExtractor) EnterCondition(ctx *ConditionContext) {
 		field := lhs.Value
 
 		// Search modifiers are not event predicates.
-		if isExcludedConditionField(field, syntax) {
+		if isExcludedConditionField(ctx, syntax, e.budget) {
 			return
 		}
 
