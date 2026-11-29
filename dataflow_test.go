@@ -748,7 +748,7 @@ func TestQuotedDollarEvalTargetRetainsExactBinding(t *testing.T) {
 		{`search index=main | kv | where username="u"`, "kv"},
 	} {
 		stages := ClassifyPipelineStages(fixture.query)
-		if len(stages) != 3 || stages[1].CommandType != fixture.command || stages[1].OriginalText != strings.Split(fixture.query, "|")[1] {
+		if len(stages) != 3 || stages[1].CommandType != fixture.command || stages[1].OriginalText != strings.TrimSpace(strings.Split(fixture.query, "|")[1]) {
 			t.Fatalf("stage classification/source drift for %q: %#v", fixture.query, stages)
 		}
 	}
