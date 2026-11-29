@@ -4092,30 +4092,58 @@ func (e *conditionExtractor) EnterRexCommand(ctx *RexCommandContext) {
 		return
 	}
 
-	// Find the source field from field=XXX option
+	// Find the source and mode from the rex options. sed mode replaces or
+	// substitutes text, so its regex's capture groups do not create fields.
 	sourceField := "_raw" // Default source is _raw
+	mode := ""
+	offsetField := ""
 	for _, opt := range ctx.AllRexOption() {
-		if opt.IDENTIFIER() != nil && strings.ToLower(opt.IDENTIFIER().GetText()) == "field" {
-			// Get the field value
-			if opt.FieldName() != nil {
-				sourceField = opt.FieldName().GetText()
-			} else if opt.QUOTED_STRING() != nil {
-				sourceField = strings.Trim(opt.QUOTED_STRING().GetText(), "\"'")
-			}
-			break
+		if opt.IDENTIFIER() == nil {
+			continue
 		}
+		optionName := strings.ToLower(opt.IDENTIFIER().GetText())
+		optionValue := rexOptionValue(opt)
+		switch optionName {
+		case "field":
+			if optionValue != "" {
+				sourceField = optionValue
+			}
+		case "mode":
+			mode = strings.ToLower(optionValue)
+		case "offset_field":
+			offsetField = optionValue
+		}
+	}
+	if offsetField != "" {
+		e.setComputedField(offsetField, sourceField)
 	}
 
 	// Get the regex pattern and extract named capture groups
-	if ctx.QUOTED_STRING() != nil {
-		pattern := ctx.QUOTED_STRING().GetText()
-		captureGroups := extractNamedCaptureGroups(pattern)
+	if mode != "sed" && ctx.QUOTED_STRING() != nil {
+		pattern := decodeSPLQuotedOperand(trimMatchingQuotes(ctx.QUOTED_STRING().GetText()))
+		captureGroups := extractNamedCaptureGroupsWithBudget(pattern, e.budget)
 
 		// Map each captured field to the source field
 		for _, captured := range captureGroups {
 			e.setComputedField(captured, sourceField)
 		}
 	}
+}
+
+func rexOptionValue(opt IRexOptionContext) string {
+	if opt == nil {
+		return ""
+	}
+	if opt.FieldName() != nil {
+		return splFieldName(opt.FieldName())
+	}
+	if opt.QUOTED_STRING() != nil {
+		return decodeSPLQuotedOperand(trimMatchingQuotes(opt.QUOTED_STRING().GetText()))
+	}
+	if opt.NUMBER() != nil {
+		return opt.NUMBER().GetText()
+	}
+	return ""
 }
 
 // EnterRenameCommand tracks rename commands: | rename OldField AS NewField
@@ -4151,37 +4179,204 @@ func (e *conditionExtractor) EnterRenameCommand(ctx *RenameCommandContext) {
 	}
 }
 
-// extractNamedCaptureGroups extracts named capture group names from a regex pattern
-// Pattern: (?<name>...) or (?P<name>...) returns ["name", ...]
-func extractNamedCaptureGroups(pattern string) []string {
-	var groups []string
-	// Look for (?<name> or (?P<name> patterns
-	i := 0
-	for i < len(pattern)-4 {
-		if pattern[i] == '(' && pattern[i+1] == '?' {
-			start := i + 2
-			// Check for (?<name> or (?P<name>
-			if start < len(pattern) && pattern[start] == '<' {
-				start++ // skip '<'
-			} else if start < len(pattern) && pattern[start] == 'P' && start+1 < len(pattern) && pattern[start+1] == '<' {
-				start += 2 // skip 'P<'
-			} else {
+type rexGroup struct {
+	name           string
+	closed         bool
+	extendedBefore bool
+}
+
+// extractNamedCaptureGroupsWithBudget recognizes supported named capture
+// openers only outside escapes and character classes, and only keeps groups
+// with a matching close parenthesis. The single pass bounds work by input size.
+func extractNamedCaptureGroupsWithBudget(pattern string, budget *parseBudget) []string {
+	groups := make([]rexGroup, 0)
+	stack := make([]int, 0)
+	inClass := false
+	classFirst := false
+	escaped := false
+	quotedRegex := false
+	inComment := false
+	lineComment := false
+	extendedMode := false
+
+	for i := 0; i < len(pattern); i++ {
+		if budget != nil {
+			budget.step()
+		}
+		ch := pattern[i]
+		if quotedRegex {
+			if ch == '\\' && i+1 < len(pattern) && pattern[i+1] == 'E' {
 				i++
+				quotedRegex = false
+			}
+			continue
+		}
+		if lineComment {
+			if ch == '\n' || ch == '\r' {
+				lineComment = false
+			}
+			continue
+		}
+		if inComment {
+			if ch == ')' {
+				inComment = false
+			}
+			continue
+		}
+		if escaped {
+			escaped = false
+			if inClass {
+				classFirst = false
+			}
+			continue
+		}
+		if ch == '\\' {
+			if i+1 < len(pattern) && pattern[i+1] == 'Q' && !inClass && !inComment && !lineComment {
+				i++
+				quotedRegex = true
 				continue
 			}
-
-			// Extract the group name until '>'
-			end := start
-			for end < len(pattern) && pattern[end] != '>' {
-				end++
-			}
-			if end > start && end < len(pattern) {
-				groups = append(groups, pattern[start:end])
-			}
+			escaped = true
+			continue
 		}
-		i++
+		if inClass {
+			if ch == '[' && i+2 < len(pattern) && (pattern[i+1] == ':' || pattern[i+1] == '.' || pattern[i+1] == '=') {
+				marker := pattern[i+1]
+				for end := i + 2; end+1 < len(pattern); end++ {
+					if pattern[end] == marker && pattern[end+1] == ']' {
+						i = end + 1
+						classFirst = false
+						break
+					}
+				}
+				continue
+			}
+			if ch == '^' && classFirst {
+				continue
+			}
+			if ch == ']' && !classFirst {
+				inClass = false
+				continue
+			}
+			if ch == ']' && classFirst {
+				classFirst = false
+				continue
+			}
+			classFirst = false
+			continue
+		}
+		if ch == '[' {
+			inClass = true
+			classFirst = true
+			continue
+		}
+		if extendedMode && ch == '#' {
+			lineComment = true
+			continue
+		}
+		if ch == '(' {
+			if strings.HasPrefix(pattern[i:], "(?#") {
+				inComment = true
+				i += 2
+				continue
+			}
+			if nextExtended, delimiter, end, ok := rexInlineExtendedMode(pattern, i, extendedMode); ok {
+				if delimiter == ':' {
+					groups = append(groups, rexGroup{extendedBefore: extendedMode})
+					stack = append(stack, len(groups)-1)
+				}
+				extendedMode = nextExtended
+				i = end
+				continue
+			}
+			name := rexCaptureNameAt(pattern, i)
+			groups = append(groups, rexGroup{name: name, extendedBefore: extendedMode})
+			stack = append(stack, len(groups)-1)
+			continue
+		}
+		if ch == ')' && len(stack) > 0 {
+			groupIndex := stack[len(stack)-1]
+			stack = stack[:len(stack)-1]
+			groups[groupIndex].closed = true
+			extendedMode = groups[groupIndex].extendedBefore
+		}
 	}
-	return groups
+
+	captures := make([]string, 0)
+	for _, group := range groups {
+		if group.name != "" && group.closed {
+			captures = append(captures, group.name)
+		}
+	}
+	return captures
+}
+
+func rexCaptureNameAt(pattern string, open int) string {
+	if open+2 >= len(pattern) || pattern[open+1] != '?' {
+		return ""
+	}
+	start := open + 2
+	delimiter := byte('>')
+	if pattern[start] == '<' {
+		start++
+	} else if pattern[start] == 'P' && start+1 < len(pattern) && pattern[start+1] == '<' {
+		start += 2
+	} else if pattern[start] == '\'' {
+		start++
+		delimiter = '\''
+	} else {
+		return ""
+	}
+	end := start
+	for end < len(pattern) && pattern[end] != delimiter {
+		if !isRexCaptureNameByte(pattern[end], end == start) {
+			return ""
+		}
+		end++
+	}
+	if end == start || end >= len(pattern) {
+		return ""
+	}
+	return pattern[start:end]
+}
+
+// rexInlineExtendedMode recognizes PCRE inline option groups while tracking
+// only the x flag, which changes whether # starts a line comment.
+func rexInlineExtendedMode(pattern string, open int, extended bool) (bool, byte, int, bool) {
+	if open+2 >= len(pattern) || pattern[open+1] != '?' {
+		return extended, 0, open, false
+	}
+	nextExtended := extended
+	remove := false
+	seenFlag := false
+	for i := open + 2; i < len(pattern); i++ {
+		ch := pattern[i]
+		if ch == ':' || ch == ')' {
+			if !seenFlag {
+				return extended, 0, open, false
+			}
+			return nextExtended, ch, i, true
+		}
+		if ch == '-' && !remove {
+			remove = true
+			continue
+		}
+		if ch < 'A' || ch > 'Z' && ch < 'a' || ch > 'z' {
+			return extended, 0, open, false
+		}
+		seenFlag = true
+		if ch == 'x' {
+			nextExtended = !remove
+		}
+	}
+	return extended, 0, open, false
+}
+
+func isRexCaptureNameByte(ch byte, first bool) bool {
+	if ch == '_' || ch >= 'A' && ch <= 'Z' || ch >= 'a' && ch <= 'z' {
+		return true
+	}
+	return !first && ch >= '0' && ch <= '9'
 }
 
 // EnterEvalAssignment tracks computed fields from eval commands
