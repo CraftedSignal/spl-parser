@@ -139,10 +139,10 @@ func TestImplicitPipelineSearchINHonorsCancellation(t *testing.T) {
 	query := `index=main | foo IN (1,2)`
 	if result := ExtractConditionsContext(ctx, query); result == nil || len(result.Errors) != 1 ||
 		!strings.Contains(result.Errors[0], "context canceled") || len(result.Conditions) != 0 {
-		t.Fatalf("cancelled extract returned partial conditions: %#v", result)
+		t.Fatalf("canceled extract returned partial conditions: %#v", result)
 	}
 	if result := AnalyzeQueryContext(ctx, query); result == nil || len(result.Errors) != 1 ||
 		!strings.Contains(result.Errors[0], "context canceled") || len(result.Conditions) != 0 {
-		t.Fatalf("cancelled analysis returned partial conditions: %#v", result)
+		t.Fatalf("canceled analysis returned partial conditions: %#v", result)
 	}
 }
