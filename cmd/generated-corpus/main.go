@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"runtime/debug"
 	"sort"
 	"strconv"
 	"strings"
@@ -17,8 +18,9 @@ import (
 	"time"
 
 	sigma "github.com/craftedsignal/sigma-parser"
-	spl "github.com/craftedsignal/spl-parser"
 	"gopkg.in/yaml.v3"
+
+	spl "github.com/craftedsignal/spl-parser"
 )
 
 type generatedCase struct {
@@ -37,9 +39,10 @@ type expectedCondition struct {
 }
 
 type queryEntry struct {
-	Source string `json:"source"`
-	Name   string `json:"name"`
-	Query  string `json:"query"`
+	VerificationLevel string `json:"verification_level,omitempty"`
+	Source            string `json:"source"`
+	Name              string `json:"name"`
+	Query             string `json:"query"`
 }
 
 type inputQueryEntry struct {
@@ -70,13 +73,15 @@ type failure struct {
 }
 
 type verification struct {
-	ExpectedConditions int `json:"expected_conditions"`
-	ParserConditions   int `json:"parser_conditions"`
-	SigmaConditions    int `json:"sigma_conditions"`
-	BackConditions     int `json:"back_conditions"`
+	Level              string `json:"level,omitempty"`
+	ExpectedConditions int    `json:"expected_conditions"`
+	ParserConditions   int    `json:"parser_conditions"`
+	SigmaConditions    int    `json:"sigma_conditions"`
+	BackConditions     int    `json:"back_conditions"`
 }
 
 type summary struct {
+	Excluded          int64         `json:"excluded"`
 	Total             int64         `json:"total"`
 	Passed            int64         `json:"passed"`
 	Failed            int64         `json:"failed"`
@@ -151,20 +156,56 @@ var (
 )
 
 func main() {
+	os.Exit(runMain())
+}
+
+func runMain() (exitCode int) {
 	var (
 		total       = flag.Int64("n", 1_000_000, "number of generated SPL queries to test")
 		seed        = flag.Int64("seed", 1337, "base random seed; use a negative value for crypto-random choices")
 		workers     = flag.Int("workers", runtime.NumCPU(), "parallel worker count")
-		corpusPath  = flag.String("corpus", "testdata/generated/spl_sigma_roundtrip_corpus.json", "verified generated corpus JSON array path; empty disables writing")
-		failPath    = flag.String("failures", "testdata/generated/spl_sigma_roundtrip_failures.jsonl", "failure JSONL path; empty disables writing")
+		corpusPath  = flag.String("corpus", "testdata/generated/spl_sigma_faithful_subset.json", "checked corpus JSON array path; empty disables writing")
+		failPath    = flag.String("failures", "testdata/generated/spl_sigma_subset_failures.jsonl", "failure JSONL path; empty disables writing")
 		failLimit   = flag.Int("failure-limit", 1000, "maximum failure records to write")
 		progress    = flag.Int64("progress", 10000, "print progress every N completed cases")
 		strict      = flag.Bool("strict", false, "exit non-zero if any generated case fails")
 		stopOnFirst = flag.Bool("stop-on-first", false, "stop scheduling new work after first failure")
-		unique      = flag.Bool("unique", false, "write only unique query strings; keep generating until n unique verified queries are written")
+		unique      = flag.Bool("unique", false, "write only unique query strings; keep generating until n unique checked queries are written")
 		inputCorpus = flag.String("input-corpus", "", "JSON array of real query entries to verify instead of generated cases")
 	)
+	flag.StringVar(&verificationMode, "mode", "faithful", "faithful single-WHERE subset or legacy inventory checks")
 	flag.Parse()
+	corpusExplicit, failuresExplicit := false, false
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == "corpus" {
+			corpusExplicit = true
+		}
+		if f.Name == "failures" {
+			failuresExplicit = true
+		}
+	})
+	if verificationMode == "inventory" {
+		if !corpusExplicit {
+			*corpusPath = "testdata/generated/spl_sigma_inventory_corpus.json"
+		}
+		if !failuresExplicit {
+			*failPath = "testdata/generated/spl_sigma_inventory_failures.jsonl"
+		}
+	}
+	if verificationMode != "faithful" && verificationMode != "inventory" {
+		fatalf("-mode must be faithful or inventory")
+	}
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		fatalf("cannot identify the compiled Sigma dependency")
+	}
+	if err := checkSigmaDependency(info); err != nil {
+		fatalf("%v", err)
+	}
+	fmt.Printf("mode=%s sigma_parser=v0.4.24 checksum=%s; inventory mode does not verify query semantics\n", verificationMode, sigmaModuleSum)
+	if verificationMode == "faithful" {
+		fmt.Println("domain: one WHERE filter; present single-line ASCII strings or exact bounded integer fields; target PCRE UTF")
+	}
 
 	if *total < 0 {
 		fatalf("-n must be non-negative")
@@ -177,30 +218,41 @@ func main() {
 	if err != nil {
 		fatalf("open corpus writer: %v", err)
 	}
-	defer cw.close()
+	defer func() {
+		if err := cw.close(); err != nil {
+			fmt.Fprintf(os.Stderr, "close corpus writer: %v\n", err)
+			exitCode = 1
+		}
+	}()
 
 	fw, err := newFailureWriter(*failPath)
 	if err != nil {
 		fatalf("open failure writer: %v", err)
 	}
-	defer fw.close()
+	defer func() {
+		if err := fw.close(); err != nil {
+			fmt.Fprintf(os.Stderr, "close failure writer: %v\n", err)
+			exitCode = 1
+		}
+	}()
 
 	start := time.Now()
 	if *inputCorpus != "" {
 		s, failureRecords := runInputCorpus(*inputCorpus, *failLimit, cw, fw, start)
 		printInputSummary(s, *inputCorpus, *failPath, failureRecords)
 		if *strict && s.Failed > 0 {
-			os.Exit(1)
+			return 1
 		}
-		return
+		return 0
 	}
 
 	s, failureRecords := runGenerated(*seed, *total, *workers, *failLimit, *progress, *stopOnFirst, *unique, cw, fw, start)
 	printSummary(s, *corpusPath, *failPath, failureRecords)
 
 	if *strict && s.Failed > 0 {
-		os.Exit(1)
+		return 1
 	}
+	return 0
 }
 
 func runGenerated(seed, target int64, workers, failLimit int, progress int64, stopOnFirst, unique bool, cw *corpusWriter, fw *failureWriter, start time.Time) (summary, int) {
@@ -412,7 +464,9 @@ func recordVerification(result runResult, s *summary) {
 	if result.Verification == nil {
 		return
 	}
-	s.ParserOracleCheck++
+	if result.Verification.ExpectedConditions > 0 {
+		s.ParserOracleCheck++
+	}
 	s.SigmaCheck++
 	s.BackCheck++
 	s.ExpectedConds += int64(result.Verification.ExpectedConditions)
@@ -423,6 +477,9 @@ func recordVerification(result runResult, s *summary) {
 
 func recordFailure(result runResult, s *summary, failureRecords *int, failLimit int, fw *failureWriter) {
 	s.Failed++
+	if result.Failure.Stage == "semantic_exclusion" {
+		s.Excluded++
+	}
 	countFailureStage(s, result.Failure.Stage)
 	if *failureRecords < failLimit {
 		if err := fw.write(result); err != nil {
@@ -443,6 +500,19 @@ func mapCapacityHint(target int64) int {
 }
 
 func processInputEntry(id int64, entry inputQueryEntry) runResult {
+	if verificationMode == "faithful" {
+		result := faithfulProcess(id, entry.Query)
+		name := entry.Name
+		if name == "" {
+			name = entry.Title
+		}
+		level := ""
+		if result.Verification != nil {
+			level = result.Verification.Level
+		}
+		result.Entry = &queryEntry{Source: entry.Source, Name: name, Query: entry.Query, VerificationLevel: level}
+		return result
+	}
 	name := entry.Name
 	if name == "" {
 		name = entry.Title
@@ -451,9 +521,10 @@ func processInputEntry(id int64, entry inputQueryEntry) runResult {
 		ID:    id,
 		Query: entry.Query,
 		Entry: &queryEntry{
-			Source: entry.Source,
-			Name:   name,
-			Query:  entry.Query,
+			Source:            entry.Source,
+			VerificationLevel: "inventory_only",
+			Name:              name,
+			Query:             entry.Query,
 		},
 	}
 
@@ -534,6 +605,7 @@ func processInputEntry(id int64, entry inputQueryEntry) runResult {
 	}
 
 	result.Verification = &verification{
+		Level:            "inventory_only",
 		ParserConditions: len(actualSPL),
 		SigmaConditions:  len(actualSigma),
 		BackConditions:   len(actualBack),
@@ -542,6 +614,9 @@ func processInputEntry(id int64, entry inputQueryEntry) runResult {
 }
 
 func processCase(tc generatedCase) runResult {
+	if verificationMode == "faithful" {
+		return faithfulProcess(tc.ID, tc.Query)
+	}
 	result := runResult{ID: tc.ID, Query: tc.Query}
 
 	splResult := spl.ExtractConditions(tc.Query)
@@ -559,7 +634,7 @@ func processCase(tc generatedCase) runResult {
 	if missing, extra := compareConditionSets(expected, actualSPL); len(missing) > 0 || len(extra) > 0 {
 		result.Failure = &failure{
 			Stage:    "expected_mismatch",
-			Reason:   "SPL parser extraction differed from generated semantic oracle",
+			Reason:   "SPL condition inventory differed from generated leaf inventory",
 			Expected: conditionKeys(expected),
 			Actual:   conditionKeys(actualSPL),
 			Missing:  conditionKeys(missing),
@@ -629,11 +704,13 @@ func processCase(tc generatedCase) runResult {
 	}
 
 	result.Entry = &queryEntry{
-		Source: "generated_spl_sigma_roundtrip",
-		Name:   fmt.Sprintf("generated_%09d", tc.ID),
-		Query:  tc.Query,
+		Source:            "generated_spl_sigma_inventory_roundtrip",
+		VerificationLevel: "inventory_only",
+		Name:              fmt.Sprintf("generated_%09d", tc.ID),
+		Query:             tc.Query,
 	}
 	result.Verification = &verification{
+		Level:              "inventory_only",
 		ExpectedConditions: len(expected),
 		ParserConditions:   len(actualSPL),
 		SigmaConditions:    len(actualSigma),
@@ -658,6 +735,9 @@ func processID(seed, id int64) (result runResult) {
 }
 
 func generateCase(seed, id int64) generatedCase {
+	if verificationMode == "faithful" {
+		return generateFaithfulCase(seed, id)
+	}
 	return generateBoundedSemanticCase(seed, id)
 }
 
@@ -1155,7 +1235,7 @@ func splConditionToSigmaSelection(cond spl.Condition, name string) sigmaSelectio
 	}
 
 	key := field
-	var value any = sigmaValue(values)
+	value := sigmaValue(values)
 	switch op {
 	case "=", "==":
 		if len(values) == 1 && first(values) == "*" {
@@ -1782,12 +1862,13 @@ func printProgress(s summary, total int64, start time.Time) {
 
 func printSummary(s summary, corpusPath, failPath string, failureRecords int) {
 	fmt.Printf("generated=%d passed=%d failed=%d duplicates=%d duration=%s\n", s.Total, s.Passed, s.Failed, s.DuplicateQueries, s.Duration)
+	fmt.Printf("exclusions=%d (included in failed count; strict mode fails)\n", s.Excluded)
 	fmt.Printf("assertions: parser_oracle=%d sigma=%d back_conversion=%d\n", s.ParserOracleCheck, s.SigmaCheck, s.BackCheck)
 	fmt.Printf("conditions compared: expected=%d parser=%d sigma=%d back=%d\n", s.ExpectedConds, s.ParserConds, s.SigmaConds, s.BackConds)
 	fmt.Printf("failures: spl_parse=%d expected_mismatch=%d sigma_parse=%d sigma_mismatch=%d back_spl_parse=%d back_spl_mismatch=%d\n",
 		s.SPLParseErrors, s.ExpectedMismatch, s.SigmaParseErrors, s.SigmaMismatch, s.BackSPLParseError, s.BackSPLMismatch)
 	if corpusPath != "" {
-		fmt.Printf("verified corpus: %s\n", corpusPath)
+		fmt.Printf("checked corpus (mode="+verificationMode+"): %s\n", corpusPath)
 	}
 	if failPath != "" {
 		fmt.Printf("failure records: %s (%d written)\n", failPath, failureRecords)
@@ -1796,6 +1877,7 @@ func printSummary(s summary, corpusPath, failPath string, failureRecords int) {
 
 func printInputSummary(s summary, inputPath, failPath string, failureRecords int) {
 	fmt.Printf("input=%s total=%d passed=%d failed=%d duration=%s\n", inputPath, s.Total, s.Passed, s.Failed, s.Duration)
+	fmt.Printf("exclusions=%d (included in failed count; strict mode fails)\n", s.Excluded)
 	fmt.Printf("assertions: sigma=%d back_conversion=%d\n", s.SigmaCheck, s.BackCheck)
 	fmt.Printf("conditions compared: parser=%d sigma=%d back=%d\n", s.ParserConds, s.SigmaConds, s.BackConds)
 	fmt.Printf("failures: spl_parse=%d sigma_parse=%d sigma_mismatch=%d back_spl_parse=%d back_spl_mismatch=%d\n",
