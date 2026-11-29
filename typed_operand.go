@@ -124,7 +124,7 @@ func decodeSPLQuotedOperand(source string) string {
 		}
 		i++
 		switch source[i] {
-		case '\\', '"', '\'':
+		case '\\', '"', '\'', '|':
 			decoded.WriteByte(source[i])
 		case 't':
 			decoded.WriteByte('\t')

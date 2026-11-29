@@ -3399,11 +3399,13 @@ func (e *conditionExtractor) EnterBareWord(ctx *BareWordContext) {
 			Negated: negated, PipeStage: e.currentStage, LogicalOp: e.lastLogicalOp,
 		}
 		kind := OperandBare
+		value := part.value
 		source := e.sourceMap.source(part.start, part.stop)
 		if ctx.QUOTED_STRING() != nil {
 			kind = OperandString
+			value = decodeSPLQuotedOperand(value)
 		}
-		cond.RHS = &Operand{Kind: kind, Source: source, Value: part.value}
+		cond.RHS = &Operand{Kind: kind, Source: source, Value: value}
 		e.appendSourcedCondition(cond, ctx)
 		e.lastLogicalOp = "AND"
 	}
