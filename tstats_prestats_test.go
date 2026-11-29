@@ -1,9 +1,12 @@
 package spl
 
 import (
+	"context"
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/antlr4-go/antlr/v4"
 )
 
 func TestTstatsPrestatsAppendAndIgnoredAlias(t *testing.T) {
@@ -70,6 +73,8 @@ func TestTstatsPrestatsAliasAndColumnControls(t *testing.T) {
 		{name: "true with alias", options: "prestats=t ", withAlias: true, wantAlias: "total"},
 		{name: "true without alias", options: "prestats=true "},
 		{name: "unknown boolean", options: "prestats=maybe ", withAlias: true, wantAlias: "total"},
+		{name: "macro with default", options: "`maybe_prestats` ", withAlias: true, wantAlias: "total"},
+		{name: "macro with explicit false", options: "prestats=false `maybe_prestats` ", withAlias: true, wantAlias: "total"},
 		{name: "conflicting duplicate options", options: "prestats=true prestats=false ", withAlias: true, wantAlias: "total"},
 		{name: "repeated duplicate options", options: "prestats=false prestats=false ", withAlias: true, wantAlias: "total"},
 	}
@@ -110,6 +115,8 @@ func TestMstatsPrestatsAppendAndAliasControls(t *testing.T) {
 		{name: "explicit false", options: "prestats=f ", wantColumn: "total", wantAlias: "", wantComputed: true},
 		{name: "true short spelling", options: "prestats=t append=true ", wantAlias: "total"},
 		{name: "unknown boolean", options: "prestats=maybe ", wantAlias: "total"},
+		{name: "macro with default", options: "`maybe_prestats` ", wantAlias: "total"},
+		{name: "macro with explicit false", options: "prestats=false `maybe_prestats` ", wantAlias: "total"},
 		{name: "conflicting duplicate options", options: "prestats=true prestats=false ", wantAlias: "total"},
 	}
 	for _, tt := range tests {
@@ -163,6 +170,69 @@ func TestPrestatsSuppressionPreservesEarlierComputedAlias(t *testing.T) {
 	}
 }
 
+func TestPrestatsOpaqueStageHidesEarlierFlatBindings(t *testing.T) {
+	tests := []struct {
+		name    string
+		command string
+	}{
+		{name: "tstats append", command: `tstats prestats=true append=true count as total where index=main by host`},
+		{name: "tstats no append", command: `tstats prestats=true count as total where index=main by host`},
+		{name: "mstats append", command: `mstats prestats=true append=true count(_value) as total where metric_name=cpu by host`},
+		{name: "mstats no append", command: `mstats prestats=true count(_value) as total where metric_name=cpu by host`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := ExtractConditions(`index=main | eval x=user,total=user | ` + tt.command + ` | search x=1 total=1`)
+			if len(result.Errors) != 0 {
+				t.Fatalf("unexpected errors: %v", result.Errors)
+			}
+			for _, field := range []string{"x", "total"} {
+				if result.ComputedFields[field] != "user" {
+					t.Errorf("prestats suppression erased historical %s metadata: %v", field, result.ComputedFields)
+				}
+				found := false
+				for _, condition := range result.Conditions {
+					if condition.Field == field && condition.Value == "1" {
+						found = true
+						if condition.IsComputed || condition.SourceField != "" {
+							t.Errorf("post-prestats filter inherited stale %s binding: %+v", field, condition)
+						}
+					}
+				}
+				if !found {
+					t.Errorf("post-prestats filter for %s not found: %+v", field, result.Conditions)
+				}
+			}
+			encoded, err := json.Marshal(result)
+			if err != nil {
+				t.Fatalf("marshal result: %v", err)
+			}
+			if !strings.Contains(string(encoded), `"computed_fields":{"total":"user","x":"user"}`) {
+				t.Errorf("historical computed fields missing from JSON: %s", encoded)
+			}
+		})
+	}
+}
+
+func TestPrestatsOpaqueStageAllowsLaterComputedRedefinition(t *testing.T) {
+	result := ExtractConditions(`index=main | eval x=user | tstats prestats=true count as total where index=main by host | eval x=host | search x=1`)
+	if len(result.Errors) != 0 {
+		t.Fatalf("unexpected errors: %v", result.Errors)
+	}
+	found := false
+	for _, condition := range result.Conditions {
+		if condition.Field == "x" && condition.Value == "1" {
+			found = true
+			if !condition.IsComputed || condition.SourceField != "host" {
+				t.Errorf("later explicit definition did not restore binding: %+v", condition)
+			}
+		}
+	}
+	if !found {
+		t.Errorf("post-redefinition filter condition not found: %+v", result.Conditions)
+	}
+}
+
 func TestTstatsAppendOptionDoesNotChangePipelineAppend(t *testing.T) {
 	result := ExtractConditions(`| tstats prestats=t append=t count where index=main by host | append [ search index=other ]`)
 	if len(result.Errors) != 0 {
@@ -172,4 +242,71 @@ func TestTstatsAppendOptionDoesNotChangePipelineAppend(t *testing.T) {
 	if len(stages) != 2 || stages[0].CommandType != "tstats" || stages[1].CommandType != "append" {
 		t.Errorf("stages = %+v, want tstats then append", stages)
 	}
+}
+
+func TestTstatsPrestatsOptionScanIsCachedAndBudgeted(t *testing.T) {
+	const count = 48
+	query := "tstats " + strings.Repeat("scope=main ", count) + strings.Repeat("count ", count) + "where index=main"
+	command, ok := splParserForTest(t, query).TstatsCommand().(*TstatsCommandContext)
+	if !ok {
+		t.Fatal("expected tstats command context")
+	}
+	budget := &parseBudget{ctx: context.Background(), limits: parseLimits{maxInputBytes: 1 << 20, maxNestingDepth: 100, maxTokens: 1 << 20, maxWork: 100000, maxOutputItems: 10000}}
+	extractor := &conditionExtractor{budget: budget, currentStage: 0, statsOutputNameUnknown: make(map[antlr.ParserRuleContext]bool)}
+	extractor.EnterTstatsCommand(command)
+	if extractor.statsOutputNameUnknown[command] {
+		t.Fatal("unrelated options should leave default prestats mode known")
+	}
+	beforeLookups := budget.work
+	functions := command.AllStatsFunction()
+	if len(functions) != count {
+		t.Fatalf("parsed %d stats functions, want %d", len(functions), count)
+	}
+	for _, function := range functions {
+		statsFunction, ok := function.(*StatsFunctionContext)
+		if !ok {
+			t.Fatal("expected concrete stats-function context")
+		}
+		if extractor.tstatsPrestatsOutputNameUnknown(statsFunction) {
+			t.Fatal("cached default output name unexpectedly unknown")
+		}
+	}
+	if got := budget.work - beforeLookups; got != count {
+		t.Fatalf("cached option lookup charged %d work units for %d functions, want one per lookup", got, count)
+	}
+	if budget.work > 12*count {
+		t.Fatalf("option/function traversal work grew unexpectedly: %d for %d options and functions", budget.work, count)
+	}
+}
+
+func TestTstatsPrestatsOptionScanHonorsWorkAndCancellation(t *testing.T) {
+	command, ok := splParserForTest(t, `tstats prestats=false count where index=main`).TstatsCommand().(*TstatsCommandContext)
+	if !ok {
+		t.Fatal("expected tstats command context")
+	}
+	for _, tc := range []struct {
+		name   string
+		budget *parseBudget
+	}{
+		{name: "work budget", budget: &parseBudget{ctx: context.Background(), limits: parseLimits{maxWork: 1}}},
+		{name: "canceled", budget: canceledParseBudget(t)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			defer func() {
+				if recovered := recover(); recovered == nil {
+					t.Fatal("option scan did not abort at its shared budget boundary")
+				} else if _, ok := recovered.(budgetAbort); !ok {
+					t.Fatalf("unexpected panic: %v", recovered)
+				}
+			}()
+			tstatsPrestatsOutputUnknown(command, tc.budget)
+		})
+	}
+}
+
+func canceledParseBudget(t *testing.T) *parseBudget {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	return &parseBudget{ctx: ctx, limits: defaultParseLimits()}
 }
