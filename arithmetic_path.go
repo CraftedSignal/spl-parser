@@ -120,8 +120,9 @@ func arithmeticPathFunction(kind int, empty bool) bool {
 	return false
 }
 
-// Only newly interpreted division paths need this certification. Legacy SPL
-// permits implicit conjunctions in several contexts; do not change those trees.
+// Newly interpreted division paths and infix LIKE need this certification.
+// Legacy SPL permits implicit conjunctions in several contexts; do not change
+// unrelated expression trees.
 // Each query checks its own expressions, leaving nested queries to their action.
 func validateArithmeticExpressionBoundaries(parser *SPLParser, root IQueryContext) {
 	var budget *parseBudget
@@ -136,6 +137,9 @@ func validateArithmeticExpressionBoundaries(parser *SPLParser, root IQueryContex
 			return false
 		}
 		_, found := node.(IArithmeticPathSuffixContext)
+		if comparison, ok := node.(IComparisonExpressionContext); ok && comparison.LIKE() != nil {
+			found = true
+		}
 		for _, child := range node.GetChildren() {
 			found = mark(child) || found
 		}
@@ -163,7 +167,7 @@ func validateArithmeticExpressionBoundaries(parser *SPLParser, root IQueryContex
 				}
 				if term, ok := child.(INotExpressionContext); ok {
 					if previous != nil && !explicit && previous.GetStop() != nil && term.GetStart() != nil && previous.GetStop().GetStop()+1 == term.GetStart().GetStart() {
-						parser.NotifyErrorListeners("missing separator between operands containing a division path", term.GetStart(), nil)
+						parser.NotifyErrorListeners("missing separator between operands in eval expression", term.GetStart(), nil)
 						return true
 					}
 					previous, explicit = term, false

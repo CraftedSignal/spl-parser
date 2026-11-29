@@ -3609,6 +3609,21 @@ func (e *conditionExtractor) EnterComparisonExpression(ctx *ComparisonExpression
 		return
 	}
 	shape := classifyComparison(ctx, e.budget)
+	if shape.kind == predicateAtom && ctx.LIKE() != nil {
+		operands := ctx.AllAdditiveExpression()
+		lhs := directLikeOperand(operands[0], e.budget)
+		rhs := directLikeOperand(operands[1], e.budget)
+		sourceField, computed := e.computedFields[lhs.Value]
+		// Match the existing like() compatibility projection, retaining the
+		// exact SQL-style pattern in the typed RHS (including _ and literal *).
+		value := strings.ReplaceAll(trimMatchingQuotes(rhs.Source), "%", "*")
+		lhs.Source, rhs.Source = e.sourceOf(operands[0]), e.sourceOf(operands[1])
+		e.appendSourcedCondition(Condition{Field: lhs.Value, Context: PredicateEval, LHS: lhs, RHS: rhs,
+			Operator: "like", Value: value, Negated: e.negated, PipeStage: e.currentStage,
+			LogicalOp: e.lastLogicalOp, IsComputed: computed, SourceField: sourceField}, ctx)
+		e.lastLogicalOp = "AND"
+		return
+	}
 	if shape.kind == predicateAtom && ctx.Condition() == nil && ctx.ComparisonOp() != nil {
 		operands := ctx.AllAdditiveExpression()
 		if len(operands) != 2 {

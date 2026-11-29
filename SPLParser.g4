@@ -555,8 +555,10 @@ orExpression
     : andExpression (OR andExpression)*
     ;
 
+// LIKE after an operand is an infix operator, never a standalone implicit
+// conjunction operand (including when its pattern is missing).
 andExpression
-    : notExpression ({!p.isHeadOptionBoundary()}? AND? notExpression)*
+    : notExpression ({!p.isHeadOptionBoundary() && p.GetTokenStream().LA(1) != SPLParserLIKE}? AND? notExpression)*
     ;
 
 notExpression
@@ -568,7 +570,8 @@ notExpression
 // Keep short conditions before the general arithmetic fallback, but require
 // RHS arithmetic to consume its operators before a short condition can win.
 comparisonExpression
-    : evalAdditiveExpression comparisonOp arithmeticRhs
+    : additiveExpression LIKE additiveExpression
+    | evalAdditiveExpression comparisonOp arithmeticRhs
     | arithmeticRhs comparisonOp evalAdditiveExpression
     | arithmeticRhs
     | fieldName comparisonOp functionCall  // user=lower(src_user), ahead of condition: not user=lower AND (src_user)

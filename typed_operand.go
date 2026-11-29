@@ -250,6 +250,48 @@ func directAdditiveOperand(ctx IAdditiveExpressionContext, budget *parseBudget) 
 	return operand
 }
 
+// LIKE accepts direct field/string operands through transparent parentheses.
+// Keep this separate from ordinary comparisons: an unquoted dotted spelling
+// is eval concatenation, not a literal field name in an infix LIKE predicate.
+func directLikeOperand(ctx IAdditiveExpressionContext, budget *parseBudget) *Operand {
+	mul, ok := directRuleChild[IMultiplicativeExpressionContext](ctx, budget)
+	if !ok {
+		return nil
+	}
+	unary, ok := directRuleChild[IUnaryExpressionContext](mul, budget)
+	if !ok {
+		return nil
+	}
+	primary, ok := directRuleChild[IPrimaryExpressionContext](unary, budget)
+	if !ok {
+		return nil
+	}
+	return directLikePrimaryOperand(primary, budget)
+}
+
+func directLikePrimaryOperand(primary IPrimaryExpressionContext, budget *parseBudget) *Operand {
+	budget.step()
+	if primary == nil {
+		return nil
+	}
+	if primary.GetChildCount() == 3 && primary.LPAREN() != nil && primary.RPAREN() != nil && primary.Expression() != nil {
+		return directLikePrimaryOperand(directArgumentPrimary(primary.Expression(), budget), budget)
+	}
+	if primary.GetChildCount() != 1 {
+		return nil
+	}
+	var operand *Operand
+	if primary.Value() != nil {
+		operand = operandFromValue(primary.Value(), PredicateEval)
+	} else if primary.FieldName() != nil {
+		operand = operandFromField(primary.FieldName(), PredicateEval)
+	}
+	if operand != nil && operand.Kind == OperandField && !strings.HasPrefix(operand.Source, "'") && strings.Contains(operand.Source, ".") {
+		return nil
+	}
+	return operand
+}
+
 func directExpressionOperand(ctx IExpressionContext, budget *parseBudget) *Operand {
 	primary := directArgumentPrimary(ctx, budget)
 	if primary == nil || primary.GetChildCount() != 1 {
