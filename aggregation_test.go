@@ -399,6 +399,173 @@ func TestImplicitWildcardNamespaceCollisionSuppressesMixedAlias(t *testing.T) {
 	}
 }
 
+func TestImplicitWildcardAuthoredAliasPatternsInvalidateMatchingBindings(t *testing.T) {
+	tests := []struct {
+		name, query, field string
+	}{
+		{name: "all names", query: `index=main | eval bytes=user | eventstats avg as "*" | where bytes=1`, field: "bytes"},
+		{name: "prefix wildcard", query: `index=main | eval value_bytes=user | eval x=owner | streamstats avg as value_* | where value_bytes=1 and x=1`, field: "value_bytes"},
+		{name: "unquoted prefix wildcard", query: `index=main | eval value_bytes=user | eventstats avg as value_* | where value_bytes=1`, field: "value_bytes"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := ExtractConditions(tt.query)
+			if len(result.Errors) != 0 {
+				t.Fatalf("unexpected extraction: %+v", result.Errors)
+			}
+			var sawCollision bool
+			for _, condition := range result.Conditions {
+				if condition.Field == tt.field {
+					sawCollision = true
+					if condition.IsComputed || condition.SourceField != "" {
+						t.Errorf("pattern-colliding field kept stale source binding: %+v", condition)
+					}
+				}
+				if condition.Field == "x" && (!condition.IsComputed || condition.SourceField != "owner") {
+					t.Errorf("nonmatching field lost its binding: %+v", condition)
+				}
+			}
+			if !sawCollision {
+				t.Fatalf("missing collision condition for %q: %+v", tt.field, result.Conditions)
+			}
+			encoded, err := json.Marshal(result)
+			if err != nil {
+				t.Fatalf("marshal ParseResult: %v", err)
+			}
+			var roundTrip ParseResult
+			if err := json.Unmarshal(encoded, &roundTrip); err != nil {
+				t.Fatalf("unmarshal ParseResult: %v", err)
+			}
+			for _, condition := range roundTrip.Conditions {
+				if condition.Field == tt.field && (condition.IsComputed || condition.SourceField != "") {
+					t.Errorf("JSON round-trip restored stale source binding: %+v", condition)
+				}
+			}
+		})
+	}
+}
+
+func TestImplicitWildcardAliasPatternSuppressesMatchingKnownOutput(t *testing.T) {
+	result := ExtractConditions(`index=main | stats avg as "value_*" count as value_bytes by host | where value_bytes=1`)
+	if len(result.Errors) != 0 || len(result.Aggregations) != 2 {
+		t.Fatalf("unexpected extraction: %+v", result)
+	}
+	count := result.Aggregations[1]
+	if count.Column != "" || count.AuthoredAlias != "value_bytes" || count.BindingID != "" {
+		t.Errorf("known alias colliding with wildcard pattern was asserted: %+v", count)
+	}
+	if _, ok := result.ComputedFields["value_bytes"]; ok {
+		t.Errorf("pattern-colliding known alias leaked into computed fields: %#v", result.ComputedFields)
+	}
+}
+
+func TestImplicitWildcardAliasPatternsSuppressDefaultAndExplicitOutputNames(t *testing.T) {
+	queries := []string{
+		`index=main | stats avg as "count*" count by host | where count=1`,
+		`index=main | stats count, avg as "count*" by host | where count=1`,
+		`index=main | stats avg as "sum(*)" sum(bytes) by host | where 'sum(bytes)'=1`,
+		`index=main | stats avg as "count*" count as count by host | where count=1`,
+	}
+	for _, query := range queries {
+		t.Run(query, func(t *testing.T) {
+			result := ExtractConditions(query)
+			if len(result.Errors) != 0 {
+				t.Fatalf("unexpected extraction: %+v", result)
+			}
+			var collision *Aggregation
+			for i := range result.Aggregations {
+				if result.Aggregations[i].Function == "count" || result.Aggregations[i].Function == "sum" {
+					collision = &result.Aggregations[i]
+				}
+			}
+			if collision == nil || collision.Column != "" || collision.BindingID != "" {
+				t.Fatalf("pattern-colliding output was asserted: %+v", result.Aggregations)
+			}
+			if strings.Contains(query, "count as count") && collision.AuthoredAlias != "count" {
+				t.Errorf("authored alias was not preserved separately: %+v", collision)
+			}
+			encoded, err := json.Marshal(result)
+			if err != nil {
+				t.Fatalf("marshal ParseResult: %v", err)
+			}
+			var roundTrip ParseResult
+			if err := json.Unmarshal(encoded, &roundTrip); err != nil {
+				t.Fatalf("unmarshal ParseResult: %v", err)
+			}
+			if len(roundTrip.Aggregations) != len(result.Aggregations) {
+				t.Fatalf("JSON lost aggregation records: %+v", roundTrip.Aggregations)
+			}
+			if got := AnalyzeQuery(query); len(got.Aggregations) != len(result.Aggregations) {
+				t.Fatalf("graph omitted aggregations: %+v", got.Aggregations)
+			}
+		})
+	}
+}
+
+func TestImplicitWildcardAliasPatternNestedScopeSurvivesJSON(t *testing.T) {
+	query := `index=main | join key [ search index=other | eval value_bytes=user | eventstats avg as value_* | where value_bytes=1 ]`
+	result := ExtractConditions(query)
+	if len(result.Errors) != 0 || len(result.Joins) != 1 || len(result.Subsearches) != 1 {
+		t.Fatalf("unexpected extraction: %+v", result)
+	}
+	for _, condition := range result.Subsearches[0].Conditions {
+		if condition.Field == "value_bytes" && (condition.IsComputed || condition.SourceField != "") {
+			t.Errorf("nested pattern collision retained stale source binding: %+v", condition)
+		}
+	}
+	encoded, err := json.Marshal(result)
+	if err != nil {
+		t.Fatalf("marshal ParseResult: %v", err)
+	}
+	var roundTrip ParseResult
+	if err := json.Unmarshal(encoded, &roundTrip); err != nil {
+		t.Fatalf("unmarshal ParseResult: %v", err)
+	}
+	if len(roundTrip.Subsearches) != 1 {
+		t.Fatalf("JSON lost nested pattern subsearch: %+v", roundTrip.Subsearches)
+	}
+	for _, condition := range roundTrip.Subsearches[0].Conditions {
+		if condition.Field == "value_bytes" && (condition.IsComputed || condition.SourceField != "") {
+			t.Errorf("JSON round-trip restored nested stale binding: %+v", condition)
+		}
+	}
+}
+
+func TestBareCountShorthandCIsNotImplicitWildcard(t *testing.T) {
+	tests := []struct {
+		query, command, column string
+	}{
+		{query: `index=main | stats c as n by host | where n=1`, command: "stats", column: "n"},
+		{query: `index=main | stats c by host | where c=1`, command: "stats", column: "c"},
+		{query: `index=main | eventstats c as n by host | where n=1`, command: "eventstats", column: "n"},
+		{query: `index=main | streamstats c as n by host | where n=1`, command: "streamstats", column: "n"},
+		{query: `index=main | stats c() as n by host | where n=1`, command: "stats", column: "n"},
+		{query: `index=main | stats count as n by host | where n=1`, command: "stats", column: "n"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.query, func(t *testing.T) {
+			result := ExtractConditions(tt.query)
+			if len(result.Errors) != 0 || len(result.Aggregations) != 1 {
+				t.Fatalf("unexpected extraction: %+v", result)
+			}
+			aggregation := result.Aggregations[0]
+			if aggregation.Command != tt.command || aggregation.Column != tt.column || aggregation.BindingID == "" {
+				t.Errorf("bare count shorthand output was not preserved: %+v", aggregation)
+			}
+			if tt.column != "c" {
+				if got := result.ComputedFields[tt.column]; got == "" {
+					t.Errorf("known count output missing from computed fields: %#v", result.ComputedFields)
+				}
+			}
+			for _, condition := range result.Conditions {
+				if condition.Field == tt.column && condition.PipeStage > aggregation.PipeStage && !condition.IsComputed {
+					t.Errorf("downstream count filter lost computed output metadata: %+v", condition)
+				}
+			}
+		})
+	}
+}
+
 func TestExtractConditions_FilterOnStatsDefaultColumn(t *testing.T) {
 	for _, command := range []string{"where", "search"} {
 		t.Run(command, func(t *testing.T) {

@@ -240,7 +240,7 @@ type conditionExtractor struct {
 	currentOutputFields        map[string]bool   // Ordered, finite field evidence after the latest opaque stats stage
 	statsOutputNameUnknown     map[antlr.ParserRuleContext]bool
 	wildcardOutputPrefixes     map[int]map[string]bool // Generated-name prefixes for implicit wildcard stats functions by stage
-	wildcardOutputAliases      map[int]map[string]bool // Authored AS names whose wildcard output semantics are unknown
+	wildcardOutputAliases      map[int]map[string]bool // Authored AS patterns whose wildcard output semantics are unknown
 	unknownOutputStages        map[int]bool
 	inStatsSourceCommand       int
 	fieldAliases               map[string]string // Rename mappings: new name -> original name
@@ -2481,7 +2481,7 @@ func statsStageHasUnknownBareOutput(functions []IStatsFunctionContext, budget *p
 		for range token.GetStop() - token.GetStart() + 1 {
 			budget.step()
 		}
-		if !strings.EqualFold(token.GetText(), "count") {
+		if !isCountShorthand(token.GetText()) {
 			return true
 		}
 	}
@@ -2908,8 +2908,8 @@ func (e *conditionExtractor) ExitStatsFunction(ctx *StatsFunctionContext) {
 	// authored AS text on the aggregation record, but do not make it look like
 	// a field produced by this stage. Unknown or duplicate prestats settings
 	// are treated the same way because they do not prove an output name.
-	authoredAlias := statsFunctionAuthoredAlias(ctx, e.budget)
-	outputNameUnknown := e.statsFunctionOutputNameUnknown(ctx) || e.aliasMayMatchWildcardOutput(ctx, authoredAlias)
+	candidate, _ := newAggregation(ctx, e.currentStage, false)
+	outputNameUnknown := e.statsFunctionOutputNameUnknown(ctx) || e.aliasMayMatchWildcardOutput(ctx, candidate.Column)
 
 	// If this stats function has an AS alias, register it as a computed field
 	// only when this command proves that the alias names an output field.
@@ -2964,7 +2964,13 @@ func implicitWildcardStatsFunction(ctx *StatsFunctionContext, budget *parseBudge
 	for i := token.GetStart(); i <= token.GetStop(); i++ {
 		budget.step()
 	}
-	return !strings.EqualFold(token.GetText(), "count")
+	return !isCountShorthand(token.GetText())
+}
+
+// isCountShorthand recognizes the bare count spellings supported by SPL.
+// Both forms have a known output name; other bare functions expand over *.
+func isCountShorthand(name string) bool {
+	return strings.EqualFold(name, "count") || strings.EqualFold(name, "c")
 }
 
 func (e *conditionExtractor) statsFunctionOutputNameUnknown(ctx *StatsFunctionContext) bool {
@@ -3061,11 +3067,45 @@ func (e *conditionExtractor) aliasMayMatchWildcardOutput(ctx *StatsFunctionConte
 	}
 	for unknownAlias := range e.wildcardOutputAliases[e.currentStage] {
 		e.budget.step()
-		if strings.EqualFold(alias, unknownAlias) {
+		if splFieldPatternMatches(unknownAlias, alias, e.budget) {
 			return true
 		}
 	}
 	return false
+}
+
+// splFieldPatternMatches conservatively models the * and ? wildcards allowed
+// in authored aggregate aliases. It uses a budgeted dynamic program so aliases
+// and candidate fields supplied by untrusted SPL cannot cause unbounded work.
+func splFieldPatternMatches(pattern, field string, budget *parseBudget) bool {
+	fieldRunes := []rune(field)
+	for range len(pattern) + len(field) {
+		budget.step()
+	}
+	if !strings.ContainsAny(pattern, "*?") {
+		return pattern == field
+	}
+	previous := make([]bool, len(fieldRunes)+1)
+	previous[0] = true
+	for _, patternRune := range pattern {
+		current := make([]bool, len(fieldRunes)+1)
+		if patternRune == '*' {
+			current[0] = previous[0]
+		}
+		for fieldIndex, fieldRune := range fieldRunes {
+			budget.step()
+			switch patternRune {
+			case '*':
+				current[fieldIndex+1] = previous[fieldIndex+1] || current[fieldIndex]
+			case '?':
+				current[fieldIndex+1] = previous[fieldIndex]
+			default:
+				current[fieldIndex+1] = previous[fieldIndex] && patternRune == fieldRune
+			}
+		}
+		previous = current
+	}
+	return previous[len(fieldRunes)]
 }
 
 // tstatsPrestatsOutputUnknown reports whether a tstats/mstats function's
@@ -3147,9 +3187,11 @@ func (e *conditionExtractor) computedFieldSource(field string) (string, bool) {
 		if !staged || stage > wildcardStage || e.currentStage <= wildcardStage {
 			continue
 		}
-		if _, collision := e.wildcardOutputAliases[wildcardStage][field]; collision {
+		for aliasPattern := range e.wildcardOutputAliases[wildcardStage] {
 			e.budget.step()
-			return "", false
+			if splFieldPatternMatches(aliasPattern, field, e.budget) {
+				return "", false
+			}
 		}
 		for range len(field) {
 			e.budget.step()
