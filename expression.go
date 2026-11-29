@@ -554,6 +554,17 @@ func classifyComparison(ctx IComparisonExpressionContext, budget *parseBudget) p
 	if ctx == nil {
 		return predicateShape{}
 	}
+	if ctx.LIKE() != nil {
+		operands := ctx.AllAdditiveExpression()
+		if ctx.GetChildCount() == 3 && len(operands) == 2 {
+			lhs := directLikeOperand(operands[0], budget)
+			rhs := directLikeOperand(operands[1], budget)
+			if lhs != nil && lhs.Kind == OperandField && rhs != nil && rhs.Kind == OperandString {
+				return predicateShape{kind: predicateAtom, source: ctx}
+			}
+		}
+		return eligibleScalarShape(ctx, budget)
+	}
 	if ctx.ArithmeticRhs() != nil {
 		return eligibleScalarShape(ctx, budget)
 	}
