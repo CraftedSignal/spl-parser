@@ -220,6 +220,9 @@ type SPLParserListener interface {
 	// EnterFromDatasetName is called when entering the fromDatasetName production.
 	EnterFromDatasetName(c *FromDatasetNameContext)
 
+	// EnterFromDatasetNamePart is called when entering the fromDatasetNamePart production.
+	EnterFromDatasetNamePart(c *FromDatasetNamePartContext)
+
 	// EnterGenericCommand is called when entering the genericCommand production.
 	EnterGenericCommand(c *GenericCommandContext)
 
@@ -552,6 +555,9 @@ type SPLParserListener interface {
 
 	// ExitFromDatasetName is called when exiting the fromDatasetName production.
 	ExitFromDatasetName(c *FromDatasetNameContext)
+
+	// ExitFromDatasetNamePart is called when exiting the fromDatasetNamePart production.
+	ExitFromDatasetNamePart(c *FromDatasetNamePartContext)
 
 	// ExitGenericCommand is called when exiting the genericCommand production.
 	ExitGenericCommand(c *GenericCommandContext)

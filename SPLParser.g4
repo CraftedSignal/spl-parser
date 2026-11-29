@@ -7,6 +7,12 @@ func (p *SPLParser) validateArithmeticBoundaries(ctx IQueryContext) {
     validateArithmeticExpressionBoundaries(p, ctx)
 }
 
+// FROM is a generating pipeline stage only when it owns an actual pipe.
+func (p *SPLParser) isFromStagePiped() bool {
+    token := p.GetTokenStream().LT(1)
+    return token.GetTokenIndex() > 0 && p.GetTokenStream().Get(token.GetTokenIndex()-1).GetTokenType() == SPLParserPIPE
+}
+
 func (p *SPLParser) isArithmeticPathSuffix() bool {
     return validArithmeticPathSuffix(p.GetTokenStream())
 }
@@ -492,7 +498,7 @@ inputlookupOption
 // Generating dataset source. Splunk accepts both `from type:name` and
 // `from type name`; the dataset itself may be quoted when its name has spaces.
 fromCommand
-    : FROM fromDatasetType (COLON fromDatasetName | fromDatasetName)
+    : {p.isFromStagePiped()}? FROM fromDatasetType (COLON fromDatasetName | fromDatasetName)
     ;
 
 fromDatasetType
@@ -502,7 +508,18 @@ fromDatasetType
 
 fromDatasetName
     : QUOTED_STRING
-    | fieldName
+    | fromDatasetNamePart ((MINUS | DOT) fromDatasetNamePart | NUMBER)*
+    ;
+
+// Dataset names are contiguous resource identifiers, not event field names:
+// they may begin with digits and contain dotted or hyphenated segments.
+fromDatasetNamePart
+    : IDENTIFIER
+    | NUMBER
+    | DIGIT_WORD
+    | FROM
+    | LOOKUP
+    | keywordName
     ;
 
 // Generic command for unrecognized commands

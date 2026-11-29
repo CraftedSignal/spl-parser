@@ -446,6 +446,12 @@ func (s *BaseSPLParserListener) EnterFromDatasetName(ctx *FromDatasetNameContext
 // ExitFromDatasetName is called when production fromDatasetName is exited.
 func (s *BaseSPLParserListener) ExitFromDatasetName(ctx *FromDatasetNameContext) {}
 
+// EnterFromDatasetNamePart is called when production fromDatasetNamePart is entered.
+func (s *BaseSPLParserListener) EnterFromDatasetNamePart(ctx *FromDatasetNamePartContext) {}
+
+// ExitFromDatasetNamePart is called when production fromDatasetNamePart is exited.
+func (s *BaseSPLParserListener) ExitFromDatasetNamePart(ctx *FromDatasetNamePartContext) {}
+
 // EnterGenericCommand is called when production genericCommand is entered.
 func (s *BaseSPLParserListener) EnterGenericCommand(ctx *GenericCommandContext) {}
 

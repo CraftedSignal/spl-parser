@@ -220,6 +220,9 @@ type SPLParserVisitor interface {
 	// Visit a parse tree produced by SPLParser#fromDatasetName.
 	VisitFromDatasetName(ctx *FromDatasetNameContext) interface{}
 
+	// Visit a parse tree produced by SPLParser#fromDatasetNamePart.
+	VisitFromDatasetNamePart(ctx *FromDatasetNamePartContext) interface{}
+
 	// Visit a parse tree produced by SPLParser#genericCommand.
 	VisitGenericCommand(ctx *GenericCommandContext) interface{}
 

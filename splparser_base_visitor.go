@@ -291,6 +291,10 @@ func (v *BaseSPLParserVisitor) VisitFromDatasetName(ctx *FromDatasetNameContext)
 	return v.VisitChildren(ctx)
 }
 
+func (v *BaseSPLParserVisitor) VisitFromDatasetNamePart(ctx *FromDatasetNamePartContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
 func (v *BaseSPLParserVisitor) VisitGenericCommand(ctx *GenericCommandContext) interface{} {
 	return v.VisitChildren(ctx)
 }

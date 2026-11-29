@@ -38,8 +38,10 @@ func TestFromCommandPreservesTypedResourceAcrossSyntaxForms(t *testing.T) {
 			if resource.Field != tc.field || resource.Context != PredicateResource || resource.Value != tc.value || resource.PipeStage != 0 {
 				t.Fatalf("resource = %+v", resource)
 			}
-			if strings.HasPrefix(tc.field, "_spl.datamodel") && parsed.ComputedFields["_datamodel"] != tc.value {
-				t.Fatalf("_datamodel compatibility metadata = %v", parsed.ComputedFields)
+			if strings.HasPrefix(tc.field, "_spl.datamodel") {
+				if _, found := parsed.ComputedFields["_datamodel"]; found {
+					t.Fatalf("resource metadata leaked into computed field mappings: %v", parsed.ComputedFields)
+				}
 			}
 			if parsed.Dataflow == nil || parsed.Dataflow.Complete || len(parsed.Dataflow.Stages) != 1 {
 				t.Fatalf("dataflow = %+v", parsed.Dataflow)
@@ -67,8 +69,10 @@ func TestFromCommandPreservesTypedResourceAcrossSyntaxForms(t *testing.T) {
 			if len(roundTrip.Conditions) != 1 || roundTrip.Conditions[0].Field != tc.field || roundTrip.Conditions[0].Value != tc.value || roundTrip.Dataflow == nil || roundTrip.Dataflow.Stages[0].Source != stage.Source || len(roundTrip.Dataflow.Stages[0].Inputs) != 0 {
 				t.Fatalf("semantic JSON lost source metadata: %s", encoded)
 			}
-			if strings.HasPrefix(tc.field, "_spl.datamodel") && roundTrip.ComputedFields["_datamodel"] != tc.value {
-				t.Fatalf("semantic JSON lost datamodel compatibility metadata: %s", encoded)
+			if strings.HasPrefix(tc.field, "_spl.datamodel") {
+				if _, found := roundTrip.ComputedFields["_datamodel"]; found {
+					t.Fatalf("semantic JSON exposed resource metadata as a computed field: %s", encoded)
+				}
 			}
 		})
 	}
@@ -124,6 +128,9 @@ func TestFromResourceUsesParsedNameAndRejectsUnconsumedTail(t *testing.T) {
 		{"| from ```type comment\nlookup:foo", "_spl.from.lookup", "foo"},
 		{"| from lookup ```type comment\n:foo", "_spl.from.lookup", "foo"},
 		{"| from lookup: ```name comment\nfoo", "_spl.from.lookup", "foo"},
+		{"| from ```type comment``` lookup:foo", "_spl.from.lookup", "foo"},
+		{"| from lookup:foo```tail comment```", "_spl.from.lookup", "foo"},
+		{"| from\u00a0lookup\u00a0:\u00a0foo", "_spl.from.lookup", "foo"},
 	} {
 		t.Run(tc.query, func(t *testing.T) {
 			result := ExtractConditions(tc.query)
@@ -205,5 +212,183 @@ func TestFromCommandHonorsWorkBudget(t *testing.T) {
 	semantic := analyzeQueryContext(context.Background(), `| from lookup:threat_intel.csv`, limits)
 	if len(semantic.Errors) == 0 || len(semantic.Conditions) != 0 || semantic.Dataflow != nil {
 		t.Fatalf("work-limited semantic parse returned partial source metadata: %+v", semantic)
+	}
+}
+
+func TestFromCommandBoundaryScanHonorsSharedWorkBudget(t *testing.T) {
+	limits := defaultParseLimits()
+	limits.maxWork = 1000
+	result := extractConditionsContext(context.Background(), `| from lookup:threat-feed-2024.csv`, limits)
+	if len(result.Errors) == 0 || !strings.Contains(result.Errors[0], "work budget") || len(result.Conditions) != 0 {
+		t.Fatalf("bounded boundary scan returned partial source metadata: %+v", result)
+	}
+}
+
+func TestFromCommandRequiresOwnedAuthenticatedBoundary(t *testing.T) {
+	for _, query := range []string{
+		`| from lookup:foo! | search a=b`,
+		`| from lookup:foo]`,
+		`| from lookup:foo *`,
+		`| from lookup:foo [ * ]`,
+		"| from lookup:foo\u00a0bar",
+		"| from lookup:foo```type comment\n-bar",
+	} {
+		t.Run(query, func(t *testing.T) {
+			result := ExtractConditions(query)
+			for _, condition := range result.Conditions {
+				if condition.Context == PredicateResource && (condition.Field == "_spl.datamodel" || strings.HasPrefix(condition.Field, "_spl.from.")) {
+					t.Fatalf("unauthenticated FROM source produced metadata: %+v", condition)
+				}
+			}
+			if len(result.Errors) == 0 && !result.ExpressionIncomplete {
+				t.Fatalf("malformed or unpiped FROM was reported complete: %+v", result)
+			}
+		})
+	}
+}
+
+func TestFromCommandDoesNotClaimUnpipedSearchOrGenericText(t *testing.T) {
+	for _, query := range []string{`from lookup:foo`, `from lookup foo`, `from datamodel:Endpoint.Processes`} {
+		result := ExtractConditions(query)
+		if len(result.Errors) == 0 {
+			t.Fatalf("unpiped FROM-like text did not retain a syntax error: %+v", result)
+		}
+		if result.Dataflow != nil {
+			t.Fatalf("unpiped FROM-like text produced dataflow: %+v", result)
+		}
+		for _, condition := range result.Conditions {
+			if condition.Context == PredicateResource && (condition.Field == "_spl.datamodel" || strings.HasPrefix(condition.Field, "_spl.from.")) {
+				t.Fatalf("unpiped text produced FROM metadata: %+v", condition)
+			}
+		}
+	}
+	for _, query := range []string{`| search from=foo`, `from=foo`} {
+		result := ExtractConditions(query)
+		if len(result.Conditions) == 0 || result.Conditions[0].Field != "from" || result.Conditions[0].Value != "foo" {
+			t.Fatalf("ordinary search control changed: %+v", result)
+		}
+	}
+}
+
+func TestFromCommandAcceptsContiguousNumericAndHyphenatedNames(t *testing.T) {
+	for _, tc := range []struct{ query, value string }{
+		{`| from lookup:7zip.csv`, "7zip.csv"},
+		{`| from lookup:2024-threats.csv`, "2024-threats.csv"},
+		{`| from lookup:threats.2024.csv`, "threats.2024.csv"},
+		{`| from lookup:threat-feed-2024.csv`, "threat-feed-2024.csv"},
+		{`| from savedsearch:daily-report-2024`, "daily-report-2024"},
+	} {
+		t.Run(tc.query, func(t *testing.T) {
+			parsed := ExtractConditions(tc.query)
+			if len(parsed.Errors) != 0 || len(parsed.Conditions) != 1 || parsed.Conditions[0].Value != tc.value {
+				t.Fatalf("contiguous dataset name rejected or changed: %+v", parsed)
+			}
+		})
+	}
+}
+
+func TestFromCommandDecodesQuotedNameExactlyOnce(t *testing.T) {
+	for _, tc := range []struct{ query, value string }{
+		{`| from lookup:"\"foo.csv\""`, `"foo.csv"`},
+		{`| from lookup:" foo.csv "`, ` foo.csv `},
+		{`| from savedsearch:"'VIP'"`, `'VIP'`},
+		{`| from lookup:"foo\\bar.csv"`, `foo\bar.csv`},
+	} {
+		t.Run(tc.query, func(t *testing.T) {
+			parsed := ExtractConditions(tc.query)
+			semantic := AnalyzeQuery(tc.query)
+			if len(parsed.Errors) != 0 || len(parsed.Conditions) != 1 || parsed.Conditions[0].Value != tc.value {
+				t.Fatalf("resource value was not decoded exactly once: %+v", parsed)
+			}
+			if parsed.Conditions[0].RHS == nil || parsed.Conditions[0].RHS.Source != strings.TrimPrefix(tc.query, "| from lookup:") {
+				// Savedsearch uses a different source prefix; all cases still require the
+				// exact authored quoted source to survive on the typed operand.
+				raw := tc.query[strings.Index(tc.query, ":")+1:]
+				if parsed.Conditions[0].RHS == nil || parsed.Conditions[0].RHS.Source != raw {
+					t.Fatalf("raw quoted source changed: %+v", parsed.Conditions[0].RHS)
+				}
+			}
+			encoded, err := json.Marshal(semantic)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var roundTrip SemanticQuery
+			if err := json.Unmarshal(encoded, &roundTrip); err != nil {
+				t.Fatal(err)
+			}
+			if len(semantic.Conditions) != 1 || len(roundTrip.Conditions) != 1 || semantic.Conditions[0].Value != tc.value || roundTrip.Conditions[0].Value != tc.value {
+				t.Fatalf("quoted resource value changed across JSON: %s; %+v", encoded, roundTrip.Conditions)
+			}
+		})
+	}
+}
+
+func TestFromDatamodelCompatibilityMetadataDoesNotBindSearchField(t *testing.T) {
+	parsed := ExtractConditions(`| from datamodel:A.B | search _datamodel=evil`)
+	if len(parsed.Errors) != 0 || len(parsed.Conditions) != 2 {
+		t.Fatalf("datamodel compatibility source lost: %+v", parsed)
+	}
+	if parsed.Conditions[0].Field != "_datamodel" || parsed.Conditions[0].IsComputed || parsed.Conditions[0].SourceField != "" {
+		t.Fatalf("compatibility metadata falsely bound an event field: %+v", parsed.Conditions[0])
+	}
+	joined := ExtractConditions(`| from datamodel:A.B | join id [| search id=1] | where _datamodel=evil`)
+	if len(joined.Errors) != 0 || len(joined.Conditions) == 0 || ClassifyFieldProvenance(joined, "_datamodel") != ProvenanceAmbiguous {
+		t.Fatalf("from metadata created false main-side provenance: %+v (%v)", joined, ClassifyFieldProvenance(joined, "_datamodel"))
+	}
+	encoded, err := json.Marshal(joined)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var joinedRoundTrip ParseResult
+	if err := json.Unmarshal(encoded, &joinedRoundTrip); err != nil {
+		t.Fatal(err)
+	}
+	if ClassifyFieldProvenance(&joinedRoundTrip, "_datamodel") != ProvenanceAmbiguous {
+		t.Fatalf("JSON round-trip created false main-side provenance: %s", encoded)
+	}
+	eval := ExtractConditions(`| from datamodel:A.B | eval _datamodel=real_field | search _datamodel=evil`)
+	if len(eval.Errors) != 0 || len(eval.Conditions) != 2 || !eval.Conditions[0].IsComputed || eval.Conditions[0].SourceField != "real_field" {
+		t.Fatalf("real eval mapping was not retained: %+v", eval)
+	}
+	if eval.ComputedFields["_datamodel"] != "real_field" || ClassifyFieldProvenance(eval, "_datamodel") != ProvenanceMain {
+		t.Fatalf("real eval mapping was lost to datamodel metadata: %+v", eval)
+	}
+}
+
+func TestFromResourceConditionsDoNotBecomeJoinedFields(t *testing.T) {
+	for _, query := range []string{
+		`| join id [| from lookup:foo] | search _spl.from.lookup=evil`,
+		`| append [| from lookup:foo] | search _spl.from.lookup=evil`,
+	} {
+		t.Run(query, func(t *testing.T) {
+			parsed := ExtractConditions(query)
+			if len(parsed.Errors) != 0 || len(parsed.Joins) != 1 {
+				t.Fatalf("resource subsearch parse failed: %+v", parsed)
+			}
+			for _, field := range parsed.Joins[0].ExposedFields {
+				if field == "_spl.from.lookup" {
+					t.Fatalf("resource metadata was exposed as a joined event field: %+v", parsed.Joins[0])
+				}
+			}
+			if ClassifyFieldProvenance(parsed, "_spl.from.lookup") != ProvenanceAmbiguous {
+				t.Fatalf("resource metadata created joined provenance: %+v", parsed.Joins[0])
+			}
+			encoded, err := json.Marshal(parsed)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var roundTrip ParseResult
+			if err := json.Unmarshal(encoded, &roundTrip); err != nil {
+				t.Fatal(err)
+			}
+			if ClassifyFieldProvenance(&roundTrip, "_spl.from.lookup") != ProvenanceAmbiguous {
+				t.Fatalf("JSON round-trip exposed resource as a joined field: %s", encoded)
+			}
+		})
+	}
+
+	actualField := ExtractConditions(`| join id [| search _spl.from.lookup=event] | where _spl.from.lookup=evil`)
+	if len(actualField.Errors) != 0 || len(actualField.Joins) != 1 || ClassifyFieldProvenance(actualField, "_spl.from.lookup") != ProvenanceJoined {
+		t.Fatalf("authored event field sharing the resource name was hidden: %+v", actualField)
 	}
 }
