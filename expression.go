@@ -629,8 +629,8 @@ func classifyCondition(ctx IConditionContext, budget *parseBudget) predicateShap
 		if scalar {
 			return eligibleScalarShape(ctx, budget)
 		}
-		fieldLower := strings.ToLower(ctx.FieldName().GetText())
-		if isExcludedConditionField(fieldLower, syntax) {
+		field := ctx.FieldName().GetText()
+		if isExcludedConditionField(field, syntax) {
 			return predicateShape{kind: predicateNeutral}
 		}
 		return predicateShape{kind: predicateAtom, source: ctx}

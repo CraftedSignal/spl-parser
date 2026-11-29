@@ -154,9 +154,10 @@ var splCommandKeywords = map[string]bool{
 
 // Parsed field positions are unambiguous even when a field is named after a
 // command. Keep only search modifiers neutral; the broader keyword heuristic
-// remains available to the portable text fallback.
-func isExcludedConditionField(fieldLower string, syntax PredicateContext) bool {
-	return syntax == PredicateSearch && (fieldLower == "earliest" || fieldLower == "latest" || fieldLower == "splunk_server")
+// remains available to the portable text fallback. Field names are case-sensitive,
+// so differently cased event fields must not inherit modifier behavior.
+func isExcludedConditionField(field string, syntax PredicateContext) bool {
+	return syntax == PredicateSearch && (field == "earliest" || field == "latest" || field == "splunk_server")
 }
 
 // isExcludedField returns true if a field should be excluded from condition extraction
@@ -3453,11 +3454,10 @@ func (e *conditionExtractor) EnterCondition(ctx *ConditionContext) {
 		lhs.Source = e.sourceOf(ctx.FieldName())
 		rhs.Source = e.sourceOf(ctx.Value())
 		field := lhs.Value
-		fieldLower := strings.ToLower(field)
 
 		// Parsed command-name fields remain predicates. Only search modifiers
 		// are omitted from event conditions.
-		if isExcludedConditionField(fieldLower, syntax) {
+		if isExcludedConditionField(field, syntax) {
 			return
 		}
 
@@ -3523,10 +3523,9 @@ func (e *conditionExtractor) EnterCondition(ctx *ConditionContext) {
 		}
 		lhs.Source = e.sourceOf(ctx.FieldName())
 		field := lhs.Value
-		fieldLower := strings.ToLower(field)
 
 		// Search modifiers are not event predicates.
-		if isExcludedConditionField(fieldLower, syntax) {
+		if isExcludedConditionField(field, syntax) {
 			return
 		}
 
