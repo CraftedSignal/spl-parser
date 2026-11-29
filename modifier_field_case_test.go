@@ -1,6 +1,9 @@
 package spl
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+)
 
 // Field names are case-sensitive; only the exact modifier spelling is neutral.
 // https://help.splunk.com/?resourceId=Splunk_SearchTutorial_Usefieldstosearch
@@ -37,8 +40,24 @@ func TestModifierNamedFieldCaseInSubsearch(t *testing.T) {
 	if len(result.Errors) != 0 || len(result.Joins) != 1 || result.Joins[0].Subquery == nil {
 		t.Fatalf("subquery unavailable: %#v", result)
 	}
+	if !reflect.DeepEqual(result.Joins[0].ExposedFields, []string{"EARLIEST", "LATEST"}) {
+		t.Fatalf("lost exposed fields: %v", result.Joins[0].ExposedFields)
+	}
 	child := result.Joins[0].Subquery
 	if len(child.Conditions) != 2 || child.Expression == nil || child.Expression.Operator != BooleanOr || child.ExpressionIncomplete {
 		t.Fatalf("lost subsearch predicate: %#v", child)
+	}
+}
+
+func TestSearchScopeMetadataPreservesFieldCase(t *testing.T) {
+	for _, field := range []string{"index", "sourcetype", "source", "earliest", "latest", "splunk_server"} {
+		if !IsSearchScopeMetadata(field) {
+			t.Errorf("exact metadata field %q not recognized", field)
+		}
+	}
+	for _, field := range []string{"INDEX", "Sourcetype", "Source", "Earliest", "LATEST", "SPLUNK_SERVER"} {
+		if IsSearchScopeMetadata(field) {
+			t.Errorf("case-sensitive event field %q classified as metadata", field)
+		}
 	}
 }

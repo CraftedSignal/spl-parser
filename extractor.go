@@ -170,9 +170,10 @@ func isExcludedField(fieldLower string) bool {
 
 // IsSearchScopeMetadata returns true if the field is search scope metadata
 // (index, sourcetype, source, etc.) rather than event data.
-// Use this to filter fields when determining what fields to include in test data.
+// Field names are case-sensitive. Use this to filter fields when determining
+// what fields to include in test data.
 func IsSearchScopeMetadata(field string) bool {
-	return SearchScopeMetadata[strings.ToLower(field)]
+	return SearchScopeMetadata[field]
 }
 
 // IsCommandKeyword returns true if the string is a SPL command keyword
