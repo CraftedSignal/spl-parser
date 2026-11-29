@@ -20,8 +20,13 @@ func joinHelperWithinLimits(result *ParseResult, field string) bool {
 		}
 		return true
 	}
-	if !take(len(result.Joins)+len(result.Conditions)+len(result.ComputedFields), field) {
+	if !take(len(result.Joins)+len(result.Conditions)+len(result.ComputedFields)+len(result.Commands), field) {
 		return false
+	}
+	for _, command := range result.Commands {
+		if !take(0, command) {
+			return false
+		}
 	}
 	for _, join := range result.Joins {
 		if !take(len(join.JoinFields) + len(join.ExposedFields) + len(join.Options)) {

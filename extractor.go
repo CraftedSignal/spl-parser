@@ -97,6 +97,7 @@ type ParseResult struct {
 	computedFieldRenamed map[string]bool
 	opaqueStatsStage     int
 	hasOpaqueStatsStage  bool
+	currentOutputFields  map[string]bool // Proven final fields after the latest opaque stats stage
 }
 
 // Aggregation is one stats-like calculation and any output column it names.
@@ -235,6 +236,7 @@ type conditionExtractor struct {
 	computedFieldActive        map[string]bool   // Current flat-binding evidence; historical map remains unchanged
 	computedFieldRenamed       map[string]bool   // Whether a current alias depends on a possibly absent source field
 	opaqueStatsStage           int               // Latest opaque tstats/mstats stage that hides earlier flat bindings
+	currentOutputFields        map[string]bool   // Ordered, finite field evidence after the latest opaque stats stage
 	statsOutputNameUnknown     map[antlr.ParserRuleContext]bool
 	inStatsSourceCommand       int
 	fieldAliases               map[string]string // Rename mappings: new name -> original name
@@ -2370,6 +2372,7 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		computedFieldRenamed: extractor.computedFieldRenamed,
 		opaqueStatsStage:     extractor.opaqueStatsStage,
 		hasOpaqueStatsStage:  extractor.opaqueStatsStage >= 0,
+		currentOutputFields:  extractor.currentOutputFields,
 		FieldAliases:         extractor.fieldAliases,
 		Commands:             extractor.commands,
 		Joins:                extractor.joins,
@@ -2530,6 +2533,21 @@ func (e *conditionExtractor) EnterAppendCommand(ctx *AppendCommandContext) {
 func deriveExposedFields(subResult *ParseResult, joinFields []string, budget *parseBudget) []string {
 	if subResult == nil {
 		return nil
+	}
+	if subResult.hasOpaqueStatsStage {
+		// Global inventories cannot distinguish fields surviving an opaque stats
+		// boundary from fields that existed earlier. Use ordered finite evidence
+		// built only from proven outputs and subsequent transformations.
+		fieldSet := make(map[string]bool, len(subResult.currentOutputFields)+len(joinFields))
+		for field := range subResult.currentOutputFields {
+			budget.step()
+			fieldSet[field] = true
+		}
+		for _, field := range joinFields {
+			budget.step()
+			fieldSet[field] = true
+		}
+		return sortedExposedFields(fieldSet, budget)
 	}
 
 	if fields, exact := closedDataflowOutputFields(subResult.Dataflow, budget); exact {
@@ -2808,6 +2826,9 @@ func (e *conditionExtractor) ExitStatsFunction(ctx *StatsFunctionContext) {
 
 	if aggregation, ok := newAggregation(ctx, e.currentStage, outputNameUnknown); ok {
 		e.aggregations = append(e.aggregations, aggregation)
+		if (aggregation.Command == "tstats" || aggregation.Command == "mstats") && aggregation.Column != "" {
+			e.addCurrentOutputField(aggregation.Column)
+		}
 	}
 }
 
@@ -2916,12 +2937,20 @@ func (e *conditionExtractor) setComputedField(field, source string) {
 	e.computedFieldStages[field] = e.currentStage
 	e.computedFieldActive[field] = true
 	e.computedFieldRenamed[field] = false
+	if e.opaqueStatsStage >= 0 && e.currentStage > e.opaqueStatsStage {
+		e.addCurrentOutputField(field)
+	}
 }
 
 func (e *conditionExtractor) setRenamedComputedField(field, source string) {
 	e.budget.step()
 	active := e.computedFieldActive[source]
-	if stage, staged := e.computedFieldStages[source]; e.opaqueStatsStage >= 0 && staged && stage <= e.opaqueStatsStage {
+	afterOpaqueStats := e.opaqueStatsStage >= 0 && e.currentStage > e.opaqueStatsStage
+	if afterOpaqueStats {
+		_, active = e.currentOutputFields[source]
+		e.removeCurrentOutputField(source)
+	}
+	if stage, staged := e.computedFieldStages[source]; !afterOpaqueStats && e.opaqueStatsStage >= 0 && staged && stage <= e.opaqueStatsStage {
 		active = false
 	}
 	e.setComputedField(field, source)
@@ -2930,12 +2959,84 @@ func (e *conditionExtractor) setRenamedComputedField(field, source string) {
 	if !active {
 		e.budget.step()
 		e.computedFieldActive[field] = false
+		if afterOpaqueStats {
+			e.removeCurrentOutputField(field)
+		}
+	} else if e.opaqueStatsStage >= 0 && e.currentStage > e.opaqueStatsStage {
+		e.addCurrentOutputField(field)
 	}
 }
 
 func (e *conditionExtractor) markOpaqueStatsStage() {
 	e.budget.step()
 	e.opaqueStatsStage = e.currentStage
+	e.budget.step()
+	e.currentOutputFields = make(map[string]bool)
+}
+
+func (e *conditionExtractor) addCurrentOutputField(field string) {
+	e.budget.step()
+	if field == "" || unresolvedSPLFieldName(field) {
+		return
+	}
+	if e.currentOutputFields == nil {
+		e.budget.step()
+		e.currentOutputFields = make(map[string]bool)
+	}
+	e.budget.step()
+	e.currentOutputFields[field] = true
+}
+
+func (e *conditionExtractor) removeCurrentOutputField(field string) {
+	e.budget.step()
+	delete(e.currentOutputFields, field)
+}
+
+func (e *conditionExtractor) projectCurrentOutputFields(fieldList IFieldListContext, keep bool, subtract bool) {
+	e.budget.step()
+	if e.opaqueStatsStage < 0 || e.currentStage <= e.opaqueStatsStage || e.currentOutputFields == nil {
+		return
+	}
+	requested := make(map[string]bool)
+	if fieldList != nil {
+		for _, item := range fieldList.AllFieldOrQuoted() {
+			e.budget.step()
+			field := ""
+			if item.FieldName() != nil {
+				field = item.FieldName().GetText()
+			} else if item.QUOTED_STRING() != nil {
+				text := trimMatchingQuotes(item.QUOTED_STRING().GetText())
+				for range len(text) {
+					e.budget.step()
+				}
+				field = decodeSPLQuotedOperand(text)
+			}
+			if field == "" || strings.ContainsAny(field, "*?") {
+				// Wildcard projections can select an unknown subset. Drop the
+				// inventory rather than claiming names without evaluating glob rules.
+				e.budget.step()
+				e.currentOutputFields = make(map[string]bool)
+				return
+			}
+			requested[field] = true
+		}
+	}
+	if subtract {
+		for field := range requested {
+			e.budget.step()
+			delete(e.currentOutputFields, field)
+		}
+		return
+	}
+	if !keep {
+		return
+	}
+	for field := range e.currentOutputFields {
+		e.budget.step()
+		if !requested[field] {
+			delete(e.currentOutputFields, field)
+		}
+	}
 }
 
 func (e *conditionExtractor) cacheStatsOutputNameUnknown(command antlr.ParserRuleContext) bool {
@@ -3030,12 +3131,14 @@ func (e *conditionExtractor) EnterTstatsCommand(ctx *TstatsCommandContext) {
 			fieldLower := strings.ToLower(field)
 			if !isExcludedField(fieldLower) {
 				e.groupByFields = append(e.groupByFields, field)
+				e.addCurrentOutputField(field)
 			}
 		} else if foq.QUOTED_STRING() != nil {
 			field := strings.Trim(foq.QUOTED_STRING().GetText(), `"'`)
 			fieldLower := strings.ToLower(field)
 			if !isExcludedField(fieldLower) {
 				e.groupByFields = append(e.groupByFields, field)
+				e.addCurrentOutputField(field)
 			}
 		}
 	}
@@ -3428,6 +3531,11 @@ func (e *conditionExtractor) EnterFieldsCommand(ctx *FieldsCommandContext) {
 		return
 	}
 	e.commands = append(e.commands, "fields")
+	if ctx.MINUS() != nil {
+		e.projectCurrentOutputFields(ctx.FieldList(), false, true)
+	} else if ctx.PLUS() == nil {
+		e.projectCurrentOutputFields(ctx.FieldList(), true, false)
+	}
 	// `fields - x` removes x; only a kept list names fields the stage outputs.
 	if ctx.MINUS() == nil {
 		e.extractByFields(ctx.FieldList())
@@ -3440,6 +3548,7 @@ func (e *conditionExtractor) EnterTableCommand(ctx *TableCommandContext) {
 		return
 	}
 	e.commands = append(e.commands, "table")
+	e.projectCurrentOutputFields(ctx.FieldList(), true, false)
 	e.extractByFields(ctx.FieldList())
 }
 

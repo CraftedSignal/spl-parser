@@ -340,6 +340,47 @@ func TestOpaqueStatsSubsearchExposureUsesCurrentFields(t *testing.T) {
 	}
 }
 
+func TestOpaqueStatsSubsearchExposureRespectsProvenOutputsAndProjections(t *testing.T) {
+	tests := []struct {
+		name    string
+		child   string
+		present []string
+		absent  []string
+	}{
+		{name: "default output alias is exposed", child: `search index=other | tstats prestats=false count as x where index=other by host`, present: []string{"x", "host"}},
+		{name: "rename proven output", child: `search index=other | tstats prestats=false count as x where index=other by host | rename x as y`, present: []string{"y", "host"}, absent: []string{"x"}},
+		{name: "prestats alias remains unknown", child: `search index=other | tstats prestats=true count as x where index=other by host`, present: []string{"host"}, absent: []string{"x"}},
+		{name: "pre-barrier projection cannot resurrect old fields", child: `search index=other | eval x=user | table x | tstats prestats=true count where index=other by host`, present: []string{"host"}, absent: []string{"x"}},
+		{name: "post-barrier table intersects inventory", child: `search index=other | tstats prestats=false count as x where index=other by host | table host`, present: []string{"host"}, absent: []string{"x"}},
+		{name: "post-barrier fields cannot claim unknown fields", child: `search index=other | tstats prestats=true count where index=other by host | fields x`, present: []string{}, absent: []string{"x"}},
+		{name: "post-barrier fields retains known output", child: `search index=other | tstats prestats=false count as x where index=other by host | fields x`, present: []string{"x"}},
+		{name: "post-barrier negative fields removes known output", child: `search index=other | tstats prestats=false count as x where index=other by host | fields - x`, present: []string{"host"}, absent: []string{"x"}},
+		{name: "mstats false alias and rename", child: `search index=other | mstats prestats=f count(_value) as x where metric_name=cpu by host | rename x as y`, present: []string{"y", "host"}, absent: []string{"x"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := ExtractConditions(`index=main | join host [` + tt.child + `]`)
+			if len(result.Errors) != 0 {
+				t.Fatalf("unexpected errors: %v", result.Errors)
+			}
+			if len(result.Joins) != 1 {
+				t.Fatalf("join missing: %+v", result.Joins)
+			}
+			exposed := result.Joins[0].ExposedFields
+			for _, field := range tt.present {
+				if !containsString(exposed, field) {
+					t.Errorf("exposed fields %v missing proven field %q", exposed, field)
+				}
+			}
+			for _, field := range tt.absent {
+				if containsString(exposed, field) {
+					t.Errorf("exposed fields %v contain unproven field %q", exposed, field)
+				}
+			}
+		})
+	}
+}
+
 func TestGraphlessJSONDoesNotGuessComputedBindingAcrossOpaqueStats(t *testing.T) {
 	legacy := &ParseResult{
 		Conditions:     []Condition{},
@@ -357,6 +398,28 @@ func TestGraphlessJSONDoesNotGuessComputedBindingAcrossOpaqueStats(t *testing.T)
 	}
 	if got := ClassifyFieldProvenance(&roundTrip, "x"); got != ProvenanceAmbiguous {
 		t.Errorf("graphless JSON inferred %v across an opaque stats source, want ambiguous", got)
+	}
+	for _, commands := range [][]string{
+		make([]string, maxJoinHelperItems+1),
+		{strings.Repeat("t", maxJoinHelperText+1)},
+	} {
+		for i := range commands {
+			if commands[i] == "" {
+				commands[i] = "tstats"
+			}
+		}
+		bounded := ParseResult{ComputedFields: map[string]string{"x": "user"}, Commands: commands, Joins: []JoinInfo{{Type: "inner", JoinFields: []string{"host"}}}}
+		encoded, err := json.Marshal(bounded)
+		if err != nil {
+			t.Fatalf("marshal oversized reconstructed result: %v", err)
+		}
+		var decoded ParseResult
+		if err := json.Unmarshal(encoded, &decoded); err != nil {
+			t.Fatalf("unmarshal oversized reconstructed result: %v", err)
+		}
+		if got := ClassifyFieldProvenance(&decoded, "x"); got != ProvenanceAmbiguous {
+			t.Errorf("oversized command inventory inferred %v, want ambiguous", got)
+		}
 	}
 }
 
