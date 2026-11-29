@@ -1,8 +1,9 @@
 package spl
 
 import (
-	"github.com/antlr4-go/antlr/v4"
 	"testing"
+
+	"github.com/antlr4-go/antlr/v4"
 )
 
 // Splunk SPL head accepts a Boolean stopping expression; keeplast=true may
