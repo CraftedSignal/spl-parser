@@ -2603,6 +2603,10 @@ func ClassifyFieldProvenance(result *ParseResult, field string) FieldProvenance 
 // EnterFunctionCall extracts only argument shapes that the Condition model can
 // represent. Other complete calls are retained by the scalar expression path.
 func (e *conditionExtractor) EnterFunctionCall(ctx *FunctionCallContext) {
+	if ctx.IN() != nil && ctx.ArgumentList() != nil && len(ctx.ArgumentList().AllExpression()) < 2 {
+		e.budget.step()
+		e.errors = append(e.errors, "in() requires a value and at least one list item")
+	}
 	e.inFunctionCall++
 	if e.scalarDepth > 0 || !e.ownsDataflow(ctx) || e.inEvalCommand > 0 || e.inStatsFunction > 0 || e.inFunctionCall > 1 ||
 		!representedBareFunction(ctx, e.budget) {
@@ -2613,6 +2617,18 @@ func (e *conditionExtractor) EnterFunctionCall(ctx *FunctionCallContext) {
 	var lhs, rhs *Operand
 	operator := ""
 	switch {
+	case ctx.IN() != nil:
+		lhs = directMembershipPrimaryOperand(directArgumentPrimary(args[0], e.budget), e.budget)
+		lhs.Source = e.sourceOf(args[0])
+		e.budget.outputSize(e.budget.output + 3 + 2*(len(args)-1))
+		rhs = &Operand{Kind: OperandList, Source: e.sourceMap.source(args[1].GetStart().GetStart(), args[len(args)-1].GetStop().GetStop())}
+		for _, arg := range args[1:] {
+			e.budget.step()
+			item := directExpressionOperand(arg, e.budget)
+			item.Source = e.sourceOf(arg)
+			rhs.Items = append(rhs.Items, *item)
+		}
+		operator = "in"
 	case ctx.CIDRMATCH() != nil:
 		rhs = directExpressionOperand(args[0], e.budget)
 		lhs = directExpressionOperand(args[1], e.budget)
@@ -2651,6 +2667,14 @@ func (e *conditionExtractor) EnterFunctionCall(ctx *FunctionCallContext) {
 	}
 	condition := Condition{Field: lhs.Value, Context: syntax, LHS: lhs, RHS: rhs, Operator: operator,
 		Value: value, Negated: e.negated, PipeStage: e.currentStage, LogicalOp: e.lastLogicalOp}
+	if operator == "in" {
+		condition.Alternatives = make([]string, len(rhs.Items))
+		for i, item := range rhs.Items {
+			e.budget.step()
+			condition.Alternatives[i] = trimMatchingQuotes(item.Source)
+		}
+		condition.Value = condition.Alternatives[0]
+	}
 	e.appendSourcedCondition(condition, ctx)
 	e.lastLogicalOp = "AND"
 }
@@ -3609,6 +3633,28 @@ func (e *conditionExtractor) EnterComparisonExpression(ctx *ComparisonExpression
 		return
 	}
 	shape := classifyComparison(ctx, e.budget)
+	if shape.kind == predicateAtom && ctx.IN() != nil {
+		args := ctx.ArgumentList().AllExpression()
+		e.budget.outputSize(e.budget.output + 3 + 2*len(args))
+		lhs := directMembershipAdditiveOperand(ctx.AdditiveExpression(0), e.budget)
+		lhs.Source = e.sourceOf(ctx.AdditiveExpression(0))
+		rhs := &Operand{Kind: OperandList, Source: e.sourceOf(ctx.ArgumentList())}
+		values := make([]string, 0, len(args))
+		for _, arg := range args {
+			e.budget.step()
+			item := directMembershipPrimaryOperand(directArgumentPrimary(arg, e.budget), e.budget)
+			legacyValue := trimMatchingQuotes(item.Source)
+			item.Source = e.sourceOf(arg)
+			rhs.Items = append(rhs.Items, *item)
+			values = append(values, legacyValue)
+		}
+		sourceField, computed := e.computedFields[lhs.Value]
+		e.appendSourcedCondition(Condition{Field: lhs.Value, Context: PredicateEval, LHS: lhs, RHS: rhs,
+			Operator: "in", Value: values[0], Alternatives: values, Negated: e.negated, PipeStage: e.currentStage,
+			LogicalOp: e.lastLogicalOp, IsComputed: computed, SourceField: sourceField}, ctx)
+		e.lastLogicalOp = "AND"
+		return
+	}
 	if shape.kind == predicateAtom && ctx.LIKE() != nil {
 		operands := ctx.AllAdditiveExpression()
 		lhs := directLikeOperand(operands[0], e.budget)
