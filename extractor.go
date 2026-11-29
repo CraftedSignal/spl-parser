@@ -3515,7 +3515,7 @@ func (e *conditionExtractor) EnterCondition(ctx *ConditionContext) {
 		fieldLower := strings.ToLower(field)
 
 		// Skip SPL keywords
-		if isExcludedField(fieldLower) {
+		if isExcludedField(fieldLower) && !statsColumnNames[fieldLower] {
 			return
 		}
 
