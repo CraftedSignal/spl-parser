@@ -344,6 +344,7 @@ func TestOpaqueStatsSubsearchExposureRespectsProvenOutputsAndProjections(t *test
 	tests := []struct {
 		name    string
 		child   string
+		wrapper string
 		present []string
 		absent  []string
 	}{
@@ -355,11 +356,22 @@ func TestOpaqueStatsSubsearchExposureRespectsProvenOutputsAndProjections(t *test
 		{name: "post-barrier fields cannot claim unknown fields", child: `search index=other | tstats prestats=true count where index=other by host | fields x`, present: []string{}, absent: []string{"x"}},
 		{name: "post-barrier fields retains known output", child: `search index=other | tstats prestats=false count as x where index=other by host | fields x`, present: []string{"x"}},
 		{name: "post-barrier negative fields removes known output", child: `search index=other | tstats prestats=false count as x where index=other by host | fields - x`, present: []string{"host"}, absent: []string{"x"}},
+		{name: "post-barrier fields plus is a positive projection", child: `search index=other | tstats count as x where index=other by host | fields + host`, present: []string{"host"}, absent: []string{"x"}},
 		{name: "mstats false alias and rename", child: `search index=other | mstats prestats=f count(_value) as x where metric_name=cpu by host | rename x as y`, present: []string{"y", "host"}, absent: []string{"x"}},
+		{name: "later stats replaces prior output", child: `search index=other | tstats prestats=false count as x where index=other by host | stats count as z`, present: []string{"z"}, absent: []string{"x"}},
+		{name: "later aggregation replaces prior output", child: `search index=other | tstats prestats=false count as x where index=other by host | stats sum(x) as z`, wrapper: "join k", present: []string{"z"}, absent: []string{"x"}},
+		{name: "dedup keepevents invalidates field hints", child: `search index=other | tstats prestats=false count as x where index=other by host | dedup host keepevents=true`, present: []string{"host"}, absent: []string{"x"}},
+		{name: "new input source invalidates prior fields", child: `search index=other | tstats prestats=false count as x where index=other by host | inputlookup demo.csv`, wrapper: "join k", present: []string{}, absent: []string{"x", "host"}},
+		{name: "unmodeled stage invalidates prior fields", child: `search index=other | tstats prestats=false count as x where index=other by host | mystery banana`, wrapper: "join k", present: []string{}, absent: []string{"x"}},
+		{name: "colliding rename invalidates prior fields", child: `search index=other | tstats count as x where index=other by host | rename x as host host as y`, present: []string{}, absent: []string{"x", "y"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result := ExtractConditions(`index=main | join host [` + tt.child + `]`)
+			wrapper := tt.wrapper
+			if wrapper == "" {
+				wrapper = "join host"
+			}
+			result := ExtractConditions(`index=main | ` + wrapper + ` [` + tt.child + `]`)
 			if len(result.Errors) != 0 {
 				t.Fatalf("unexpected errors: %v", result.Errors)
 			}

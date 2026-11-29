@@ -2386,6 +2386,44 @@ func (e *conditionExtractor) EnterPipelineStage(ctx *PipelineStageContext) {
 	if e.ownsDataflow(ctx) {
 		e.currentStage = e.nextStage
 		e.stageNumbers[ctx] = e.currentStage
+		if e.opaqueStatsStage >= 0 && e.currentStage > e.opaqueStatsStage && e.shouldInvalidateCurrentOutputFields(ctx) {
+			e.budget.step()
+			e.currentOutputFields = make(map[string]bool)
+		}
+	}
+}
+
+func (e *conditionExtractor) shouldInvalidateCurrentOutputFields(ctx *PipelineStageContext) bool {
+	e.budget.step()
+	switch {
+	case ctx.TstatsCommand() != nil || ctx.MstatsCommand() != nil:
+		return false // Their listeners establish a fresh, intentionally partial inventory.
+	case ctx.StatsCommand() != nil:
+		e.budget.step()
+		e.currentOutputFields = make(map[string]bool) // stats replaces the input schema.
+		return false
+	case ctx.SearchCommand() != nil:
+		return ctx.SearchCommand().SEARCH() == nil || searchHasIndexTimeModifier(ctx.SearchCommand(), ctx.SearchCommand(), e.budget)
+	case ctx.WhereCommand() != nil || ctx.EvalCommand() != nil || ctx.TableCommand() != nil || ctx.FieldsCommand() != nil:
+		return false
+	case ctx.EventstatsCommand() != nil || ctx.StreamstatsCommand() != nil:
+		return false
+	case ctx.RenameCommand() != nil:
+		specs := ctx.RenameCommand().AllRenameSpec()
+		if len(specs) != 1 {
+			return true // Simultaneous/colliding rename behavior is not modeled here.
+		}
+		fields := specs[0].AllFieldName()
+		return len(fields) == 0 || unresolvedSPLFieldName(splFieldName(fields[0])) ||
+			(len(fields) > 1 && unresolvedSPLFieldName(splFieldName(fields[1])))
+	case ctx.DedupCommand() != nil:
+		return !dedupKeepsFieldValues(ctx.DedupCommand(), e.budget)
+	case ctx.SortCommand() != nil || ctx.HeadCommand() != nil || ctx.TailCommand() != nil || ctx.FieldformatCommand() != nil:
+		return false
+	default:
+		// For commands whose schema effect is not modeled, don't carry fields
+		// through a stage that may replace or alter the result set.
+		return true
 	}
 }
 
@@ -2826,7 +2864,8 @@ func (e *conditionExtractor) ExitStatsFunction(ctx *StatsFunctionContext) {
 
 	if aggregation, ok := newAggregation(ctx, e.currentStage, outputNameUnknown); ok {
 		e.aggregations = append(e.aggregations, aggregation)
-		if (aggregation.Command == "tstats" || aggregation.Command == "mstats") && aggregation.Column != "" {
+		atStatsBarrier := (aggregation.Command == "tstats" || aggregation.Command == "mstats") && e.currentStage == e.opaqueStatsStage
+		if aggregation.Column != "" && (atStatsBarrier || (e.opaqueStatsStage >= 0 && e.currentStage > e.opaqueStatsStage)) {
 			e.addCurrentOutputField(aggregation.Column)
 		}
 	}
@@ -3434,6 +3473,18 @@ func (e *conditionExtractor) EnterStatsCommand(ctx *StatsCommandContext) {
 	}
 	e.commands = append(e.commands, "stats")
 	e.extractByFields(ctx.FieldList())
+	if e.opaqueStatsStage >= 0 && e.currentStage > e.opaqueStatsStage && ctx.FieldList() != nil {
+		for _, item := range ctx.FieldList().AllFieldOrQuoted() {
+			e.budget.step()
+			if item.FieldName() != nil {
+				e.addCurrentOutputField(item.FieldName().GetText())
+			} else if item.QUOTED_STRING() != nil {
+				text := trimMatchingQuotes(item.QUOTED_STRING().GetText())
+				field := decodeSPLQuotedOperand(text)
+				e.addCurrentOutputField(field)
+			}
+		}
+	}
 }
 
 // EnterEventstatsCommand extracts group-by fields from eventstats commands
@@ -3533,7 +3584,7 @@ func (e *conditionExtractor) EnterFieldsCommand(ctx *FieldsCommandContext) {
 	e.commands = append(e.commands, "fields")
 	if ctx.MINUS() != nil {
 		e.projectCurrentOutputFields(ctx.FieldList(), false, true)
-	} else if ctx.PLUS() == nil {
+	} else {
 		e.projectCurrentOutputFields(ctx.FieldList(), true, false)
 	}
 	// `fields - x` removes x; only a kept list names fields the stage outputs.
