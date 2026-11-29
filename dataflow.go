@@ -901,7 +901,11 @@ func splExtractKVStage(ctx IPipelineStageContext, budget *parseBudget) string {
 			continue
 		}
 		switch token.GetTokenType() {
-		case SPLParserEQ, SPLParserNEQ, SPLParserLT, SPLParserGT, SPLParserLTE, SPLParserGTE:
+		case SPLParserEQ, SPLParserNEQ, SPLParserLT, SPLParserGT, SPLParserLTE, SPLParserGTE,
+			SPLParserIN, SPLParserAND, SPLParserOR, SPLParserNOT:
+			// These tokens can continue an implicit field predicate or search
+			// expression. In particular, IN is a native search condition; the
+			// identifier may happen to spell a field-generating command.
 			return ""
 		default:
 			return name

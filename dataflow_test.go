@@ -705,6 +705,46 @@ func TestExtractAndKVStagesHaveOpaqueOutputScopes(t *testing.T) {
 		control.Dataflow.Stages[1].Command != "search" || control.Dataflow.Stages[1].Effect != "filter" {
 		t.Fatalf("extract field predicate was mistaken for a command: %#v", control)
 	}
+	for _, name := range []string{"kv", "extract"} {
+		query := `stats count AS ` + name + ` | ` + name + ` IN (1,2) | where ` + name + `>0`
+		for api, flowAndConditions := range map[string]struct {
+			flow       *QueryDataflow
+			conditions []Condition
+			errors     []string
+		}{
+			"extract": func() struct {
+				flow       *QueryDataflow
+				conditions []Condition
+				errors     []string
+			} {
+				result := ExtractConditions(query)
+				return struct {
+					flow       *QueryDataflow
+					conditions []Condition
+					errors     []string
+				}{result.Dataflow, result.Conditions, result.Errors}
+			}(),
+			"analyze": func() struct {
+				flow       *QueryDataflow
+				conditions []Condition
+				errors     []string
+			} {
+				result := AnalyzeQuery(query)
+				return struct {
+					flow       *QueryDataflow
+					conditions []Condition
+					errors     []string
+				}{result.Dataflow, result.Conditions, result.Errors}
+			}(),
+		} {
+			last := flowAndConditions.conditions[len(flowAndConditions.conditions)-1]
+			if len(flowAndConditions.errors) != 0 || flowAndConditions.flow == nil || !flowAndConditions.flow.Complete ||
+				flowAndConditions.flow.Stages[1].Command != "search" || flowAndConditions.flow.Stages[1].Effect != "filter" ||
+				last.Field != name || last.FieldBinding == nil || last.FieldBinding.Kind != "binding" {
+				t.Errorf("valid IN predicate on command-named field lost exact lineage via %s: %#v", api, flowAndConditions)
+			}
+		}
+	}
 }
 
 func TestDynamicEvalTargetDoesNotPublishExactBinding(t *testing.T) {
