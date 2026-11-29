@@ -71,7 +71,9 @@ func predicateContextFor(node antlr.Tree, budget *parseBudget) PredicateContext 
 			return PredicateSearch
 		case ISearchCommandContext:
 			if owner.SEARCH() == nil && owner.GetStart().GetTokenIndex() > 0 {
-				return ""
+				if !implicitPipelineFieldCondition(node) || !implicitSearchCommandOnlyHasFieldConditions(owner, budget) || searchCommandHasOpaqueExtractStage(owner, budget) {
+					return ""
+				}
 			}
 			return PredicateSearch
 		}
@@ -82,6 +84,84 @@ func predicateContextFor(node antlr.Tree, budget *parseBudget) PredicateContext 
 		parent = context.GetParent()
 	}
 	return ""
+}
+
+func implicitSearchCommandOnlyHasFieldConditions(owner ISearchCommandContext, budget *parseBudget) bool {
+	if budget != nil {
+		if allowed, ok := budget.implicitSearchFields[owner]; ok {
+			return allowed
+		}
+	}
+	allowed := owner != nil && searchExpressionOnlyHasFieldConditions(owner.SearchExpression(), budget)
+	if budget != nil {
+		if budget.implicitSearchFields == nil {
+			budget.implicitSearchFields = make(map[ISearchCommandContext]bool)
+		}
+		budget.implicitSearchFields[owner] = allowed
+	}
+	return allowed
+}
+
+// implicitPipelineFieldCondition admits a field predicate parsed by the
+// grammar from an otherwise generic implicit pipeline search stage. Command
+// operands are excluded separately for recognized opaque extract/kv stages.
+func implicitPipelineFieldCondition(node antlr.Tree) bool {
+	condition, ok := node.(IConditionContext)
+	return ok && condition.FieldName() != nil && (condition.ComparisonOp() != nil || condition.IN() != nil)
+}
+
+// SearchCommand is also a grammar fallback for otherwise unsupported stages.
+// Only inventory an implicit condition when the whole expression consists of
+// field conditions (including NOT and parentheses). A leading bare term or
+// macro can be an unsupported command with option-like arguments, so leave
+// that ambiguous form out of the condition inventory.
+func searchExpressionOnlyHasFieldConditions(expression ISearchExpressionContext, budget *parseBudget) bool {
+	if expression == nil {
+		return false
+	}
+	terms := expression.AllSearchTerm()
+	if len(terms) == 0 {
+		return false
+	}
+	for _, term := range terms {
+		budget.step()
+		if !searchTermIsFieldCondition(term, budget) {
+			return false
+		}
+	}
+	return true
+}
+
+func searchTermIsFieldCondition(term ISearchTermContext, budget *parseBudget) bool {
+	if term == nil {
+		return false
+	}
+	budget.step()
+	if condition := term.Condition(); condition != nil {
+		return condition.FieldName() != nil && (condition.ComparisonOp() != nil || condition.IN() != nil)
+	}
+	if nested := term.SearchTerm(); nested != nil {
+		return searchTermIsFieldCondition(nested, budget)
+	}
+	if expression := term.SearchExpression(); expression != nil {
+		return searchExpressionOnlyHasFieldConditions(expression, budget)
+	}
+	return false
+}
+
+func searchCommandHasOpaqueExtractStage(owner ISearchCommandContext, budget *parseBudget) bool {
+	for parent := antlr.Tree(owner); parent != nil; {
+		budget.step()
+		if stage, ok := parent.(*PipelineStageContext); ok {
+			return splExtractKVStage(stage, budget) != ""
+		}
+		context, ok := parent.(antlr.ParserRuleContext)
+		if !ok {
+			return false
+		}
+		parent = context.GetParent()
+	}
+	return false
 }
 
 func operandFromValue(ctx IValueContext, syntax PredicateContext) *Operand {
