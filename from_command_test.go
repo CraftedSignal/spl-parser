@@ -17,6 +17,8 @@ func TestFromCommandPreservesTypedResourceAcrossSyntaxForms(t *testing.T) {
 		{"lookup_colon", `| from lookup:threat_intel.csv`, "_spl.from.lookup", "threat_intel.csv"},
 		{"lookup_quoted_space", `| from lookup "threat intel.csv"`, "_spl.from.lookup", "threat intel.csv"},
 		{"lookup_colon_quoted_space", `| from lookup:"threat intel.csv"`, "_spl.from.lookup", "threat intel.csv"},
+		{"lookup_quoted_pipe", `| from lookup:"threat|intel.csv"`, "_spl.from.lookup", "threat|intel.csv"},
+		{"lookup_dotted_name", `| from lookup:threat.intel`, "_spl.from.lookup", "threat.intel"},
 		{"savedsearch_colon", `| from savedsearch:auth_failures`, "_spl.from.savedsearch", "auth_failures"},
 		{"savedsearch_space", `| from savedsearch auth_failures`, "_spl.from.savedsearch", "auth_failures"},
 	}
@@ -108,6 +110,49 @@ func TestFromCommandSupportsNormalSearchControls(t *testing.T) {
 	semantic := AnalyzeQuery(query)
 	if len(semantic.Errors) != 0 || semantic.Dataflow == nil || semantic.Dataflow.Stages[0].Command != "from" || len(semantic.Conditions) != 2 {
 		t.Fatalf("semantic analysis after from = %+v", semantic)
+	}
+}
+
+func TestFromResourceUsesParsedNameAndRejectsUnconsumedTail(t *testing.T) {
+	for _, tc := range []struct{ query, field, value string }{
+		{`| from datamodel : Endpoint.Processes`, "_spl.datamodel", "Endpoint.Processes"},
+		{`| from datamodel: Endpoint.Processes`, "_spl.datamodel", "Endpoint.Processes"},
+		{`| from datamodel :Endpoint.Processes`, "_spl.datamodel", "Endpoint.Processes"},
+		{`| from lookup : threat_intel.csv`, "_spl.from.lookup", "threat_intel.csv"},
+		{`| from lookup: threat_intel.csv`, "_spl.from.lookup", "threat_intel.csv"},
+		{`| from lookup :threat_intel.csv`, "_spl.from.lookup", "threat_intel.csv"},
+		{"| from ```type comment\nlookup:foo", "_spl.from.lookup", "foo"},
+		{"| from lookup ```type comment\n:foo", "_spl.from.lookup", "foo"},
+		{"| from lookup: ```name comment\nfoo", "_spl.from.lookup", "foo"},
+	} {
+		t.Run(tc.query, func(t *testing.T) {
+			result := ExtractConditions(tc.query)
+			if len(result.Errors) != 0 {
+				t.Fatalf("valid whitespace around source delimiter rejected: %v", result.Errors)
+			}
+			if len(result.Conditions) != 1 || result.Conditions[0].Field != tc.field || result.Conditions[0].Value != tc.value {
+				t.Fatalf("resource did not follow parsed dataset name: %+v", result.Conditions)
+			}
+		})
+	}
+	for _, query := range []string{
+		`| from lookup:foo:bar`,
+		`| from lookup:foo garbage`,
+		`| from lookup:foo/bar`,
+		`| from lookup:foo,bar`,
+		"| from lookup:foo```comment\n.bar",
+	} {
+		t.Run("unconsumed "+query, func(t *testing.T) {
+			result := ExtractConditions(query)
+			for _, condition := range result.Conditions {
+				if condition.Context == PredicateResource {
+					t.Fatalf("unconsumed source tail fabricated resource metadata: %+v", condition)
+				}
+			}
+			if len(result.Errors) == 0 && !result.ExpressionIncomplete {
+				t.Fatalf("unconsumed source tail was reported complete: %+v", result)
+			}
+		})
 	}
 }
 

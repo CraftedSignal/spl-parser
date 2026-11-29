@@ -213,6 +213,7 @@ type conditionExtractor struct {
 	budget *parseBudget
 	*BaseSPLParserListener
 	conditions                 []Condition
+	fromResourceConditions     []Condition
 	conditionSources           conditionSourceBindings
 	searchWildcardParts        map[IConditionContext][]bareSearchPart
 	scalarRoots                map[antlr.Tree]bool
@@ -1824,83 +1825,26 @@ func extractCommandResourceConditions(query string, budget *parseBudget) []Condi
 			if value := extractTstatsDatamodelValue(trimmed); value != "" {
 				conditions = budget.appendConditions(conditions, resourceCondition("_spl.datamodel", value, stage))
 			}
-		case isFromCommandPrefix(trimmed):
-			if datasetType, value := extractFromDatasetSource(trimmed); value != "" {
-				field := ""
-				switch datasetType {
-				case "datamodel":
-					// Keep this aligned with tstats' public datamodel resource.
-					field = "_spl.datamodel"
-				case "lookup", "savedsearch":
-					field = "_spl.from." + datasetType
-				}
-				if field != "" {
-					conditions = budget.appendConditions(conditions, resourceCondition(field, value, stage))
-				}
-			}
 		}
 	}
 	return deduplicateConditions(conditions, budget)
 }
 
-func isFromCommandPrefix(segment string) bool {
-	if len(segment) < len("from") || !strings.EqualFold(segment[:len("from")], "from") {
-		return false
-	}
-	return len(segment) == len("from") || unicode.IsSpace(rune(segment[len("from")]))
-}
-
-// extractFromDatasetSource preserves the supported generating-source forms:
-// `from type:name` and `from type name`. Quoted dataset names stay quoted in
-// Source and are decoded by resourceCondition for Value.
-func extractFromDatasetSource(segment string) (datasetType, source string) {
-	segment = strings.TrimSpace(segment)
-	if !isFromCommandPrefix(segment) {
-		return "", ""
-	}
-	rest := strings.TrimSpace(segment[len("from"):])
-	separator := strings.IndexAny(rest, ": \t\r\n")
-	if separator <= 0 {
-		return "", ""
-	}
-	datasetType = strings.ToLower(rest[:separator])
-	if datasetType != "datamodel" && datasetType != "lookup" && datasetType != "savedsearch" {
-		return "", ""
-	}
-	if rest[separator] == ':' {
-		rest = strings.TrimSpace(rest[separator+1:])
-	} else {
-		rest = strings.TrimSpace(rest[separator:])
-	}
-	if rest == "" {
-		return "", ""
-	}
-	args := splitSPLArgs(rest)
-	if len(args) == 0 {
-		return "", ""
-	}
-	source = args[0]
-	if strings.HasPrefix(source, "\"") || strings.HasPrefix(source, "'") {
-		if len(source) < 2 || source[len(source)-1] != source[0] {
-			return "", ""
-		}
-	} else if strings.ContainsAny(source, "|()") {
-		return "", ""
-	}
-	return datasetType, source
-}
-
 func resourceCondition(field, value string, stage int) Condition {
+	return resourceConditionFromParsedName(field, value, value, stage)
+}
+
+func resourceConditionFromParsedName(field, source, parsedName string, stage int) Condition {
 	kind := OperandBare
-	if strings.HasPrefix(value, `"`) || strings.HasPrefix(value, "'") {
+	if strings.HasPrefix(parsedName, `"`) || strings.HasPrefix(parsedName, "'") {
 		kind = OperandString
 	}
-	decoded := normalizePortableValue(value)
+	decoded := normalizePortableValue(parsedName)
 	return Condition{
 		Field:     field,
 		Context:   PredicateResource,
 		LHS:       &Operand{Kind: OperandField, Value: field},
-		RHS:       &Operand{Kind: kind, Source: value, Value: decoded},
+		RHS:       &Operand{Kind: kind, Source: source, Value: decoded},
 		Operator:  "=",
 		Value:     decoded,
 		PipeStage: stage,
@@ -2336,7 +2280,14 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 			expression = nil
 		}
 	}
-	if resourceConditions := extractCommandResourceConditions(normalizedQuery, budget); len(resourceConditions) > 0 {
+	resourceConditions := extractCommandResourceConditions(normalizedQuery, budget)
+	for _, condition := range extractor.fromResourceConditions {
+		budget.step()
+		budget.reserveOutput(1 + len(condition.Alternatives) + operandNodeCount(condition.LHS, budget) + operandNodeCount(condition.RHS, budget))
+		resourceConditions = append(resourceConditions, condition)
+	}
+	resourceConditions = deduplicateConditions(resourceConditions, budget)
+	if len(resourceConditions) > 0 {
 		if len(conditions) == 0 && expression == nil {
 			expression = nil
 			recoveredWithPortableExtraction = len(allErrors) > 0
@@ -2944,14 +2895,60 @@ func (e *conditionExtractor) EnterFromCommand(ctx *FromCommandContext) {
 	e.commands = append(e.commands, "from")
 	typeName := strings.ToLower(ctx.FromDatasetType().GetText())
 	switch typeName {
-	case "datamodel":
-		if ctx.FromDatasetName() != nil {
-			e.computedFields["_datamodel"] = normalizePortableValue(ctx.FromDatasetName().GetText())
-		}
-	case "lookup", "savedsearch":
+	case "datamodel", "lookup", "savedsearch":
 	default:
 		e.errors = append(e.errors, "unsupported from dataset type: "+typeName)
+		return
 	}
+	name := ctx.FromDatasetName()
+	if name == nil || !fromCommandHasCleanBoundary(ctx, e.budget) {
+		return
+	}
+	source := e.sourceOf(name)
+	if source == "" {
+		return
+	}
+	field := "_spl.from." + typeName
+	if typeName == "datamodel" {
+		// Match tstats' established resource field and compatibility key.
+		field = "_spl.datamodel"
+		e.computedFields["_datamodel"] = normalizePortableValue(name.GetText())
+	}
+	e.fromResourceConditions = e.budget.appendConditions(e.fromResourceConditions, resourceConditionFromParsedName(field, source, name.GetText(), e.currentStage))
+}
+
+// A recovered FROM node is not enough to identify the complete dataset name.
+// Require the next non-skipped token to end the command, so suffixes such as
+// `:other` or an extra word cannot be folded into or ignored by metadata.
+func fromCommandHasCleanBoundary(ctx *FromCommandContext, budget *parseBudget) bool {
+	if ctx == nil || ctx.GetStop() == nil || ctx.GetParser() == nil {
+		return false
+	}
+	budget.step()
+	if fromCommandHasErrorNode(ctx, budget) {
+		return false
+	}
+	stream := ctx.GetParser().GetTokenStream()
+	next := stream.Get(ctx.GetStop().GetTokenIndex() + 1)
+	switch next.GetTokenType() {
+	case antlr.TokenEOF, SPLParserPIPE, SPLParserRBRACKET:
+		return true
+	default:
+		return false
+	}
+}
+
+func fromCommandHasErrorNode(node antlr.Tree, budget *parseBudget) bool {
+	budget.step()
+	if _, ok := node.(antlr.ErrorNode); ok {
+		return true
+	}
+	for i := 0; i < node.GetChildCount(); i++ {
+		if fromCommandHasErrorNode(node.GetChild(i), budget) {
+			return true
+		}
+	}
+	return false
 }
 
 // EnterStatsCommand extracts group-by fields from stats commands
