@@ -328,6 +328,9 @@ type SPLParserListener interface {
 	// EnterValueList is called when entering the valueList production.
 	EnterValueList(c *ValueListContext)
 
+	// EnterArithmeticPathSuffix is called when entering the arithmeticPathSuffix production.
+	EnterArithmeticPathSuffix(c *ArithmeticPathSuffixContext)
+
 	// ExitRoot is called when exiting the root production.
 	ExitRoot(c *RootContext)
 
@@ -648,4 +651,7 @@ type SPLParserListener interface {
 
 	// ExitValueList is called when exiting the valueList production.
 	ExitValueList(c *ValueListContext)
+
+	// ExitArithmeticPathSuffix is called when exiting the arithmeticPathSuffix production.
+	ExitArithmeticPathSuffix(c *ArithmeticPathSuffixContext)
 }

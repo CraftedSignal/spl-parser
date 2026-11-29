@@ -663,3 +663,9 @@ func (s *BaseSPLParserListener) EnterValueList(ctx *ValueListContext) {}
 
 // ExitValueList is called when production valueList is exited.
 func (s *BaseSPLParserListener) ExitValueList(ctx *ValueListContext) {}
+
+// EnterArithmeticPathSuffix is called when production arithmeticPathSuffix is entered.
+func (s *BaseSPLParserListener) EnterArithmeticPathSuffix(ctx *ArithmeticPathSuffixContext) {}
+
+// ExitArithmeticPathSuffix is called when production arithmeticPathSuffix is exited.
+func (s *BaseSPLParserListener) ExitArithmeticPathSuffix(ctx *ArithmeticPathSuffixContext) {}

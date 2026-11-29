@@ -3,6 +3,30 @@ parser grammar SPLParser;
 options { tokenVocab=SPLLexer; }
 
 @members {
+func (p *SPLParser) validateArithmeticBoundaries(ctx IQueryContext) {
+    validateArithmeticExpressionBoundaries(p, ctx)
+}
+
+func (p *SPLParser) isArithmeticPathSuffix() bool {
+    return validArithmeticPathSuffix(p.GetTokenStream())
+}
+
+// An operand cannot be glued to a completed suffix/call and silently become
+// an implicit Boolean conjunction. Whitespace/comments and explicit operators
+// remain valid expression boundaries.
+func (p *SPLParser) hasArithmeticSuffixBoundary() bool {
+    previous, next := p.GetTokenStream().LT(-1), p.GetTokenStream().LT(1)
+    if next.GetTokenType() == antlr.TokenEOF || previous.GetStop()+1 < next.GetStart() { return true }
+    if next.GetTokenType() == SPLParserREST_PATH { return p.isArithmeticPathSuffix() }
+    switch next.GetTokenType() {
+    case SPLParserPLUS, SPLParserMINUS, SPLParserDOT, SPLParserWILDCARD, SPLParserSLASH, SPLParserPERCENT,
+        SPLParserEQ, SPLParserNEQ, SPLParserLT, SPLParserGT, SPLParserLTE, SPLParserGTE,
+        SPLParserAND, SPLParserOR, SPLParserXOR, SPLParserRPAREN, SPLParserRBRACKET, SPLParserCOMMA, SPLParserPIPE:
+        return true
+    }
+    return false
+}
+
 // Only an unconnected top-level option ends head's stopping expression.
 // Inside parentheses, function arguments or a subsearch it remains a field.
 func (p *SPLParser) isHeadOptionName() bool {
@@ -99,7 +123,7 @@ root
 
 // Queries can optionally start with | for generating commands like tstats, inputlookup
 query
-    : PIPE? pipelineStage (PIPE pipelineStage)*
+    : PIPE? pipelineStage (PIPE pipelineStage)* {p.validateArithmeticBoundaries($ctx)}
     ;
 
 // A single stage in the pipeline
@@ -556,7 +580,7 @@ comparisonExpression
 // alternative can claim only the prefix of a subtraction comparison.
 arithmeticRhs
     : evalMultiplicativeExpression ((PLUS | MINUS | DOT) evalMultiplicativeExpression)+
-    | evalUnaryExpression ((WILDCARD | SLASH | PERCENT) evalUnaryExpression)+
+    | evalUnaryExpression ((WILDCARD | SLASH | PERCENT) evalUnaryExpression | arithmeticPathSuffix)+
     ;
 
 evalAdditiveExpression
@@ -564,7 +588,7 @@ evalAdditiveExpression
     ;
 
 evalMultiplicativeExpression
-    : evalUnaryExpression ((WILDCARD | SLASH | PERCENT) evalUnaryExpression)*
+    : evalUnaryExpression ((WILDCARD | SLASH | PERCENT) evalUnaryExpression | arithmeticPathSuffix)*
     ;
 
 evalUnaryExpression
@@ -743,4 +767,10 @@ fieldOrQuoted
 // Value list (for IN operator)
 valueList
     : value (COMMA value)*
+    ;
+
+// The lexer retains legacy REST path tokens. Only an eval operand may use a
+// token that is independently validated as a complete arithmetic suffix.
+arithmeticPathSuffix
+    : {p.isArithmeticPathSuffix()}? REST_PATH (LPAREN argumentList? RPAREN)? {p.hasArithmeticSuffixBoundary()}?
     ;

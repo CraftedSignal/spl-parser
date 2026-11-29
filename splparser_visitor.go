@@ -327,4 +327,7 @@ type SPLParserVisitor interface {
 
 	// Visit a parse tree produced by SPLParser#valueList.
 	VisitValueList(ctx *ValueListContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#arithmeticPathSuffix.
+	VisitArithmeticPathSuffix(ctx *ArithmeticPathSuffixContext) interface{}
 }
