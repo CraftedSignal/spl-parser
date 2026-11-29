@@ -335,6 +335,10 @@ func (v *BaseSPLParserVisitor) VisitComparisonExpression(ctx *ComparisonExpressi
 	return v.VisitChildren(ctx)
 }
 
+func (v *BaseSPLParserVisitor) VisitArithmeticRhs(ctx *ArithmeticRhsContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
 func (v *BaseSPLParserVisitor) VisitAdditiveExpression(ctx *AdditiveExpressionContext) interface{} {
 	return v.VisitChildren(ctx)
 }

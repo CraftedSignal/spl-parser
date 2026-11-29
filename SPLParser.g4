@@ -541,11 +541,19 @@ notExpression
     ;
 
 // Comparison expression with arithmetic on both sides
-// NOTE: condition must come before the arithmetic form to parse field=value in where clauses
+// Keep short conditions before the general arithmetic fallback, but require
+// RHS arithmetic to consume its operators before a short condition can win.
 comparisonExpression
-    : fieldName comparisonOp functionCall  // user=lower(src_user), ahead of condition: not user=lower AND (src_user)
+    : additiveExpression comparisonOp arithmeticRhs
+    | fieldName comparisonOp functionCall  // user=lower(src_user), ahead of condition: not user=lower AND (src_user)
     | condition  // Field conditions like field=value
     | additiveExpression (comparisonOp additiveExpression)?
+    ;
+
+// Require an actual RHS arithmetic operator before the short field=value
+// alternative can claim only the prefix of a subtraction comparison.
+arithmeticRhs
+    : multiplicativeExpression ((PLUS | MINUS | DOT) multiplicativeExpression)+
     ;
 
 // Additive expressions: + - . (DOT is string concatenation in SPL)
