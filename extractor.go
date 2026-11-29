@@ -2450,7 +2450,7 @@ func (e *conditionExtractor) EnterJoinCommand(ctx *JoinCommandContext) {
 		if subText != "" {
 			info.Subsearch = extractConditionsInternal(subText, e.budget)
 			if !aliasClause {
-				info.ExposedFields = deriveExposedFields(info.Subsearch, info.JoinFields)
+				info.ExposedFields = deriveExposedFields(info.Subsearch, info.JoinFields, e.budget)
 			}
 		}
 	}
@@ -2476,7 +2476,7 @@ func (e *conditionExtractor) EnterAppendCommand(ctx *AppendCommandContext) {
 		subText := e.extractSubsearchText(ctx.Subsearch().(*SubsearchContext))
 		if subText != "" {
 			info.Subsearch = extractConditionsInternal(subText, e.budget)
-			info.ExposedFields = deriveExposedFields(info.Subsearch, nil)
+			info.ExposedFields = deriveExposedFields(info.Subsearch, nil, e.budget)
 		}
 	}
 
@@ -2484,18 +2484,20 @@ func (e *conditionExtractor) EnterAppendCommand(ctx *AppendCommandContext) {
 }
 
 // deriveExposedFields determines which fields a subsearch makes available
-// after the join. Uses a fallback chain:
-// 1. Explicit output commands (table/fields) -> exact field list
-// 2. Condition fields from the subsearch
-// 3. Computed fields from eval/rex in the subsearch
-func deriveExposedFields(subResult *ParseResult, joinFields []string) []string {
+// after the join. Prefer an exact finite final dataflow scope. Otherwise retain
+// the compatibility fallback: explicit field inventories, or condition/computed
+// fields, plus authored join keys. Open/opaque scopes do not prove a schema.
+func deriveExposedFields(subResult *ParseResult, joinFields []string, budget *parseBudget) []string {
 	if subResult == nil {
 		return nil
 	}
 
+	if fields, exact := closedDataflowOutputFields(subResult.Dataflow, budget); exact {
+		return sortedExposedFields(fields, budget)
+	}
 	fieldSet := make(map[string]bool)
 
-	// Check if subsearch has table/fields command — if so, those are the explicit outputs
+	// Legacy fallback for a schema that remains open or opaque.
 	hasExplicitOutput := false
 	for _, cmd := range subResult.Commands {
 		if cmd == "table" || cmd == "fields" {
@@ -2505,7 +2507,7 @@ func deriveExposedFields(subResult *ParseResult, joinFields []string) []string {
 	}
 
 	if hasExplicitOutput {
-		// When table/fields is present, use those as the definitive output field list
+		// Preserve the compatibility inventory associated with table/fields.
 		for _, f := range subResult.GroupByFields {
 			fieldSet[f] = true
 		}
@@ -2521,16 +2523,23 @@ func deriveExposedFields(subResult *ParseResult, joinFields []string) []string {
 		}
 	}
 
-	// Include join fields (they exist on both sides by definition)
+	// With an unknown schema, retain authored join keys as compatibility hints.
+	// A proven closed output above never invents keys removed by the child.
 	for _, f := range joinFields {
 		fieldSet[f] = true
 	}
 
-	result := make([]string, 0, len(fieldSet))
-	for f := range fieldSet {
-		result = append(result, f)
+	return sortedExposedFields(fieldSet, budget)
+}
+
+func sortedExposedFields(fields map[string]bool, budget *parseBudget) []string {
+	budget.outputSize(len(fields))
+	result := make([]string, 0, len(fields))
+	for field := range fields {
+		budget.step()
+		result = append(result, field)
 	}
-	// Map iteration order varies between calls.
+	// Exposure is a sorted inventory; it does not reorder authored bindings.
 	sort.Strings(result)
 	return result
 }

@@ -161,7 +161,7 @@ func TestQuotedGroupIdentityChildAndCloneOwnership(t *testing.T) {
 	}
 	projected := `index=main | join key [ search index=other | table "child\\name" ] | stats count by "root\\name"`
 	r, a = ExtractConditions(projected), AnalyzeQuery(projected)
-	if len(r.Errors) != 0 || len(a.Errors) != 0 || !reflect.DeepEqual(r.GroupByFields, []string{"root\\name"}) || !reflect.DeepEqual(r.Joins[0].ExposedFields, []string{"child\\name", "key"}) || !reflect.DeepEqual(a.Joins[0].ExposedFields, []string{"child\\name", "key"}) {
+	if len(r.Errors) != 0 || len(a.Errors) != 0 || !reflect.DeepEqual(r.GroupByFields, []string{"root\\name"}) || !reflect.DeepEqual(r.Joins[0].ExposedFields, []string{"child\\name"}) || !reflect.DeepEqual(a.Joins[0].ExposedFields, []string{"child\\name"}) {
 		t.Fatalf("projected child exposure leaked or lost identity: extract=%#v semantic=%#v", r, a)
 	}
 }
