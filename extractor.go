@@ -2548,7 +2548,7 @@ func sortedExposedFields(fields map[string]bool, budget *parseBudget) []string {
 // the first join in the query.
 // Returns ProvenanceAmbiguous if no joins exist or provenance can't be determined.
 func ClassifyFieldProvenance(result *ParseResult, field string) FieldProvenance {
-	if result == nil || len(result.Joins) == 0 {
+	if result == nil || len(result.Joins) == 0 || field == "" || !joinHelperWithinLimits(result, field) {
 		return ProvenanceAmbiguous
 	}
 
@@ -2593,7 +2593,7 @@ func ClassifyFieldProvenance(result *ParseResult, field string) FieldProvenance 
 
 	// Field exists in conditions but after join — check if it's from main query scope
 	// by seeing if it appears in pre-join computed fields
-	if _, ok := result.ComputedFields[field]; ok {
+	if _, ok := result.ComputedFields[field]; ok && computedFieldBeforeJoin(result, field, firstJoinStage) {
 		return ProvenanceMain
 	}
 
