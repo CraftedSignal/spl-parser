@@ -229,3 +229,14 @@ AGPL-3.0 - see [LICENSE](LICENSE) for details.
 
 - [kql-parser](https://github.com/craftedsignal/kql-parser) - Kusto Query Language parser
 - [CraftedSignal](https://craftedsignal.com) - Detection engineering platform
+
+### Subsearch exposed fields
+
+`Joins[].ExposedFields` is a sorted inventory of the child output. When dataflow
+proves a finite final scope, it follows that scope through later assignments,
+renames, and removals. It does not include pre-aggregation predicate fields,
+discarded outputs, or join keys absent from that scope. `JoinFields` separately
+retains the authored join keys. This does not evaluate events or predict join
+matches. Open or opaque final scopes retain compatibility inference from field
+inventories, predicates, computed names, and join keys; that fallback is not an
+exact output schema.

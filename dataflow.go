@@ -1214,3 +1214,53 @@ func resolveDataflowPath(result *ParseResult, path string, budget *parseBudget) 
 	}
 	return result, nil
 }
+
+// closedDataflowOutputFields enumerates a finite output schema without mutating
+// scopes or bindings. Walk newest to oldest so later assignments/removals win,
+// just as lookup does. An opaque/input boundary leaves the schema unknown; a
+// later closed projection can still establish one despite earlier diagnostics.
+func closedDataflowOutputFields(flow *QueryDataflow, budget *parseBudget) (map[string]bool, bool) {
+	if flow == nil {
+		return nil, false
+	}
+	scopes := make(map[string]FieldScope, len(flow.Scopes))
+	for _, scope := range flow.Scopes {
+		budget.step()
+		scopes[scope.ID] = scope
+	}
+	bindings := make(map[string]FieldBinding, len(flow.Bindings))
+	for _, binding := range flow.Bindings {
+		budget.step()
+		bindings[binding.ID] = binding
+	}
+	fields := make(map[string]bool)
+	decided := make(map[string]bool)
+	id := flow.OutputScopeID
+	for hops := 0; id != "" && hops < len(scopes); hops++ {
+		budget.step()
+		scope, ok := scopes[id]
+		if !ok || (scope.Mode != "closed" && scope.Mode != "inherit") {
+			return nil, false
+		}
+		for i := len(scope.BindingIDs) - 1; i >= 0; i-- {
+			budget.step()
+			binding, exists := bindings[scope.BindingIDs[i]]
+			if !exists {
+				return nil, false
+			}
+			if !decided[binding.Field] {
+				decided[binding.Field] = true
+				fields[binding.Field] = true
+			}
+		}
+		if scope.Mode == "closed" {
+			return fields, true
+		}
+		for _, removed := range scope.RemovedFields {
+			budget.step()
+			decided[removed] = true
+		}
+		id = scope.ParentID
+	}
+	return nil, false
+}
