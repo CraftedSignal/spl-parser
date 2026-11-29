@@ -2394,6 +2394,9 @@ func (e *conditionExtractor) EnterPipelineStage(ctx *PipelineStageContext) {
 	if e.ownsDataflow(ctx) {
 		e.currentStage = e.nextStage
 		e.stageNumbers[ctx] = e.currentStage
+		if splRegexCommandStage(ctx, e.budget) {
+			e.commands = append(e.commands, "regex")
+		}
 		if e.opaqueStatsStage >= 0 && e.currentStage > e.opaqueStatsStage && e.shouldInvalidateCurrentOutputFields(ctx) {
 			e.budget.step()
 			e.currentOutputFields = make(map[string]bool)
@@ -2405,6 +2408,9 @@ func (e *conditionExtractor) shouldInvalidateCurrentOutputFields(ctx *PipelineSt
 	e.budget.step()
 	if splExtractKVStage(ctx, e.budget) != "" {
 		return true
+	}
+	if splRegexCommandStage(ctx, e.budget) {
+		return false
 	}
 	switch {
 	case ctx.TstatsCommand() != nil || ctx.MstatsCommand() != nil:
@@ -5363,6 +5369,9 @@ func classifyStage(stage IPipelineStageContext) string {
 func classifyStageWithBudget(stage IPipelineStageContext, budget *parseBudget) string {
 	if command := splExtractKVStage(stage, budget); command != "" {
 		return command
+	}
+	if splRegexCommandStage(stage, budget) {
+		return "regex"
 	}
 	if search := stage.SearchCommand(); search != nil {
 		// Search is implied only in the first stage; a later command
