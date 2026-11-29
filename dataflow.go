@@ -737,7 +737,7 @@ func (b *splDataflowBuilder) stageEffect(ctx *PipelineStageContext, stage *Dataf
 					for i := token.GetStart(); i <= token.GetStop(); i++ {
 						b.budget.step()
 					}
-					if !strings.EqualFold(token.GetText(), "count") {
+					if !isCountShorthand(token.GetText()) {
 						b.opaque(stage, input)
 						return
 					}
