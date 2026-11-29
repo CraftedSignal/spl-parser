@@ -4214,6 +4214,12 @@ func extractNamedCaptureGroupsWithBudget(pattern string, budget *parseBudget) []
 			}
 			continue
 		}
+		if inComment {
+			if ch == ')' {
+				inComment = false
+			}
+			continue
+		}
 		if escaped {
 			escaped = false
 			if inClass {
@@ -4228,12 +4234,6 @@ func extractNamedCaptureGroupsWithBudget(pattern string, budget *parseBudget) []
 				continue
 			}
 			escaped = true
-			continue
-		}
-		if inComment {
-			if ch == ')' {
-				inComment = false
-			}
 			continue
 		}
 		if inClass {

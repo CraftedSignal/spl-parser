@@ -108,6 +108,11 @@ func TestAnalyzeQueryRecognizesPCRENamedGroupFormsAndExtendedComments(t *testing
 			want:  []string{"real"},
 		},
 		{
+			name:  "comment closes after escaped delimiter",
+			query: `search index=main | rex field=message "(?#\\)(?<real>ok)" | where real="ok"`,
+			want:  []string{"real"},
+		},
+		{
 			name:   "global extended mode comment",
 			query:  "search index=main | rex field=message \"(?x)(?<real>ok) # (?<phantom>x)\n\" | where real=\"ok\"",
 			want:   []string{"real"},
