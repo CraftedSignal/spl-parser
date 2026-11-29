@@ -152,10 +152,11 @@ var splCommandKeywords = map[string]bool{
 	"span": true,
 }
 
-// statsColumnNames are the command keywords that name a stats output column
-// when the function has no alias.
-var statsColumnNames = map[string]bool{
-	"count": true, "sum": true, "avg": true, "min": true, "max": true,
+// Parsed field positions are unambiguous even when a field is named after a
+// command. Keep only search modifiers neutral; the broader keyword heuristic
+// remains available to the portable text fallback.
+func isExcludedConditionField(fieldLower string) bool {
+	return fieldLower == "earliest" || fieldLower == "latest" || fieldLower == "splunk_server"
 }
 
 // isExcludedField returns true if a field should be excluded from condition extraction
@@ -3450,10 +3451,9 @@ func (e *conditionExtractor) EnterCondition(ctx *ConditionContext) {
 		field := lhs.Value
 		fieldLower := strings.ToLower(field)
 
-		// Skip SPL keywords (metadata fields like index, sourcetype, etc.).
-		// Stats function names stay: they are also the columns stats outputs
-		// (stats count → count), so "where count > 5" filters on a field.
-		if isExcludedField(fieldLower) && !statsColumnNames[fieldLower] {
+		// Parsed command-name fields remain predicates. Only search modifiers
+		// are omitted from event conditions.
+		if isExcludedConditionField(fieldLower) {
 			return
 		}
 
@@ -3514,8 +3514,8 @@ func (e *conditionExtractor) EnterCondition(ctx *ConditionContext) {
 		field := lhs.Value
 		fieldLower := strings.ToLower(field)
 
-		// Skip SPL keywords
-		if isExcludedField(fieldLower) && !statsColumnNames[fieldLower] {
+		// Search modifiers are not event predicates.
+		if isExcludedConditionField(fieldLower) {
 			return
 		}
 
@@ -3579,7 +3579,7 @@ func (e *conditionExtractor) EnterComparisonExpression(ctx *ComparisonExpression
 			return
 		}
 		field := lhs.Value
-		if isExcludedField(strings.ToLower(field)) && !strings.HasPrefix(lhs.Source, "'") && !statsColumnNames[strings.ToLower(field)] {
+		if isExcludedConditionField(strings.ToLower(field)) && !strings.HasPrefix(lhs.Source, "'") {
 			return
 		}
 		value, reference := rhs.Value, ""
