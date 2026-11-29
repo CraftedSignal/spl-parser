@@ -211,6 +211,18 @@ type SPLParserVisitor interface {
 	// Visit a parse tree produced by SPLParser#inputlookupOption.
 	VisitInputlookupOption(ctx *InputlookupOptionContext) interface{}
 
+	// Visit a parse tree produced by SPLParser#fromCommand.
+	VisitFromCommand(ctx *FromCommandContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#fromDatasetType.
+	VisitFromDatasetType(ctx *FromDatasetTypeContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#fromDatasetName.
+	VisitFromDatasetName(ctx *FromDatasetNameContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#fromDatasetNamePart.
+	VisitFromDatasetNamePart(ctx *FromDatasetNamePartContext) interface{}
+
 	// Visit a parse tree produced by SPLParser#genericCommand.
 	VisitGenericCommand(ctx *GenericCommandContext) interface{}
 

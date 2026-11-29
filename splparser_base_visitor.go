@@ -279,6 +279,22 @@ func (v *BaseSPLParserVisitor) VisitInputlookupOption(ctx *InputlookupOptionCont
 	return v.VisitChildren(ctx)
 }
 
+func (v *BaseSPLParserVisitor) VisitFromCommand(ctx *FromCommandContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitFromDatasetType(ctx *FromDatasetTypeContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitFromDatasetName(ctx *FromDatasetNameContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitFromDatasetNamePart(ctx *FromDatasetNamePartContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
 func (v *BaseSPLParserVisitor) VisitGenericCommand(ctx *GenericCommandContext) interface{} {
 	return v.VisitChildren(ctx)
 }

@@ -211,6 +211,18 @@ type SPLParserListener interface {
 	// EnterInputlookupOption is called when entering the inputlookupOption production.
 	EnterInputlookupOption(c *InputlookupOptionContext)
 
+	// EnterFromCommand is called when entering the fromCommand production.
+	EnterFromCommand(c *FromCommandContext)
+
+	// EnterFromDatasetType is called when entering the fromDatasetType production.
+	EnterFromDatasetType(c *FromDatasetTypeContext)
+
+	// EnterFromDatasetName is called when entering the fromDatasetName production.
+	EnterFromDatasetName(c *FromDatasetNameContext)
+
+	// EnterFromDatasetNamePart is called when entering the fromDatasetNamePart production.
+	EnterFromDatasetNamePart(c *FromDatasetNamePartContext)
+
 	// EnterGenericCommand is called when entering the genericCommand production.
 	EnterGenericCommand(c *GenericCommandContext)
 
@@ -534,6 +546,18 @@ type SPLParserListener interface {
 
 	// ExitInputlookupOption is called when exiting the inputlookupOption production.
 	ExitInputlookupOption(c *InputlookupOptionContext)
+
+	// ExitFromCommand is called when exiting the fromCommand production.
+	ExitFromCommand(c *FromCommandContext)
+
+	// ExitFromDatasetType is called when exiting the fromDatasetType production.
+	ExitFromDatasetType(c *FromDatasetTypeContext)
+
+	// ExitFromDatasetName is called when exiting the fromDatasetName production.
+	ExitFromDatasetName(c *FromDatasetNameContext)
+
+	// ExitFromDatasetNamePart is called when exiting the fromDatasetNamePart production.
+	ExitFromDatasetNamePart(c *FromDatasetNamePartContext)
 
 	// ExitGenericCommand is called when exiting the genericCommand production.
 	ExitGenericCommand(c *GenericCommandContext)

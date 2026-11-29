@@ -213,6 +213,7 @@ type conditionExtractor struct {
 	budget *parseBudget
 	*BaseSPLParserListener
 	conditions                 []Condition
+	fromResourceConditions     []Condition
 	conditionSources           conditionSourceBindings
 	searchWildcardParts        map[IConditionContext][]bareSearchPart
 	scalarRoots                map[antlr.Tree]bool
@@ -1830,16 +1831,20 @@ func extractCommandResourceConditions(query string, budget *parseBudget) []Condi
 }
 
 func resourceCondition(field, value string, stage int) Condition {
+	return resourceConditionFromParsedName(field, value, value, stage)
+}
+
+func resourceConditionFromParsedName(field, source, parsedName string, stage int) Condition {
 	kind := OperandBare
-	if strings.HasPrefix(value, `"`) || strings.HasPrefix(value, "'") {
+	if strings.HasPrefix(parsedName, `"`) || strings.HasPrefix(parsedName, "'") {
 		kind = OperandString
 	}
-	decoded := normalizePortableValue(value)
+	decoded := normalizePortableValue(parsedName)
 	return Condition{
 		Field:     field,
 		Context:   PredicateResource,
 		LHS:       &Operand{Kind: OperandField, Value: field},
-		RHS:       &Operand{Kind: kind, Source: value, Value: decoded},
+		RHS:       &Operand{Kind: kind, Source: source, Value: decoded},
 		Operator:  "=",
 		Value:     decoded,
 		PipeStage: stage,
@@ -2275,7 +2280,14 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 			expression = nil
 		}
 	}
-	if resourceConditions := extractCommandResourceConditions(normalizedQuery, budget); len(resourceConditions) > 0 {
+	resourceConditions := extractCommandResourceConditions(normalizedQuery, budget)
+	for _, condition := range extractor.fromResourceConditions {
+		budget.step()
+		budget.reserveOutput(1 + len(condition.Alternatives) + operandNodeCount(condition.LHS, budget) + operandNodeCount(condition.RHS, budget))
+		resourceConditions = append(resourceConditions, condition)
+	}
+	resourceConditions = deduplicateConditions(resourceConditions, budget)
+	if len(resourceConditions) > 0 {
 		if len(conditions) == 0 && expression == nil {
 			expression = nil
 			recoveredWithPortableExtraction = len(allErrors) > 0
@@ -2514,7 +2526,7 @@ func deriveExposedFields(subResult *ParseResult, joinFields []string, budget *pa
 	} else {
 		// No explicit output — fall back to condition fields and computed fields
 		for _, c := range subResult.Conditions {
-			if !conditionIsSearchScopeMetadata(c) {
+			if c.Context != PredicateResource && !conditionIsSearchScopeMetadata(c) {
 				fieldSet[c.Field] = true
 			}
 		}
@@ -2872,6 +2884,217 @@ func (e *conditionExtractor) EnterInputlookupCommand(ctx *InputlookupCommandCont
 		return
 	}
 	e.commands = append(e.commands, "inputlookup")
+}
+
+// EnterFromCommand records FROM as a generating stage and rejects dataset
+// types outside the documented forms we can preserve as source metadata.
+func (e *conditionExtractor) EnterFromCommand(ctx *FromCommandContext) {
+	if !e.ownsDataflow(ctx) {
+		return
+	}
+	e.commands = append(e.commands, "from")
+	typeName := strings.ToLower(ctx.FromDatasetType().GetText())
+	switch typeName {
+	case "datamodel", "lookup", "savedsearch":
+	default:
+		e.errors = append(e.errors, "unsupported from dataset type: "+typeName)
+		return
+	}
+	name := ctx.FromDatasetName()
+	if name == nil || !fromCommandHasCleanBoundary(ctx, e.sourceMap, e.budget) {
+		e.budget.step()
+		e.errors = append(e.errors, "invalid or incomplete from dataset source")
+		return
+	}
+	source := e.sourceOf(name)
+	if source == "" {
+		return
+	}
+	value := fromDatasetNameValue(name, e.budget)
+	if value == "" {
+		e.errors = append(e.errors, "from dataset name cannot be empty")
+		return
+	}
+	field := "_spl.from." + typeName
+	if typeName == "datamodel" {
+		field = "_spl.datamodel"
+	}
+	condition := resourceConditionFromParsedName(field, source, name.GetText(), e.currentStage)
+	condition.Value = value
+	condition.RHS.Value = condition.Value
+	e.fromResourceConditions = e.budget.appendConditions(e.fromResourceConditions, condition)
+}
+
+func fromDatasetNameValue(name IFromDatasetNameContext, budget *parseBudget) string {
+	if name == nil {
+		return ""
+	}
+	value := name.GetText()
+	if name.QUOTED_STRING() != nil {
+		quoted := trimMatchingQuotes(value)
+		for range len(quoted) {
+			budget.step()
+		}
+		return decodeSPLQuotedOperand(quoted)
+	}
+	return value
+}
+
+// A recovered FROM node is not enough to identify the complete dataset name.
+// Authenticate each skipped source gap and its owning boundary before
+// preserving metadata from the tree.
+func fromCommandHasCleanBoundary(ctx *FromCommandContext, sourceMap splSourceMap, budget *parseBudget) bool {
+	if ctx == nil || ctx.GetStop() == nil || ctx.GetParser() == nil {
+		return false
+	}
+	budget.step()
+	if fromCommandHasErrorNode(ctx, budget) {
+		return false
+	}
+	stream := ctx.GetParser().GetTokenStream()
+	start := ctx.GetStart()
+	if start == nil || start.GetTokenIndex() <= 0 {
+		return false
+	}
+	previous := stream.Get(start.GetTokenIndex() - 1)
+	if previous.GetTokenType() != SPLParserPIPE || !fromCommandTriviaGap(previous, start, sourceMap, budget) {
+		return false
+	}
+	typeContext := ctx.FromDatasetType()
+	name := ctx.FromDatasetName()
+	if typeContext == nil || name == nil || !fromCommandTriviaGap(start, typeContext.GetStart(), sourceMap, budget) {
+		return false
+	}
+	if ctx.COLON() != nil {
+		colon := ctx.COLON().GetSymbol()
+		if !fromCommandTriviaGap(typeContext.GetStop(), colon, sourceMap, budget) || !fromCommandTriviaGap(colon, name.GetStart(), sourceMap, budget) {
+			return false
+		}
+	} else {
+		separatorStart := typeContext.GetStop().GetStop() + 1
+		separatorEnd := name.GetStart().GetStart()
+		if separatorEnd <= separatorStart || !fromCommandTriviaGap(typeContext.GetStop(), name.GetStart(), sourceMap, budget) {
+			return false
+		}
+	}
+	if name.QUOTED_STRING() == nil && !fromDatasetNameIsContiguous(name, sourceMap, budget) {
+		return false
+	}
+	next := stream.Get(ctx.GetStop().GetTokenIndex() + 1)
+	switch next.GetTokenType() {
+	case antlr.TokenEOF, SPLParserPIPE:
+		return fromCommandTriviaGap(ctx.GetStop(), next, sourceMap, budget)
+	case SPLParserRBRACKET:
+		return fromCommandInSubsearch(ctx, budget) && fromCommandTriviaGap(ctx.GetStop(), next, sourceMap, budget)
+	default:
+		return false
+	}
+}
+
+func fromCommandTriviaGap(left, right antlr.Token, sourceMap splSourceMap, budget *parseBudget) bool {
+	if left == nil || right == nil {
+		return false
+	}
+	start, end := left.GetStop()+1, right.GetStart()
+	if right.GetTokenType() == antlr.TokenEOF {
+		end = len(sourceMap.spans)
+	}
+	if start < 0 || end < start || end > len(sourceMap.spans) {
+		return false
+	}
+	byteStart := len(sourceMap.original)
+	byteEnd := byteStart
+	if start > 0 && start-1 < len(sourceMap.spans) {
+		byteStart = sourceMap.spans[start-1].end
+	}
+	if end < len(sourceMap.spans) {
+		byteEnd = sourceMap.spans[end].start
+	}
+	if byteStart < 0 || byteEnd < byteStart || byteEnd > len(sourceMap.original) {
+		return false
+	}
+	return onlySPLTrivia(sourceMap.original[byteStart:byteEnd], budget)
+}
+
+func onlySPLTrivia(source string, budget *parseBudget) bool {
+	for i := 0; i < len(source); {
+		budget.step()
+		if source[i] == '`' && i+2 < len(source) && source[i+1] == '`' && source[i+2] == '`' {
+			commentStart := i + 3
+			closeAt := -1
+			for j := commentStart; j+2 < len(source); j++ {
+				budget.step()
+				if source[j] == '`' && source[j+1] == '`' && source[j+2] == '`' {
+					closeAt = j
+					break
+				}
+			}
+			if closeAt >= 0 {
+				i = closeAt + 3
+			} else {
+				i = commentStart
+				for i < len(source) && source[i] != '\n' && source[i] != '\r' {
+					budget.step()
+					i++
+				}
+			}
+			continue
+		}
+		value, size := utf8.DecodeRuneInString(source[i:])
+		if unicode.IsSpace(value) {
+			i += size
+			continue
+		}
+		return false
+	}
+	return true
+}
+
+func fromDatasetNameIsContiguous(name IFromDatasetNameContext, sourceMap splSourceMap, budget *parseBudget) bool {
+	if name == nil || name.GetStart() == nil || name.GetStop() == nil {
+		return false
+	}
+	stream := name.GetParser().GetTokenStream()
+	start, stop := name.GetStart().GetTokenIndex(), name.GetStop().GetTokenIndex()
+	if start < 0 || stop < start {
+		return false
+	}
+	previousStop := -1
+	for index := start; index <= stop; index++ {
+		budget.step()
+		token := stream.Get(index)
+		if previousStop >= 0 {
+			if token.GetStart() != previousStop+1 || token.GetStart() >= len(sourceMap.spans) || previousStop >= len(sourceMap.spans) || sourceMap.spans[previousStop].end != sourceMap.spans[token.GetStart()].start {
+				return false
+			}
+		}
+		previousStop = token.GetStop()
+	}
+	return true
+}
+
+func fromCommandInSubsearch(ctx *FromCommandContext, budget *parseBudget) bool {
+	for current := antlr.Tree(ctx); current != nil; {
+		budget.step()
+		if _, ok := current.(*SubsearchContext); ok {
+			return true
+		}
+		current = current.GetParent()
+	}
+	return false
+}
+
+func fromCommandHasErrorNode(node antlr.Tree, budget *parseBudget) bool {
+	budget.step()
+	if _, ok := node.(antlr.ErrorNode); ok {
+		return true
+	}
+	for i := 0; i < node.GetChildCount(); i++ {
+		if fromCommandHasErrorNode(node.GetChild(i), budget) {
+			return true
+		}
+	}
+	return false
 }
 
 // EnterStatsCommand extracts group-by fields from stats commands
@@ -4375,6 +4598,9 @@ func classifyStage(stage IPipelineStageContext) string {
 	}
 	if stage.TstatsCommand() != nil {
 		return "tstats"
+	}
+	if stage.FromCommand() != nil {
+		return "from"
 	}
 	if stage.MstatsCommand() != nil {
 		return "mstats"
