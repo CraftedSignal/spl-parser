@@ -559,6 +559,31 @@ func (b *splDataflowBuilder) stageCommand(ctx *PipelineStageContext, stage *Data
 	}
 }
 
+// keepevents=true conditionally removes the selected fields from duplicate
+// rows. Existing scopes cannot represent that row-dependent mutation. Only
+// the absent/default option or documented false aliases prove field retention.
+func dedupKeepsFieldValues(ctx IDedupCommandContext, budget *parseBudget) bool {
+	for _, option := range ctx.AllDedupOption() {
+		budget.step()
+		if !strings.EqualFold(option.IDENTIFIER().GetText(), "keepevents") {
+			continue
+		}
+		value := ""
+		if option.FieldName() != nil {
+			value = option.FieldName().GetText()
+		}
+		if option.NUMBER() != nil {
+			value = option.NUMBER().GetText()
+		}
+		switch strings.ToLower(value) {
+		case "false", "f", "no", "0":
+		default:
+			return false
+		}
+	}
+	return true
+}
+
 func (b *splDataflowBuilder) stageEffect(ctx *PipelineStageContext, stage *DataflowStage, input string) {
 	switch {
 	case ctx.SearchCommand() != nil:
@@ -766,7 +791,13 @@ func (b *splDataflowBuilder) stageEffect(ctx *PipelineStageContext, stage *Dataf
 		} else {
 			stage.OutputScopeID = b.scope("inherit", input, stage.BindingIDs, nil)
 		}
-	case ctx.SortCommand() != nil, ctx.HeadCommand() != nil, ctx.TailCommand() != nil, ctx.DedupCommand() != nil, ctx.FieldformatCommand() != nil:
+	case ctx.DedupCommand() != nil:
+		if !dedupKeepsFieldValues(ctx.DedupCommand(), b.budget) {
+			b.opaque(stage, input)
+			return
+		}
+		stage.Effect = "retain"
+	case ctx.SortCommand() != nil, ctx.HeadCommand() != nil, ctx.TailCommand() != nil, ctx.FieldformatCommand() != nil:
 		stage.Effect = "retain"
 	case ctx.JoinCommand() != nil, ctx.AppendCommand() != nil:
 		b.opaque(stage, input)
