@@ -238,6 +238,7 @@ type conditionExtractor struct {
 	opaqueStatsStage           int               // Latest opaque tstats/mstats stage that hides earlier flat bindings
 	currentOutputFields        map[string]bool   // Ordered, finite field evidence after the latest opaque stats stage
 	statsOutputNameUnknown     map[antlr.ParserRuleContext]bool
+	unknownOutputStages        map[int]bool
 	inStatsSourceCommand       int
 	fieldAliases               map[string]string // Rename mappings: new name -> original name
 	commands                   []string          // Commands used in the query (stats, eventstats, etc.)
@@ -2399,6 +2400,10 @@ func (e *conditionExtractor) shouldInvalidateCurrentOutputFields(ctx *PipelineSt
 	case ctx.TstatsCommand() != nil || ctx.MstatsCommand() != nil:
 		return false // Their listeners establish a fresh, intentionally partial inventory.
 	case ctx.StatsCommand() != nil:
+		if statsStageHasUnknownBareOutput(ctx.StatsCommand().AllStatsFunction(), e.budget) {
+			e.markUnknownOutputStage()
+			return true
+		}
 		e.budget.step()
 		e.currentOutputFields = make(map[string]bool) // stats replaces the input schema.
 		return false
@@ -2406,16 +2411,48 @@ func (e *conditionExtractor) shouldInvalidateCurrentOutputFields(ctx *PipelineSt
 		return ctx.SearchCommand().SEARCH() == nil || searchHasIndexTimeModifier(ctx.SearchCommand(), ctx.SearchCommand(), e.budget)
 	case ctx.WhereCommand() != nil || ctx.EvalCommand() != nil || ctx.TableCommand() != nil || ctx.FieldsCommand() != nil:
 		return false
-	case ctx.EventstatsCommand() != nil || ctx.StreamstatsCommand() != nil:
+	case ctx.EventstatsCommand() != nil:
+		if statsStageHasUnknownBareOutput(ctx.EventstatsCommand().AllStatsFunction(), e.budget) {
+			e.markUnknownOutputStage()
+			return true
+		}
+		return false
+	case ctx.StreamstatsCommand() != nil:
+		if statsStageHasUnknownBareOutput(ctx.StreamstatsCommand().AllStatsFunction(), e.budget) {
+			e.markUnknownOutputStage()
+			return true
+		}
 		return false
 	case ctx.RenameCommand() != nil:
 		specs := ctx.RenameCommand().AllRenameSpec()
+		for range len(specs) {
+			e.budget.step()
+		}
 		if len(specs) != 1 {
 			return true // Simultaneous/colliding rename behavior is not modeled here.
 		}
 		fields := specs[0].AllFieldName()
-		return len(fields) == 0 || unresolvedSPLFieldName(splFieldName(fields[0])) ||
-			(len(fields) > 1 && unresolvedSPLFieldName(splFieldName(fields[1])))
+		for range len(fields) {
+			e.budget.step()
+		}
+		if len(fields) == 0 {
+			return true
+		}
+		first := splFieldName(fields[0])
+		for range len(first) {
+			e.budget.step()
+		}
+		if unresolvedSPLFieldName(first) {
+			return true
+		}
+		if len(fields) > 1 {
+			second := splFieldName(fields[1])
+			for range len(second) {
+				e.budget.step()
+			}
+			return unresolvedSPLFieldName(second)
+		}
+		return false
 	case ctx.DedupCommand() != nil:
 		return !dedupKeepsFieldValues(ctx.DedupCommand(), e.budget)
 	case ctx.SortCommand() != nil || ctx.HeadCommand() != nil || ctx.TailCommand() != nil || ctx.FieldformatCommand() != nil:
@@ -2425,6 +2462,33 @@ func (e *conditionExtractor) shouldInvalidateCurrentOutputFields(ctx *PipelineSt
 		// through a stage that may replace or alter the result set.
 		return true
 	}
+}
+
+func statsStageHasUnknownBareOutput(functions []IStatsFunctionContext, budget *parseBudget) bool {
+	for _, function := range functions {
+		budget.step()
+		if function.LPAREN() != nil || function.Expression() != nil || function.IDENTIFIER() == nil {
+			continue
+		}
+		token := function.IDENTIFIER().GetSymbol()
+		for range token.GetStop() - token.GetStart() + 1 {
+			budget.step()
+		}
+		if !strings.EqualFold(token.GetText(), "count") {
+			return true
+		}
+	}
+	return false
+}
+
+func (e *conditionExtractor) markUnknownOutputStage() {
+	e.budget.step()
+	if e.unknownOutputStages == nil {
+		e.budget.step()
+		e.unknownOutputStages = make(map[int]bool)
+	}
+	e.budget.step()
+	e.unknownOutputStages[e.currentStage] = true
 }
 
 // ExitPipelineStage increments the stage counter after processing each stage.
@@ -2855,7 +2919,7 @@ func (e *conditionExtractor) ExitStatsFunction(ctx *StatsFunctionContext) {
 			// For functions like count (no expression), use the function name as source marker
 			sourceField = strings.ToLower(ctx.IDENTIFIER().GetText())
 		}
-		if !unresolvedSPLFieldName(alias) {
+		if !unresolvedSPLFieldName(alias) && !e.unknownOutputStages[e.currentStage] {
 			if !outputNameUnknown {
 				e.setComputedField(alias, sourceField)
 			}
@@ -2865,7 +2929,8 @@ func (e *conditionExtractor) ExitStatsFunction(ctx *StatsFunctionContext) {
 	if aggregation, ok := newAggregation(ctx, e.currentStage, outputNameUnknown); ok {
 		e.aggregations = append(e.aggregations, aggregation)
 		atStatsBarrier := (aggregation.Command == "tstats" || aggregation.Command == "mstats") && e.currentStage == e.opaqueStatsStage
-		if aggregation.Column != "" && (atStatsBarrier || (e.opaqueStatsStage >= 0 && e.currentStage > e.opaqueStatsStage)) {
+		if aggregation.Column != "" && !e.unknownOutputStages[e.currentStage] &&
+			(atStatsBarrier || (e.opaqueStatsStage >= 0 && e.currentStage > e.opaqueStatsStage)) {
 			e.addCurrentOutputField(aggregation.Column)
 		}
 	}
@@ -3173,7 +3238,11 @@ func (e *conditionExtractor) EnterTstatsCommand(ctx *TstatsCommandContext) {
 				e.addCurrentOutputField(field)
 			}
 		} else if foq.QUOTED_STRING() != nil {
-			field := strings.Trim(foq.QUOTED_STRING().GetText(), `"'`)
+			text := trimMatchingQuotes(foq.QUOTED_STRING().GetText())
+			for range len(text) {
+				e.budget.step()
+			}
+			field := decodeSPLQuotedOperand(text)
 			fieldLower := strings.ToLower(field)
 			if !isExcludedField(fieldLower) {
 				e.groupByFields = append(e.groupByFields, field)
@@ -3230,12 +3299,18 @@ func (e *conditionExtractor) EnterMstatsCommand(ctx *MstatsCommandContext) {
 			fieldLower := strings.ToLower(field)
 			if !isExcludedField(fieldLower) {
 				e.groupByFields = append(e.groupByFields, field)
+				e.addCurrentOutputField(field)
 			}
 		} else if foq.QUOTED_STRING() != nil {
-			field := strings.Trim(foq.QUOTED_STRING().GetText(), `"'`)
+			text := strings.Trim(foq.QUOTED_STRING().GetText(), `"'`)
+			for range len(text) {
+				e.budget.step()
+			}
+			field := decodeSPLQuotedOperand(text)
 			fieldLower := strings.ToLower(field)
 			if !isExcludedField(fieldLower) {
 				e.groupByFields = append(e.groupByFields, field)
+				e.addCurrentOutputField(field)
 			}
 		}
 	}
@@ -3473,13 +3548,16 @@ func (e *conditionExtractor) EnterStatsCommand(ctx *StatsCommandContext) {
 	}
 	e.commands = append(e.commands, "stats")
 	e.extractByFields(ctx.FieldList())
-	if e.opaqueStatsStage >= 0 && e.currentStage > e.opaqueStatsStage && ctx.FieldList() != nil {
+	if e.opaqueStatsStage >= 0 && e.currentStage > e.opaqueStatsStage && ctx.FieldList() != nil && !e.unknownOutputStages[e.currentStage] {
 		for _, item := range ctx.FieldList().AllFieldOrQuoted() {
 			e.budget.step()
 			if item.FieldName() != nil {
 				e.addCurrentOutputField(item.FieldName().GetText())
 			} else if item.QUOTED_STRING() != nil {
 				text := trimMatchingQuotes(item.QUOTED_STRING().GetText())
+				for range len(text) {
+					e.budget.step()
+				}
 				field := decodeSPLQuotedOperand(text)
 				e.addCurrentOutputField(field)
 			}

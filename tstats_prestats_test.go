@@ -357,13 +357,19 @@ func TestOpaqueStatsSubsearchExposureRespectsProvenOutputsAndProjections(t *test
 		{name: "post-barrier fields retains known output", child: `search index=other | tstats prestats=false count as x where index=other by host | fields x`, present: []string{"x"}},
 		{name: "post-barrier negative fields removes known output", child: `search index=other | tstats prestats=false count as x where index=other by host | fields - x`, present: []string{"host"}, absent: []string{"x"}},
 		{name: "post-barrier fields plus is a positive projection", child: `search index=other | tstats count as x where index=other by host | fields + host`, present: []string{"host"}, absent: []string{"x"}},
-		{name: "mstats false alias and rename", child: `search index=other | mstats prestats=f count(_value) as x where metric_name=cpu by host | rename x as y`, present: []string{"y", "host"}, absent: []string{"x"}},
+		{name: "mstats false alias and BY field", child: `search index=other | mstats prestats=f count(_value) as x where metric_name=cpu by host`, wrapper: "join k", present: []string{"x", "host"}},
 		{name: "later stats replaces prior output", child: `search index=other | tstats prestats=false count as x where index=other by host | stats count as z`, present: []string{"z"}, absent: []string{"x"}},
 		{name: "later aggregation replaces prior output", child: `search index=other | tstats prestats=false count as x where index=other by host | stats sum(x) as z`, wrapper: "join k", present: []string{"z"}, absent: []string{"x"}},
 		{name: "dedup keepevents invalidates field hints", child: `search index=other | tstats prestats=false count as x where index=other by host | dedup host keepevents=true`, present: []string{"host"}, absent: []string{"x"}},
 		{name: "new input source invalidates prior fields", child: `search index=other | tstats prestats=false count as x where index=other by host | inputlookup demo.csv`, wrapper: "join k", present: []string{}, absent: []string{"x", "host"}},
 		{name: "unmodeled stage invalidates prior fields", child: `search index=other | tstats prestats=false count as x where index=other by host | mystery banana`, wrapper: "join k", present: []string{}, absent: []string{"x"}},
 		{name: "colliding rename invalidates prior fields", child: `search index=other | tstats count as x where index=other by host | rename x as host host as y`, present: []string{}, absent: []string{"x", "y"}},
+		{name: "bare stats wildcard output is unknown", child: `search index=other | tstats count as x where index=other by host | stats avg`, wrapper: "join k", present: []string{}, absent: []string{"x", "avg", "host"}},
+		{name: "bare stats alias is unknown", child: `search index=other | tstats count as x where index=other by host | stats avg as z`, wrapper: "join k", present: []string{}, absent: []string{"x", "z", "host"}},
+		{name: "bare eventstats output invalidates hints", child: `search index=other | tstats count as x where index=other by host | eventstats avg`, wrapper: "join k", present: []string{}, absent: []string{"x", "avg", "host"}},
+		{name: "bare streamstats output invalidates hints", child: `search index=other | tstats count as x where index=other by host | streamstats avg as z`, wrapper: "join k", present: []string{}, absent: []string{"x", "z", "host"}},
+		{name: "quoted tstats BY field is decoded", child: `search index=other | tstats count where index=other by "a\\b"`, wrapper: "join k", present: []string{"a\\b"}},
+		{name: "quoted mstats BY field is decoded", child: `search index=other | mstats count(_value) where metric_name=cpu by "a\\b"`, wrapper: "join k", present: []string{"a\\b"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -387,6 +393,22 @@ func TestOpaqueStatsSubsearchExposureRespectsProvenOutputsAndProjections(t *test
 			for _, field := range tt.absent {
 				if containsString(exposed, field) {
 					t.Errorf("exposed fields %v contain unproven field %q", exposed, field)
+				}
+			}
+			encoded, err := json.Marshal(result)
+			if err != nil {
+				t.Fatalf("marshal result: %v", err)
+			}
+			var roundTrip ParseResult
+			if err := json.Unmarshal(encoded, &roundTrip); err != nil {
+				t.Fatalf("unmarshal result: %v", err)
+			}
+			if len(roundTrip.Joins) != 1 {
+				t.Fatalf("JSON roundtrip lost join: %+v", roundTrip.Joins)
+			}
+			for _, field := range tt.present {
+				if !containsString(roundTrip.Joins[0].ExposedFields, field) {
+					t.Errorf("JSON roundtrip lost exposed field %q: %v", field, roundTrip.Joins[0].ExposedFields)
 				}
 			}
 		})
