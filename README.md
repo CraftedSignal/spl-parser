@@ -112,6 +112,13 @@ predicate coverage, and `SemanticQuery` carries it unchanged. A complete
 dataflow describes binding and rowset order; it does not certify that a
 backend can evaluate every expression or command. `Aggregations` are also
 available on `SemanticQuery` with the same stage and binding IDs.
+`dedup` retains field bindings only when `keepevents` is absent or has a
+recognized unquoted false value (including SPL's `f`, `no`, and `0` aliases). True or unresolved values
+make the stage opaque: retained duplicate rows can lose their selected fields,
+which the current scope model cannot represent per row. The entire output scope
+is conservative, including fields outside the dedup list. Earlier stage bindings
+remain available, and later explicit assignments establish new bindings.
+
 Bare non-count `stats`, `eventstats`, and `streamstats` functions, such as
 `eventstats avg`, imply wildcard
 aggregation over incoming fields. Their schema-dependent output inventory
