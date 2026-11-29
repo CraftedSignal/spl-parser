@@ -4176,12 +4176,6 @@ func (e *conditionExtractor) EnterRenameCommand(ctx *RenameCommandContext) {
 	}
 }
 
-// extractNamedCaptureGroups extracts named capture group names from a regex pattern
-// Pattern: (?<name>...) or (?P<name>...) returns ["name", ...]
-func extractNamedCaptureGroups(pattern string) []string {
-	return extractNamedCaptureGroupsWithBudget(pattern, nil)
-}
-
 type rexGroup struct {
 	name   string
 	closed bool
