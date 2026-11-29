@@ -125,6 +125,10 @@ func (b *splExpressionBuilder) tree(node antlr.Tree) *ConditionExpression {
 			b.incomplete = true
 		}
 		return nil
+	case IHeadCommandContext:
+		// A stopping expression can retain a false row; preserve it in the
+		// authored stage source rather than as a global Boolean predicate.
+		return nil
 	case IWhereCommandContext:
 		return b.whereExpression(ctx.Expression())
 	case ITstatsCommandContext:
