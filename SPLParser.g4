@@ -126,10 +126,12 @@ query
     : PIPE? pipelineStage (PIPE pipelineStage)* {p.validateArithmeticBoundaries($ctx)}
     ;
 
+// Prefer WHERE before implicit search: where in(...) is a command, not a
+// search condition on a field named "where". Explicit search keeps field roles.
 // A single stage in the pipeline
 pipelineStage
-    : searchCommand
-    | whereCommand
+    : whereCommand
+    | searchCommand
     | evalCommand
     | statsCommand
     | tableCommand
@@ -570,7 +572,8 @@ notExpression
 // Keep short conditions before the general arithmetic fallback, but require
 // RHS arithmetic to consume its operators before a short condition can win.
 comparisonExpression
-    : additiveExpression LIKE additiveExpression
+    : additiveExpression IN LPAREN argumentList RPAREN // Eval membership with literal/computed operands
+    | additiveExpression LIKE additiveExpression
     | evalAdditiveExpression comparisonOp arithmeticRhs
     | arithmeticRhs comparisonOp evalAdditiveExpression
     | arithmeticRhs
@@ -641,6 +644,7 @@ primaryExpression
 functionCall
     : IDENTIFIER LPAREN argumentList? RPAREN
     | EVAL LPAREN argumentList? RPAREN
+    | IN LPAREN argumentList RPAREN
     | MATCH LPAREN argumentList RPAREN
     | LIKE LPAREN argumentList RPAREN
     | CIDRMATCH LPAREN argumentList RPAREN

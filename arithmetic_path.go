@@ -120,7 +120,7 @@ func arithmeticPathFunction(kind int, empty bool) bool {
 	return false
 }
 
-// Newly interpreted division paths and infix LIKE need this certification.
+// Newly interpreted division paths and infix LIKE/IN need this certification.
 // Legacy SPL permits implicit conjunctions in several contexts; do not change
 // unrelated expression trees.
 // Each query checks its own expressions, leaving nested queries to their action.
@@ -137,7 +137,7 @@ func validateArithmeticExpressionBoundaries(parser *SPLParser, root IQueryContex
 			return false
 		}
 		_, found := node.(IArithmeticPathSuffixContext)
-		if comparison, ok := node.(IComparisonExpressionContext); ok && comparison.LIKE() != nil {
+		if comparison, ok := node.(IComparisonExpressionContext); ok && (comparison.LIKE() != nil || comparison.IN() != nil) {
 			found = true
 		}
 		for _, child := range node.GetChildren() {

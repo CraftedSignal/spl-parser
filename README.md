@@ -82,6 +82,21 @@ spelling. Search clauses use search field/value roles, and resource conditions
 use the resource context. Nil operands or an empty context on caller-created
 conditions mean that provenance is unknown; decoded `Value` does not infer it.
 
+Splunk's documented `where in(status,"404","500")` form uses the same typed
+`in` condition as `where status in("404","500")` when the first argument is a
+direct field and the list consists of direct string or number literals. The
+context remains `eval`: list strings do not acquire search wildcard semantics,
+and field-name case is preserved. Literal-LHS membership such as
+`where "203.0.113.255" in(ipaddress,clientip)`, prefix calls with field-valued
+lists, and computed operands are retained as complete, unevaluated scalar
+predicates with their original source and owning input scope. Scalar operands do not receive invented
+field-condition bindings; their read scope is authoritative. Nested calls such
+as `eval error=if(in(status,"404","500"),"true","false")` remain part of the full
+eval binding expression. Lexer-ambiguous glued operands such as `x.1 IN ("a")`
+report diagnostics instead of a complete expression split into unrelated leaves.
+This does not evaluate membership or change search IN.
+See [Splunk's in function reference](https://help.splunk.com/en/splunk-enterprise/spl-search-reference/9.1/evaluation-functions/comparison-and-conditional-functions).
+
 Direct OR siblings on the same field may be stored as one condition with
 ordered `Alternatives` and matching typed `RHS.Items`. A complete predicate
 that cannot be represented as a field condition, such as `5<10` or

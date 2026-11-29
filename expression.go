@@ -554,6 +554,12 @@ func classifyComparison(ctx IComparisonExpressionContext, budget *parseBudget) p
 	if ctx == nil {
 		return predicateShape{}
 	}
+	if ctx.IN() != nil {
+		if representedInfixMembership(ctx, budget) {
+			return predicateShape{kind: predicateAtom, source: ctx}
+		}
+		return eligibleScalarShape(ctx, budget)
+	}
 	if ctx.LIKE() != nil {
 		operands := ctx.AllAdditiveExpression()
 		if ctx.GetChildCount() == 3 && len(operands) == 2 {
@@ -721,6 +727,23 @@ func representedBareFunction(call IFunctionCallContext, budget *parseBudget) boo
 		return false
 	}
 	args := call.ArgumentList()
+	if call.IN() != nil {
+		if predicateContextFor(call, budget) != PredicateEval {
+			return false
+		}
+		expressions := args.AllExpression()
+		if len(expressions) < 2 || args.GetChildCount() != 2*len(expressions)-1 || !directInFieldArgument(expressions[0], budget) {
+			return false
+		}
+		for _, expression := range expressions[1:] {
+			budget.step()
+			operand := directExpressionOperand(expression, budget)
+			if operand == nil || (operand.Kind != OperandString && operand.Kind != OperandNumber) {
+				return false
+			}
+		}
+		return true
+	}
 	if call.ISNULL() != nil || call.ISNOTNULL() != nil {
 		if args.GetChildCount() != 1 {
 			return false
@@ -966,4 +989,66 @@ func demorganConditionExpression(expression *ConditionExpression) *ConditionExpr
 	default:
 		return expression
 	}
+}
+
+// Membership follows eval operand roles: unquoted dots concatenate values.
+func directInFieldArgument(ctx IExpressionContext, budget *parseBudget) bool {
+	operand := directMembershipPrimaryOperand(directArgumentPrimary(ctx, budget), budget)
+	return operand != nil && operand.Kind == OperandField
+}
+
+func representedInfixMembership(ctx IComparisonExpressionContext, budget *parseBudget) bool {
+	operands := ctx.AllAdditiveExpression()
+	if len(operands) != 1 || ctx.ArgumentList() == nil {
+		return false
+	}
+	lhs := directMembershipAdditiveOperand(operands[0], budget)
+	if lhs == nil || lhs.Kind != OperandField {
+		return false
+	}
+	args := ctx.ArgumentList().AllExpression()
+	if len(args) == 0 {
+		return false
+	}
+	for _, arg := range args {
+		budget.step()
+		operand := directMembershipPrimaryOperand(directArgumentPrimary(arg, budget), budget)
+		if operand == nil {
+			return false
+		}
+	}
+	return true
+}
+
+// Command keywords are legal eval field names. They must not become opaque
+// merely because additiveExpression selected value rather than fieldName.
+func directMembershipPrimaryOperand(primary IPrimaryExpressionContext, budget *parseBudget) *Operand {
+	budget.step()
+	if primary == nil {
+		return nil
+	}
+	if primary.GetChildCount() == 3 && primary.Expression() != nil {
+		return directMembershipPrimaryOperand(directArgumentPrimary(primary.Expression(), budget), budget)
+	}
+	if primary.GetChildCount() == 1 && primary.Value() != nil && primary.Value().KeywordName() != nil {
+		source := primary.Value().GetText()
+		return &Operand{Kind: OperandField, Source: source, Value: source}
+	}
+	return directLikePrimaryOperand(primary, budget)
+}
+
+func directMembershipAdditiveOperand(ctx IAdditiveExpressionContext, budget *parseBudget) *Operand {
+	mul, ok := directRuleChild[IMultiplicativeExpressionContext](ctx, budget)
+	if !ok {
+		return nil
+	}
+	unary, ok := directRuleChild[IUnaryExpressionContext](mul, budget)
+	if !ok {
+		return nil
+	}
+	primary, ok := directRuleChild[IPrimaryExpressionContext](unary, budget)
+	if !ok {
+		return nil
+	}
+	return directMembershipPrimaryOperand(primary, budget)
 }
