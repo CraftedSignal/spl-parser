@@ -280,3 +280,23 @@ retains the authored join keys. This does not evaluate events or predict join
 matches. Open or opaque final scopes retain compatibility inference from field
 inventories, predicates, computed names, and join keys; that fallback is not an
 exact output schema.
+
+
+### Computed-field join provenance
+
+`ClassifyFieldProvenance` classifies relative to the first join/append, rather
+than evaluating the final field value. Its computed-name fallback now consults
+the first command's left input scope when dataflow is present: a visible binding
+must belong to an earlier stage. A field introduced only after that command,
+removed beforehand, or hidden behind an opaque scope is ambiguous. A later
+reassignment does not erase evidence that the field already existed before the
+first join. Alias joins remain ambiguous. This follows Splunk's
+[`eval` field creation/overwrite semantics](https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference/10.2/search-commands/eval).
+
+Legacy flat-only results without `Dataflow` retain their computed-name hint for
+compatibility. Missing, conflicting or cyclic graph metadata is conservative;
+structural checks do not authenticate caller-created content. The helper bounds
+inspected collections to 4,096 items and text to 128 KiB, returning ambiguous on
+exhaustion. Existing key, exposed-field and predicate branches remain heuristics;
+they do not evaluate join options, event matches or arbitrary downstream
+transformations. Continue checking dataflow diagnostics for unsupported stages.
