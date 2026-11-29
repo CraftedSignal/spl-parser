@@ -208,3 +208,63 @@ func TestStrictCLIClosesCorpusOnExclusion(t *testing.T) {
 		t.Fatalf("unexpected passed corpus: %+v; %s", entries, log)
 	}
 }
+
+func TestDottedEvalFieldProvenance(t *testing.T) {
+	unquoted := faithfulProcess(1, `| where a.b="x"`)
+	if unquoted.Failure == nil || unquoted.Failure.Stage != "semantic_exclusion" || !strings.Contains(unquoted.Failure.Reason, "unquoted dotted eval field") {
+		t.Fatalf("unquoted role certified as a column: %+v", unquoted)
+	}
+	for _, query := range []string{`| where 'a.b'="x"`, `| where ordinary="x"`, `| where match('a.b',"x")`, `| where like('a.b',"x%")`} {
+		result := faithfulProcess(2, query)
+		if result.Failure != nil {
+			t.Fatalf("safe field excluded %s %+v", query, result.Failure)
+		}
+		if strings.Contains(query, "a.b") && !strings.Contains(result.BackSPL, "match('a.b',") {
+			t.Fatalf("quoted field role lost: %s", result.BackSPL)
+		}
+	}
+}
+
+func TestDottedEvalFieldCLIExcludesOnlyUnquotedRole(t *testing.T) {
+	dir := t.TempDir()
+	input := filepath.Join(dir, "input.json")
+	output := filepath.Join(dir, "passed.json")
+	failures := filepath.Join(dir, "failures.jsonl")
+	source := []inputQueryEntry{{Name: "unquoted", Query: `| where a.b="x"`}, {Name: "quoted", Query: `| where 'a.b'="x"`}, {Name: "ordinary", Query: `| where ordinary="x"`}}
+	encoded, err := json.Marshal(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(input, encoded, 0600); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "go", "run", ".", "-mode", "faithful", "-input-corpus", input, "-corpus", output, "-failures", failures, "-strict")
+	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=-mod=readonly")
+	log, err := cmd.CombinedOutput()
+	if err == nil {
+		t.Fatalf("strict role exclusion succeeded: %s", log)
+	}
+	if ctx.Err() != nil {
+		t.Fatal(ctx.Err())
+	}
+	data, err := os.ReadFile(output)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var entries []queryEntry
+	if err := json.Unmarshal(data, &entries); err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 2 || entries[0].Name != "quoted" || entries[1].Name != "ordinary" {
+		t.Fatalf("wrong passed roles %+v; %s", entries, log)
+	}
+	data, err = os.ReadFile(failures)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "unquoted dotted eval field") || !strings.Contains(string(log), "exclusions=1") {
+		t.Fatalf("missing explicit role exclusion: %s %s", data, log)
+	}
+}

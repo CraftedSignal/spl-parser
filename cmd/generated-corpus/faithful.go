@@ -247,6 +247,12 @@ func faithfulSPLCondition(c spl.Condition, known map[string]faithfulLeaf) (*fait
 	if c.Context != spl.PredicateEval || c.LHS == nil || c.LHS.Kind != spl.OperandField || c.RHS == nil || c.ValueReference != "" || !faithfulField.MatchString(c.Field) {
 		return nil, fmt.Errorf("only direct named eval fields with typed literal operands are supported")
 	}
+	// In eval/WHERE, a period is an operator unless a field name is
+	// explicitly single-quoted. The parser preserves that authored role in
+	// LHS.Source even though both forms share the compatibility Field value.
+	if strings.Contains(c.Field, ".") && c.LHS.Source != "'"+c.Field+"'" {
+		return nil, fmt.Errorf("unquoted dotted eval field %q is outside the direct-field subset", c.Field)
+	}
 	op := c.Operator
 	neg := c.Negated
 	if op == "!=" {

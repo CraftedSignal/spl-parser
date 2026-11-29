@@ -33,6 +33,11 @@ characters, including line breaks. Source LIKE newline/Unicode behavior is not
 claimed by this bounded source-domain check. LIKE patterns containing backslashes
 are excluded because their escape behavior is outside the proved subset.
 
+Dotted eval fields are accepted only when the authored `LHS.Source` explicitly
+single-quotes the complete name (for example, `'a.b'`). Unquoted `a.b` is excluded
+rather than treating eval concatenation syntax as a literal dotted column. Safely
+quoted dotted fields remain quoted in the reverse WHERE target.
+
 Accepted inputs contain one WHERE stage with direct named fields and supported
 literal comparisons, homogeneous IN lists, LIKE, or the authored regex subset
 below. Search-context predicates, joins/subsearches, transformations, scalar or
@@ -83,6 +88,7 @@ otherwise. These are target-dialect checks, not live Splunk tests.
 
 References:
 
+- [Splunk eval field quoting and concatenation](https://help.splunk.com/en/splunk-enterprise/spl-search-reference/9.3/search-commands/eval)
 - [Splunk WHERE](https://help.splunk.com/en/splunk-enterprise/spl-search-reference/9.3/search-commands/where)
 - [Splunk comparison functions](https://help.splunk.com/en/splunk-enterprise/spl-search-reference/10.0/evaluation-functions/comparison-and-conditional-functions)
 - [Splunk search case semantics](https://help.splunk.com/en/splunk-cloud-platform/spl-search-reference/9.3.2411/search-commands/search)
