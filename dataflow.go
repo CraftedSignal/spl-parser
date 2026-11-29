@@ -548,6 +548,10 @@ func (b *splDataflowBuilder) stageCommand(ctx *PipelineStageContext, stage *Data
 		stage.Command = command
 		return
 	}
+	if splRegexCommandStage(ctx, b.budget) {
+		stage.Command = "regex"
+		return
+	}
 	switch {
 	case ctx.SearchCommand() != nil:
 		stage.Command = "search"
@@ -911,6 +915,45 @@ func splExtractKVStage(ctx IPipelineStageContext, budget *parseBudget) string {
 			return name
 		}
 	}
+}
+
+// splRegexCommandStage recognizes exact documented regex command forms that
+// the grammar otherwise accepts as a later implicit SearchCommand. A leading
+// field predicate such as `regex=foo` or `regex IN (...)` is not a command,
+// nor are expressions with additional Boolean terms.
+func splRegexCommandStage(ctx IPipelineStageContext, budget *parseBudget) bool {
+	if ctx == nil || ctx.SearchCommand() == nil || ctx.SearchCommand().SEARCH() != nil ||
+		!implicitPipelineCommand(ctx.SearchCommand(), budget) {
+		return false
+	}
+	expression := ctx.SearchCommand().SearchExpression()
+	if expression == nil {
+		return false
+	}
+	terms := expression.AllSearchTerm()
+	if len(terms) != 2 {
+		return false
+	}
+	for range len(terms) {
+		budget.step()
+	}
+	command := terms[0].BareWord()
+	if command == nil || !strings.EqualFold(command.GetText(), "regex") {
+		return false
+	}
+	argument := terms[1]
+	if command.GetStop() == nil || argument.GetStart() == nil || command.GetStop().GetStop()+1 >= argument.GetStart().GetStart() {
+		return false
+	}
+	if word := argument.BareWord(); word != nil {
+		return word.QUOTED_STRING() != nil
+	}
+	condition := argument.Condition()
+	if condition == nil || condition.FieldName() == nil || condition.ComparisonOp() == nil || condition.Value() == nil || condition.Value().QUOTED_STRING() == nil {
+		return false
+	}
+	operator := condition.ComparisonOp().GetText()
+	return operator == "=" || operator == "!="
 }
 
 func (b *splDataflowBuilder) opaque(stage *DataflowStage, input string) {
