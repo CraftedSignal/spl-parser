@@ -4117,7 +4117,7 @@ func (e *conditionExtractor) EnterRexCommand(ctx *RexCommandContext) {
 
 	// Get the regex pattern and extract named capture groups
 	if mode != "sed" && ctx.QUOTED_STRING() != nil {
-		pattern := trimMatchingQuotes(ctx.QUOTED_STRING().GetText())
+		pattern := decodeSPLQuotedOperand(trimMatchingQuotes(ctx.QUOTED_STRING().GetText()))
 		captureGroups := extractNamedCaptureGroupsWithBudget(pattern, e.budget)
 
 		// Map each captured field to the source field
@@ -4177,8 +4177,9 @@ func (e *conditionExtractor) EnterRenameCommand(ctx *RenameCommandContext) {
 }
 
 type rexGroup struct {
-	name   string
-	closed bool
+	name           string
+	closed         bool
+	extendedBefore bool
 }
 
 // extractNamedCaptureGroupsWithBudget recognizes supported named capture
@@ -4192,6 +4193,8 @@ func extractNamedCaptureGroupsWithBudget(pattern string, budget *parseBudget) []
 	escaped := false
 	quotedRegex := false
 	inComment := false
+	lineComment := false
+	extendedMode := false
 
 	for i := 0; i < len(pattern); i++ {
 		if budget != nil {
@@ -4205,6 +4208,12 @@ func extractNamedCaptureGroupsWithBudget(pattern string, budget *parseBudget) []
 			}
 			continue
 		}
+		if lineComment {
+			if ch == '\n' || ch == '\r' {
+				lineComment = false
+			}
+			continue
+		}
 		if escaped {
 			escaped = false
 			if inClass {
@@ -4213,7 +4222,7 @@ func extractNamedCaptureGroupsWithBudget(pattern string, budget *parseBudget) []
 			continue
 		}
 		if ch == '\\' {
-			if i+1 < len(pattern) && pattern[i+1] == 'Q' && !inClass && !inComment {
+			if i+1 < len(pattern) && pattern[i+1] == 'Q' && !inClass && !inComment && !lineComment {
 				i++
 				quotedRegex = true
 				continue
@@ -4258,14 +4267,27 @@ func extractNamedCaptureGroupsWithBudget(pattern string, budget *parseBudget) []
 			classFirst = true
 			continue
 		}
+		if extendedMode && ch == '#' {
+			lineComment = true
+			continue
+		}
 		if ch == '(' {
 			if strings.HasPrefix(pattern[i:], "(?#") {
 				inComment = true
 				i += 2
 				continue
 			}
+			if nextExtended, delimiter, end, ok := rexInlineExtendedMode(pattern, i, extendedMode); ok {
+				if delimiter == ':' {
+					groups = append(groups, rexGroup{extendedBefore: extendedMode})
+					stack = append(stack, len(groups)-1)
+				}
+				extendedMode = nextExtended
+				i = end
+				continue
+			}
 			name := rexCaptureNameAt(pattern, i)
-			groups = append(groups, rexGroup{name: name})
+			groups = append(groups, rexGroup{name: name, extendedBefore: extendedMode})
 			stack = append(stack, len(groups)-1)
 			continue
 		}
@@ -4273,6 +4295,7 @@ func extractNamedCaptureGroupsWithBudget(pattern string, budget *parseBudget) []
 			groupIndex := stack[len(stack)-1]
 			stack = stack[:len(stack)-1]
 			groups[groupIndex].closed = true
+			extendedMode = groups[groupIndex].extendedBefore
 		}
 	}
 
@@ -4290,15 +4313,19 @@ func rexCaptureNameAt(pattern string, open int) string {
 		return ""
 	}
 	start := open + 2
+	delimiter := byte('>')
 	if pattern[start] == '<' {
 		start++
 	} else if pattern[start] == 'P' && start+1 < len(pattern) && pattern[start+1] == '<' {
 		start += 2
+	} else if pattern[start] == '\'' {
+		start++
+		delimiter = '\''
 	} else {
 		return ""
 	}
 	end := start
-	for end < len(pattern) && pattern[end] != '>' {
+	for end < len(pattern) && pattern[end] != delimiter {
 		if !isRexCaptureNameByte(pattern[end], end == start) {
 			return ""
 		}
@@ -4308,6 +4335,38 @@ func rexCaptureNameAt(pattern string, open int) string {
 		return ""
 	}
 	return pattern[start:end]
+}
+
+// rexInlineExtendedMode recognizes PCRE inline option groups while tracking
+// only the x flag, which changes whether # starts a line comment.
+func rexInlineExtendedMode(pattern string, open int, extended bool) (bool, byte, int, bool) {
+	if open+2 >= len(pattern) || pattern[open+1] != '?' {
+		return extended, 0, open, false
+	}
+	nextExtended := extended
+	remove := false
+	seenFlag := false
+	for i := open + 2; i < len(pattern); i++ {
+		ch := pattern[i]
+		if ch == ':' || ch == ')' {
+			if !seenFlag {
+				return extended, 0, open, false
+			}
+			return nextExtended, ch, i, true
+		}
+		if ch == '-' && !remove {
+			remove = true
+			continue
+		}
+		if ch < 'A' || ch > 'Z' && ch < 'a' || ch > 'z' {
+			return extended, 0, open, false
+		}
+		seenFlag = true
+		if ch == 'x' {
+			nextExtended = !remove
+		}
+	}
+	return extended, 0, open, false
 }
 
 func isRexCaptureNameByte(ch byte, first bool) bool {

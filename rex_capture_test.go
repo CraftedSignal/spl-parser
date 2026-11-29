@@ -34,7 +34,8 @@ func TestAnalyzeQueryIgnoresNamedCaptureSyntaxInsideRegexLexicalContexts(t *test
 	}{
 		{name: "character class", pattern: `[(?<phantom>)]`},
 		{name: "POSIX character class", pattern: `[[:alpha:](?<phantom>)]`},
-		{name: "escaped opening parenthesis", pattern: `\(?<phantom>x`},
+		{name: "escaped opening parenthesis", pattern: `\(?<phantom>x\)`},
+		{name: "SPL escaped opening parenthesis", pattern: `\\(?<phantom>x\\)`},
 		{name: "quoted literal", pattern: `\Q(?<phantom>x)\E`},
 		{name: "regex comment", pattern: `(?#(?<phantom>x)`},
 	} {
@@ -84,6 +85,52 @@ func TestAnalyzeQueryPreservesActualRexCaptureLineageAndModes(t *testing.T) {
 			}
 			if _, found := semantic.ComputedFields["phantom"]; found {
 				t.Fatalf("case-insensitive sed mode created computed field: %#v", semantic.ComputedFields)
+			}
+		})
+	}
+}
+
+func TestAnalyzeQueryRecognizesPCRENamedGroupFormsAndExtendedComments(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		query  string
+		want   []string
+		absent []string
+	}{
+		{
+			name:  "Perl quote-delimited name",
+			query: `search index=main | rex field=message "(?'perl_name'foo)" | where perl_name="foo"`,
+			want:  []string{"perl_name"},
+		},
+		{
+			name:  "regex capture after escaped literal backslash",
+			query: `search index=main | rex field=message "\\\\(?<real>ok)" | where real="ok"`,
+			want:  []string{"real"},
+		},
+		{
+			name:   "global extended mode comment",
+			query:  "search index=main | rex field=message \"(?x)(?<real>ok) # (?<phantom>x)\n\" | where real=\"ok\"",
+			want:   []string{"real"},
+			absent: []string{"phantom"},
+		},
+		{
+			name:   "scoped extended mode comment",
+			query:  "search index=main | rex field=message \"(?x: # (?<phantom>x)\n (?<scoped>ok))(?<real>yes)\" | where scoped=\"ok\" AND real=\"yes\"",
+			want:   []string{"scoped", "real"},
+			absent: []string{"phantom"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			semantic := AnalyzeQuery(tc.query)
+			for _, field := range tc.want {
+				if semantic.ComputedFields[field] != "message" {
+					t.Errorf("expected rex field %q from message, got %#v (errors %#v)", field, semantic.ComputedFields, semantic.Errors)
+				}
+			}
+			for _, field := range tc.absent {
+				if _, found := semantic.ComputedFields[field]; found {
+					t.Errorf("commented rex field %q became computed: %#v", field, semantic.ComputedFields)
+				}
 			}
 		})
 	}
