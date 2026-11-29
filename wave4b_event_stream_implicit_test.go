@@ -50,7 +50,7 @@ func wave4bImplicitAggregateScope(t *testing.T, command string) {
 					}
 				}
 				last := view.aggs[len(view.aggs)-1]
-				if last.Function != "avg" || last.Field != "" || last.Column != "avg" {
+				if last.Function != "avg" || last.Field != "" || last.Column != "" {
 					t.Errorf("legacy summary changed: %+v", view.aggs)
 				}
 			}

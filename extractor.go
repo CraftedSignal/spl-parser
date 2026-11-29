@@ -101,9 +101,10 @@ type ParseResult struct {
 }
 
 // Aggregation is one stats-like calculation and any output column it names.
-// Column is empty when the command leaves the output name to a later consumer,
-// as tstats/mstats do in prestats mode. Conditions with a higher PipeStage
-// filter the aggregated results.
+// Column is empty when the command does not determine one output name, such as
+// tstats/mstats prestats mode or an implicit wildcard stats aggregation.
+// AuthoredAlias preserves AS text when it cannot be asserted as the output
+// name. Conditions with a higher PipeStage filter the aggregated results.
 type Aggregation struct {
 	StageID       string `json:"stage_id,omitempty"`
 	BindingID     string `json:"binding_id,omitempty"`
@@ -238,6 +239,8 @@ type conditionExtractor struct {
 	opaqueStatsStage           int               // Latest opaque tstats/mstats stage that hides earlier flat bindings
 	currentOutputFields        map[string]bool   // Ordered, finite field evidence after the latest opaque stats stage
 	statsOutputNameUnknown     map[antlr.ParserRuleContext]bool
+	wildcardOutputPrefixes     map[int]map[string]bool // Generated-name prefixes for implicit wildcard stats functions by stage
+	wildcardOutputAliases      map[int]map[string]bool // Authored AS names whose wildcard output semantics are unknown
 	unknownOutputStages        map[int]bool
 	inStatsSourceCommand       int
 	fieldAliases               map[string]string // Rename mappings: new name -> original name
@@ -2220,6 +2223,8 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 	// Walk the tree to extract conditions
 	budget.step() // source-binding map allocation
 	budget.step() // cached stats option state
+	budget.step() // implicit wildcard output prefix cache
+	budget.step() // implicit wildcard authored-alias cache
 	budget.step() // computed-field stage map allocation
 	budget.step() // current computed-field evidence allocation
 	budget.step() // renamed computed-field evidence allocation
@@ -2234,6 +2239,8 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		computedFieldRenamed:   make(map[string]bool),
 		opaqueStatsStage:       -1,
 		statsOutputNameUnknown: make(map[antlr.ParserRuleContext]bool),
+		wildcardOutputPrefixes: make(map[int]map[string]bool),
+		wildcardOutputAliases:  make(map[int]map[string]bool),
 		fieldAliases:           make(map[string]string), // rename mappings: new name -> original name
 		commands:               make([]string, 0),
 		joins:                  make([]JoinInfo, 0),
@@ -2901,7 +2908,8 @@ func (e *conditionExtractor) ExitStatsFunction(ctx *StatsFunctionContext) {
 	// authored AS text on the aggregation record, but do not make it look like
 	// a field produced by this stage. Unknown or duplicate prestats settings
 	// are treated the same way because they do not prove an output name.
-	outputNameUnknown := e.tstatsPrestatsOutputNameUnknown(ctx)
+	authoredAlias := statsFunctionAuthoredAlias(ctx, e.budget)
+	outputNameUnknown := e.statsFunctionOutputNameUnknown(ctx) || e.aliasMayMatchWildcardOutput(ctx, authoredAlias)
 
 	// If this stats function has an AS alias, register it as a computed field
 	// only when this command proves that the alias names an output field.
@@ -2919,21 +2927,145 @@ func (e *conditionExtractor) ExitStatsFunction(ctx *StatsFunctionContext) {
 			// For functions like count (no expression), use the function name as source marker
 			sourceField = strings.ToLower(ctx.IDENTIFIER().GetText())
 		}
-		if !unresolvedSPLFieldName(alias) && !e.unknownOutputStages[e.currentStage] {
-			if !outputNameUnknown {
-				e.setComputedField(alias, sourceField)
-			}
+		if !unresolvedSPLFieldName(alias) {
+			e.setComputedField(alias, sourceField)
 		}
 	}
 
 	if aggregation, ok := newAggregation(ctx, e.currentStage, outputNameUnknown); ok {
 		e.aggregations = append(e.aggregations, aggregation)
+		atUnknownOutputBarrier := e.currentStage == e.opaqueStatsStage && e.unknownOutputStages[e.currentStage]
 		atStatsBarrier := (aggregation.Command == "tstats" || aggregation.Command == "mstats") && e.currentStage == e.opaqueStatsStage
-		if aggregation.Column != "" && !e.unknownOutputStages[e.currentStage] &&
-			(atStatsBarrier || (e.opaqueStatsStage >= 0 && e.currentStage > e.opaqueStatsStage)) {
+		if aggregation.Column != "" &&
+			(atStatsBarrier || atUnknownOutputBarrier || (e.opaqueStatsStage >= 0 && e.currentStage > e.opaqueStatsStage)) {
 			e.addCurrentOutputField(aggregation.Column)
 		}
 	}
+}
+
+// implicitWildcardStatsFunction reports the deprecated SPL form where a
+// non-count stats function with no argument expands over the input fields.
+// The output columns depend on the input schema and cannot be represented by
+// one Aggregation.Column.
+func implicitWildcardStatsFunction(ctx *StatsFunctionContext, budget *parseBudget) bool {
+	budget.step()
+	if ctx == nil || ctx.LPAREN() != nil || ctx.Expression() != nil || ctx.IDENTIFIER() == nil {
+		return false
+	}
+	switch ctx.GetParent().(type) {
+	case *StatsCommandContext, *EventstatsCommandContext, *StreamstatsCommandContext:
+	default:
+		return false
+	}
+	token := ctx.IDENTIFIER().GetSymbol()
+	if token == nil {
+		return false
+	}
+	for i := token.GetStart(); i <= token.GetStop(); i++ {
+		budget.step()
+	}
+	return !strings.EqualFold(token.GetText(), "count")
+}
+
+func (e *conditionExtractor) statsFunctionOutputNameUnknown(ctx *StatsFunctionContext) bool {
+	if implicitWildcardStatsFunction(ctx, e.budget) {
+		return true
+	}
+	return e.tstatsPrestatsOutputNameUnknown(ctx)
+}
+
+func statsFunctionAuthoredAlias(ctx *StatsFunctionContext, budget *parseBudget) string {
+	if ctx == nil || ctx.AS() == nil {
+		return ""
+	}
+	if ctx.FieldName() != nil {
+		field := ctx.FieldName().GetText()
+		for range len(field) {
+			budget.step()
+		}
+		return splFieldName(ctx.FieldName())
+	}
+	if ctx.QUOTED_STRING() != nil {
+		text := trimMatchingQuotes(ctx.QUOTED_STRING().GetText())
+		for range len(text) {
+			budget.step()
+		}
+		return decodeSPLQuotedOperand(text)
+	}
+	return ""
+}
+
+func (e *conditionExtractor) cacheImplicitWildcardOutputPrefixes(stage int, functions []IStatsFunctionContext) bool {
+	var prefixes map[string]bool
+	var aliases map[string]bool
+	for _, function := range functions {
+		e.budget.step()
+		ctx, ok := function.(*StatsFunctionContext)
+		if !ok || !implicitWildcardStatsFunction(ctx, e.budget) {
+			continue
+		}
+		name := strings.ToLower(ctx.IDENTIFIER().GetText())
+		prefix := name + "("
+		for range len(prefix) {
+			e.budget.step()
+		}
+		if prefixes == nil {
+			e.budget.step()
+			prefixes = make(map[string]bool)
+		}
+		e.budget.step()
+		prefixes[prefix] = true
+		if alias := statsFunctionAuthoredAlias(ctx, e.budget); alias != "" {
+			if aliases == nil {
+				e.budget.step()
+				aliases = make(map[string]bool)
+			}
+			e.budget.step()
+			aliases[alias] = true
+		}
+	}
+	if len(prefixes) == 0 {
+		return false
+	}
+	if e.wildcardOutputPrefixes == nil {
+		e.budget.step()
+		e.wildcardOutputPrefixes = make(map[int]map[string]bool)
+	}
+	e.budget.step()
+	e.wildcardOutputPrefixes[stage] = prefixes
+	if len(aliases) > 0 {
+		if e.wildcardOutputAliases == nil {
+			e.budget.step()
+			e.wildcardOutputAliases = make(map[int]map[string]bool)
+		}
+		e.budget.step()
+		e.wildcardOutputAliases[stage] = aliases
+	}
+	return true
+}
+
+func (e *conditionExtractor) aliasMayMatchWildcardOutput(ctx *StatsFunctionContext, alias string) bool {
+	if alias == "" || ctx == nil {
+		return false
+	}
+	prefixes := e.wildcardOutputPrefixes[e.currentStage]
+	for range len(alias) {
+		e.budget.step()
+	}
+	lowerAlias := strings.ToLower(alias)
+	for prefix := range prefixes {
+		e.budget.step()
+		if strings.HasPrefix(lowerAlias, prefix) && strings.HasSuffix(lowerAlias, ")") {
+			return true
+		}
+	}
+	for unknownAlias := range e.wildcardOutputAliases[e.currentStage] {
+		e.budget.step()
+		if strings.EqualFold(alias, unknownAlias) {
+			return true
+		}
+	}
+	return false
 }
 
 // tstatsPrestatsOutputUnknown reports whether a tstats/mstats function's
@@ -3010,6 +3142,26 @@ func (e *conditionExtractor) computedFieldSource(field string) (string, bool) {
 		return "", false
 	}
 	stage, staged := e.computedFieldStages[field]
+	for wildcardStage, prefixes := range e.wildcardOutputPrefixes {
+		e.budget.step()
+		if !staged || stage > wildcardStage || e.currentStage <= wildcardStage {
+			continue
+		}
+		if _, collision := e.wildcardOutputAliases[wildcardStage][field]; collision {
+			e.budget.step()
+			return "", false
+		}
+		for range len(field) {
+			e.budget.step()
+		}
+		lowerField := strings.ToLower(field)
+		for prefix := range prefixes {
+			e.budget.step()
+			if strings.HasPrefix(lowerField, prefix) && strings.HasSuffix(lowerField, ")") {
+				return "", false
+			}
+		}
+	}
 	if e.opaqueStatsStage >= 0 && e.currentStage > e.opaqueStatsStage {
 		active, known := e.computedFieldActive[field]
 		if !known || !active || (staged && stage < e.opaqueStatsStage) {
@@ -3542,9 +3694,13 @@ func (e *conditionExtractor) EnterStatsCommand(ctx *StatsCommandContext) {
 	if !e.ownsDataflow(ctx) {
 		return
 	}
+	if e.cacheImplicitWildcardOutputPrefixes(e.currentStage, ctx.AllStatsFunction()) {
+		e.markUnknownOutputStage()
+		e.markOpaqueStatsStage()
+	}
 	e.commands = append(e.commands, "stats")
 	e.extractByFields(ctx.FieldList())
-	if e.opaqueStatsStage >= 0 && e.currentStage > e.opaqueStatsStage && ctx.FieldList() != nil && !e.unknownOutputStages[e.currentStage] {
+	if e.opaqueStatsStage >= 0 && e.currentStage >= e.opaqueStatsStage && ctx.FieldList() != nil {
 		for _, item := range ctx.FieldList().AllFieldOrQuoted() {
 			e.budget.step()
 			if item.FieldName() != nil {
@@ -3566,6 +3722,7 @@ func (e *conditionExtractor) EnterEventstatsCommand(ctx *EventstatsCommandContex
 	if !e.ownsDataflow(ctx) {
 		return
 	}
+	e.cacheImplicitWildcardOutputPrefixes(e.currentStage, ctx.AllStatsFunction())
 	e.commands = append(e.commands, "eventstats")
 	e.extractByFields(ctx.FieldList())
 }
@@ -3575,6 +3732,7 @@ func (e *conditionExtractor) EnterStreamstatsCommand(ctx *StreamstatsCommandCont
 	if !e.ownsDataflow(ctx) {
 		return
 	}
+	e.cacheImplicitWildcardOutputPrefixes(e.currentStage, ctx.AllStatsFunction())
 	e.commands = append(e.commands, "streamstats")
 	e.extractByFields(ctx.FieldList())
 }
