@@ -300,3 +300,18 @@ inspected collections to 4,096 items and text to 128 KiB, returning ambiguous on
 exhaustion. Existing key, exposed-field and predicate branches remain heuristics;
 they do not evaluate join options, event matches or arbitrary downstream
 transformations. Continue checking dataflow diagnostics for unsupported stages.
+
+For a single non-aliased join with `overwrite=false`, an exposed child field is
+classified as joined only if the validated pre-join scope proves that name is
+absent on the left. A visible or unresolved left field is ambiguous: schema
+metadata cannot establish whether its value is non-null for every event.
+Opaque scopes, missing graphs, invalid Boolean options and multiple joins do
+not establish this absence. Reconstructed noncanonical or conflicting spellings
+of the `overwrite` option key also remain ambiguous (native extraction normalizes
+keys). The documented Boolean spellings (`false`, `f`,
+`no`, `0` and their positive equivalents) are recognized without changing the
+existing default/true or append heuristics. This follows the
+[`join` overwrite option](https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference/10.2/search-commands/join)
+and [SPL Boolean syntax](https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference/10.2/introduction/understanding-spl-syntax).
+A joined classification remains potential source provenance; it does not prove
+that the join matches an event or that a field survives subsequent commands.

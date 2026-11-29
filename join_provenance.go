@@ -24,8 +24,13 @@ func joinHelperWithinLimits(result *ParseResult, field string) bool {
 		return false
 	}
 	for _, join := range result.Joins {
-		if !take(len(join.JoinFields) + len(join.ExposedFields)) {
+		if !take(len(join.JoinFields) + len(join.ExposedFields) + len(join.Options)) {
 			return false
+		}
+		for key, value := range join.Options {
+			if !take(0, key, value) {
+				return false
+			}
 		}
 		for _, name := range join.JoinFields {
 			if !take(0, name) {
@@ -91,14 +96,32 @@ func joinHelperWithinLimits(result *ParseResult, field string) bool {
 // A global computed-name inventory has no stage semantics. For graph-backed
 // results, inspect the first join's actual left input instead. This remains a
 // structural heuristic, not authentication of caller-authored graph contents.
+type joinFieldVisibility uint8
+
+const (
+	joinFieldUnknown joinFieldVisibility = iota
+	joinFieldPresent
+	joinFieldAbsent
+)
+
 func computedFieldBeforeJoin(result *ParseResult, field string, firstJoinStage int) bool {
 	if len(result.Errors) > 0 {
 		return false
 	}
+	if result.Dataflow == nil {
+		return true
+	} // Preserve the legacy computed-name hint.
+	return preJoinFieldVisibility(result, field, firstJoinStage) == joinFieldPresent
+}
+
+func preJoinFieldVisibility(result *ParseResult, field string, firstJoinStage int) joinFieldVisibility {
+	if len(result.Errors) > 0 {
+		return joinFieldUnknown
+	}
 	flow := result.Dataflow
 	if flow == nil {
-		return true
-	} // Preserve legacy flat-only construction.
+		return joinFieldUnknown
+	}
 	stages := make(map[string]DataflowStage, len(flow.Stages))
 	members := make(map[string]string, len(flow.Bindings))
 	positions := make(map[string]int, len(flow.Stages))
@@ -107,86 +130,86 @@ func computedFieldBeforeJoin(result *ParseResult, field string, firstJoinStage i
 	for index := range flow.Stages {
 		stage := flow.Stages[index]
 		if stage.ID == "" {
-			return false
+			return joinFieldUnknown
 		}
 		if _, duplicate := stages[stage.ID]; duplicate {
-			return false
+			return joinFieldUnknown
 		}
 		stages[stage.ID] = stage
 		positions[stage.ID] = index
 		for _, bindingID := range stage.BindingIDs {
 			if _, duplicate := members[bindingID]; duplicate {
-				return false
+				return joinFieldUnknown
 			}
 			members[bindingID] = stage.ID
 		}
 		if stage.PipeStage == firstJoinStage && (stage.Command == "join" || stage.Command == "append") {
 			if join != nil {
-				return false
+				return joinFieldUnknown
 			}
 			join = &flow.Stages[index]
 			joinIndex = index
 		}
 	}
 	if join == nil || len(join.Inputs) == 0 || join.Inputs[0].QueryPath != "" || join.Inputs[0].ScopeID == "" {
-		return false
+		return joinFieldUnknown
 	}
 	scopes := make(map[string]FieldScope, len(flow.Scopes))
 	for _, scope := range flow.Scopes {
 		if scope.ID == "" {
-			return false
+			return joinFieldUnknown
 		}
 		if _, duplicate := scopes[scope.ID]; duplicate {
-			return false
+			return joinFieldUnknown
 		}
 		scopes[scope.ID] = scope
 	}
 	if !acyclicJoinScopes(scopes) {
-		return false
+		return joinFieldUnknown
 	}
 	bindings := make(map[string]FieldBinding, len(flow.Bindings))
 	for _, binding := range flow.Bindings {
 		if binding.ID == "" {
-			return false
+			return joinFieldUnknown
 		}
 		if _, duplicate := bindings[binding.ID]; duplicate {
-			return false
+			return joinFieldUnknown
 		}
 		bindings[binding.ID] = binding
 	}
 	if !consistentPreJoinChain(flow, *join, joinIndex, scopes, bindings) {
-		return false
+		return joinFieldUnknown
 	}
 	scopeID := join.Inputs[0].ScopeID
 	for hops := 0; scopeID != "" && hops < len(scopes); hops++ {
 		scope, ok := scopes[scopeID]
 		if !ok || scope.Pipeline != join.Pipeline || (scope.Mode != "inherit" && scope.Mode != "closed") {
-			return false
+			return joinFieldUnknown
 		}
 		for index := len(scope.BindingIDs) - 1; index >= 0; index-- {
 			binding, exists := bindings[scope.BindingIDs[index]]
 			if !exists {
-				return false
+				return joinFieldUnknown
 			}
 			producer, exists := stages[binding.StageID]
 			if !exists || producer.Pipeline != join.Pipeline || producer.PipeStage < 0 || producer.PipeStage >= firstJoinStage || positions[producer.ID] >= joinIndex || members[binding.ID] != producer.ID || !validJoinComputedBinding(producer, binding) {
-				return false
+				return joinFieldUnknown
 			}
 			if binding.Field == field {
-				return true
+				return joinFieldPresent
 			}
 		}
 		if scope.Mode == "closed" {
-			return false
+			return joinFieldAbsent
 		}
 		for _, removed := range scope.RemovedFields {
 			if removed == field {
-				return false
+				return joinFieldAbsent
 			}
 		}
 		scopeID = scope.ParentID
 	}
-	return false
+	return joinFieldUnknown
 }
 
 func validJoinComputedBinding(stage DataflowStage, binding FieldBinding) bool {

@@ -2572,6 +2572,27 @@ func ClassifyFieldProvenance(result *ParseResult, field string) FieldProvenance 
 	for _, j := range result.Joins {
 		for _, ef := range j.ExposedFields {
 			if ef == field {
+				if !j.IsAppend {
+					// Native extraction canonicalizes option keys. Reconstructed
+					// noncanonical or conflicting spellings cannot prove certainty.
+					for key := range j.Options {
+						if key != "overwrite" && strings.EqualFold(key, "overwrite") {
+							return ProvenanceAmbiguous
+						}
+					}
+					option, specified := j.Options["overwrite"]
+					if specified {
+						switch strings.ToLower(option) {
+						case "true", "t", "yes", "1":
+						case "false", "f", "no", "0":
+							if len(result.Joins) != 1 || preJoinFieldVisibility(result, field, j.PipeStage) != joinFieldAbsent {
+								return ProvenanceAmbiguous
+							}
+						default:
+							return ProvenanceAmbiguous
+						}
+					}
+				}
 				return ProvenanceJoined
 			}
 		}
