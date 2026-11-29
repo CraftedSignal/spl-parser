@@ -4087,42 +4087,12 @@ func HasUnmappedComputedFields(result *ParseResult) bool {
 	return false
 }
 
-// HasComplexWhereConditions checks if the query has where clauses with functions
-// that can't be validated statically (match, like, cidrmatch, etc.)
+// HasComplexWhereConditions reports unevaluated scalar predicates, complex
+// operators, and negated conditions in this result's own where stages. It is
+// conservative when a where stage's provenance or expression is unresolved.
+// Child query results must be checked separately.
 func HasComplexWhereConditions(result *ParseResult) bool {
-	if result == nil {
-		return false
-	}
-	// Check if "where" command is used
-	hasWhere := false
-	for _, cmd := range result.Commands {
-		if cmd == "where" {
-			hasWhere = true
-			break
-		}
-	}
-	if !hasWhere {
-		return false
-	}
-
-	// Check for conditions with complex operators that came from function calls
-	complexOperators := map[string]bool{
-		"matches":   true, // from match()
-		"like":      true, // from like()
-		"cidrmatch": true, // from cidrmatch()
-	}
-
-	for _, cond := range result.Conditions {
-		if complexOperators[cond.Operator] {
-			return true
-		}
-		// Also check for negated conditions in where clauses
-		if cond.Negated && cond.PipeStage > 0 {
-			return true
-		}
-	}
-
-	return false
+	return classifyComplexWhere(result)
 }
 
 // PipelineStageInfo describes a single stage in a SPL pipeline
@@ -4355,7 +4325,9 @@ func classifyStage(stage IPipelineStageContext) string {
 // Returns event type strings like "windows_4688", "sysmon_1", etc.
 // Only positive equalities (=, ==, IN) count: negated conditions, != and range
 // comparisons do not select events. When several EventCode or EventID
-// conditions qualify, the first one wins.
+// conditions qualify, the first one wins. Canonical EventCode/EventID and
+// sourcetype field names are case-sensitive; this is not a proof that every
+// Boolean branch or output row has the selected event type.
 func GetEventTypeFromConditions(result *ParseResult) string {
 	if result == nil {
 		return ""
@@ -4367,15 +4339,14 @@ func GetEventTypeFromConditions(result *ParseResult) string {
 		if cond.Negated || (cond.Operator != "=" && cond.Operator != "==" && cond.Operator != "in") {
 			continue
 		}
-		fieldLower := strings.ToLower(cond.Field)
-
+		// Field identity is case-sensitive, including metadata fields.
 		// Check for EventCode or EventID
-		if (fieldLower == "eventcode" || fieldLower == "eventid") && eventCode == "" {
+		if (cond.Field == "EventCode" || cond.Field == "EventID") && eventCode == "" {
 			eventCode = cond.Value
 		}
 
 		// Check for sourcetype containing sysmon
-		if fieldLower == "sourcetype" && strings.Contains(strings.ToLower(cond.Value), "sysmon") {
+		if cond.Field == "sourcetype" && strings.Contains(strings.ToLower(cond.Value), "sysmon") {
 			hasSysmon = true
 		}
 	}
