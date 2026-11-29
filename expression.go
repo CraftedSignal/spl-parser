@@ -95,10 +95,12 @@ type splExpressionBuilder struct {
 }
 
 type conditionSourceBinding struct {
-	first   int
-	count   int
-	invalid bool
-	scalar  *ScalarPredicate
+	first      int
+	count      int
+	invalid    bool
+	scalar     *ScalarPredicate
+	suppressed bool
+	searchSpan bool
 }
 
 type conditionSourceBindings map[antlr.Tree]conditionSourceBinding
@@ -254,13 +256,25 @@ func (b *splExpressionBuilder) searchTermExpressions(ctx ISearchTermContext) []*
 		shape := classifyCondition(ctx.Condition(), b.budget)
 		switch shape.kind {
 		case predicateAtom:
-			return []*ConditionExpression{b.boundCondition(shape.source, 0, 1)}
+			count := 1
+			if binding := b.sources[shape.source]; binding.searchSpan {
+				count = binding.count
+			}
+			parts := make([]*ConditionExpression, 0, count)
+			for i := 0; i < count; i++ {
+				b.budget.step()
+				parts = append(parts, b.boundCondition(shape.source, i, count))
+			}
+			return parts
 		case predicateNeutral:
 			return nil
 		default:
 			b.incomplete = true
 			return nil
 		}
+	}
+	if bare := ctx.BareWord(); bare != nil && b.sources[bare].suppressed {
+		return nil
 	}
 	if bare := ctx.BareWord(); bare != nil && bareWordIsSearchPredicate(bare, b.budget) {
 		var parts []*ConditionExpression

@@ -185,6 +185,7 @@ type conditionExtractor struct {
 	*BaseSPLParserListener
 	conditions                 []Condition
 	conditionSources           conditionSourceBindings
+	searchWildcardParts        map[IConditionContext][]bareSearchPart
 	scalarRoots                map[antlr.Tree]bool
 	scalarDepth                int
 	unsupportedIndexTimeSearch bool
@@ -3364,6 +3365,9 @@ func startsWithDigit(s string) bool {
 // EnterBareWord extracts fulltext search terms, preserving their authored case
 // and wildcard patterns in the same representation as quoted keywords.
 func (e *conditionExtractor) EnterBareWord(ctx *BareWordContext) {
+	if e.conditionSources[ctx].suppressed {
+		return
+	}
 	// Skip inside subsearches
 	if !e.ownsDataflow(ctx) || !bareWordIsSearchPredicate(ctx, e.budget) {
 		return
@@ -3459,6 +3463,12 @@ func (e *conditionExtractor) EnterCondition(ctx *ConditionContext) {
 
 		op := e.extractComparisonOperator(ctx)
 		value := extractValue(ctx.Value())
+		wildcardParts := e.searchWildcardParts[ctx]
+		if len(wildcardParts) > 0 {
+			value = wildcardParts[0].value
+			rhs.Kind, rhs.Value = OperandBare, value
+			rhs.Source = e.sourceMap.source(wildcardParts[0].start, wildcardParts[0].stop)
+		}
 		valueReference := ""
 		if syntax == PredicateEval && rhs != nil {
 			if lhs.Kind != OperandField && rhs.Kind == OperandField {
@@ -3494,6 +3504,7 @@ func (e *conditionExtractor) EnterCondition(ctx *ConditionContext) {
 			SourceField:    sourceField,
 		}
 		e.appendSourcedCondition(cond, ctx)
+		e.appendWildcardSearchRemainder(ctx, wildcardParts)
 		e.lastLogicalOp = "AND" // reset to default
 	}
 
