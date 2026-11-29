@@ -18,7 +18,7 @@ func (e *conditionExtractor) EnterSearchExpression(ctx *SearchExpressionContext)
 			term = term.SearchTerm()
 		}
 		condition := term.Condition()
-		if condition == nil || condition.Value() == nil || condition.ComparisonOp() == nil || condition.Value().QUOTED_STRING() != nil || isExcludedConditionField(splFieldName(condition.FieldName()), PredicateSearch) || indexTimeModifierSearch(condition, e.budget) != nil {
+		if condition == nil || condition.Value() == nil || condition.ComparisonOp() == nil || condition.Value().QUOTED_STRING() != nil || isExcludedConditionField(condition, PredicateSearch, e.budget) || indexTimeModifierSearch(condition, e.budget) != nil {
 			continue
 		}
 		value := condition.Value()
