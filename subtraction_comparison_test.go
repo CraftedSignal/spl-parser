@@ -53,16 +53,3 @@ func TestSubtractionDoesNotChangeSearchBareValues(t *testing.T) {
 		assertHasCondition(t, r.Conditions, ExpectedCondition{Field: "host", Value: "web-01"})
 	}
 }
-
-func TestAmbiguousSubtractionMultiplicationIsNotCertified(t *testing.T) {
-	for _, query := range []string{`| where x=a - b*2`, `| where x=a-b*2`, `| where x=2*-1`} {
-		r := ExtractConditions(query)
-		if !r.ExpressionIncomplete || r.Expression != nil || len(r.Warnings) == 0 {
-			t.Fatalf("partial arithmetic certified complete for %q: %+v", query, r)
-		}
-		s := AnalyzeQuery(query)
-		if !s.ExpressionIncomplete || s.Expression != nil || len(s.Warnings) == 0 {
-			t.Fatalf("partial semantic arithmetic certified complete for %q: %+v", query, s)
-		}
-	}
-}

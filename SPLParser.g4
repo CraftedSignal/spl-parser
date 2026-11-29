@@ -544,7 +544,9 @@ notExpression
 // Keep short conditions before the general arithmetic fallback, but require
 // RHS arithmetic to consume its operators before a short condition can win.
 comparisonExpression
-    : additiveExpression comparisonOp arithmeticRhs
+    : evalAdditiveExpression comparisonOp arithmeticRhs
+    | arithmeticRhs comparisonOp evalAdditiveExpression
+    | arithmeticRhs
     | fieldName comparisonOp functionCall  // user=lower(src_user), ahead of condition: not user=lower AND (src_user)
     | condition  // Field conditions like field=value
     | additiveExpression (comparisonOp additiveExpression)?
@@ -553,7 +555,34 @@ comparisonExpression
 // Require an actual RHS arithmetic operator before the short field=value
 // alternative can claim only the prefix of a subtraction comparison.
 arithmeticRhs
-    : multiplicativeExpression ((PLUS | MINUS | DOT) multiplicativeExpression)+
+    : evalMultiplicativeExpression ((PLUS | MINUS | DOT) evalMultiplicativeExpression)+
+    | evalUnaryExpression ((WILDCARD | SLASH | PERCENT) evalUnaryExpression)+
+    ;
+
+evalAdditiveExpression
+    : evalMultiplicativeExpression ((PLUS | MINUS | DOT) evalMultiplicativeExpression)*
+    ;
+
+evalMultiplicativeExpression
+    : evalUnaryExpression ((WILDCARD | SLASH | PERCENT) evalUnaryExpression)*
+    ;
+
+evalUnaryExpression
+    : MINUS evalUnaryExpression
+    | evalArithmeticPrimary
+    ;
+
+// Arithmetic operands are eval expressions, not unquoted search patterns.
+// In particular, b*2 is multiplication, never wildcard b* followed by 2.
+// Special field names remain available through single-quoted operands.
+evalArithmeticPrimary
+    : LPAREN evalAdditiveExpression RPAREN
+    | functionCall
+    | NUMBER
+    | QUOTED_STRING
+    | (IDENTIFIER | FROM | keywordName) (fieldNameSuffix (DOT (IDENTIFIER | FROM | keywordName) fieldNameSuffix?)*)?
+    | subsearch
+    | MACRO
     ;
 
 // Additive expressions: + - . (DOT is string concatenation in SPL)
