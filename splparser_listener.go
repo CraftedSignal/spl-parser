@@ -256,6 +256,18 @@ type SPLParserListener interface {
 	// EnterArithmeticRhs is called when entering the arithmeticRhs production.
 	EnterArithmeticRhs(c *ArithmeticRhsContext)
 
+	// EnterEvalAdditiveExpression is called when entering the evalAdditiveExpression production.
+	EnterEvalAdditiveExpression(c *EvalAdditiveExpressionContext)
+
+	// EnterEvalMultiplicativeExpression is called when entering the evalMultiplicativeExpression production.
+	EnterEvalMultiplicativeExpression(c *EvalMultiplicativeExpressionContext)
+
+	// EnterEvalUnaryExpression is called when entering the evalUnaryExpression production.
+	EnterEvalUnaryExpression(c *EvalUnaryExpressionContext)
+
+	// EnterEvalArithmeticPrimary is called when entering the evalArithmeticPrimary production.
+	EnterEvalArithmeticPrimary(c *EvalArithmeticPrimaryContext)
+
 	// EnterAdditiveExpression is called when entering the additiveExpression production.
 	EnterAdditiveExpression(c *AdditiveExpressionContext)
 
@@ -564,6 +576,18 @@ type SPLParserListener interface {
 
 	// ExitArithmeticRhs is called when exiting the arithmeticRhs production.
 	ExitArithmeticRhs(c *ArithmeticRhsContext)
+
+	// ExitEvalAdditiveExpression is called when exiting the evalAdditiveExpression production.
+	ExitEvalAdditiveExpression(c *EvalAdditiveExpressionContext)
+
+	// ExitEvalMultiplicativeExpression is called when exiting the evalMultiplicativeExpression production.
+	ExitEvalMultiplicativeExpression(c *EvalMultiplicativeExpressionContext)
+
+	// ExitEvalUnaryExpression is called when exiting the evalUnaryExpression production.
+	ExitEvalUnaryExpression(c *EvalUnaryExpressionContext)
+
+	// ExitEvalArithmeticPrimary is called when exiting the evalArithmeticPrimary production.
+	ExitEvalArithmeticPrimary(c *EvalArithmeticPrimaryContext)
 
 	// ExitAdditiveExpression is called when exiting the additiveExpression production.
 	ExitAdditiveExpression(c *AdditiveExpressionContext)

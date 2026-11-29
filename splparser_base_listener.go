@@ -518,6 +518,32 @@ func (s *BaseSPLParserListener) EnterArithmeticRhs(ctx *ArithmeticRhsContext) {}
 // ExitArithmeticRhs is called when production arithmeticRhs is exited.
 func (s *BaseSPLParserListener) ExitArithmeticRhs(ctx *ArithmeticRhsContext) {}
 
+// EnterEvalAdditiveExpression is called when production evalAdditiveExpression is entered.
+func (s *BaseSPLParserListener) EnterEvalAdditiveExpression(ctx *EvalAdditiveExpressionContext) {}
+
+// ExitEvalAdditiveExpression is called when production evalAdditiveExpression is exited.
+func (s *BaseSPLParserListener) ExitEvalAdditiveExpression(ctx *EvalAdditiveExpressionContext) {}
+
+// EnterEvalMultiplicativeExpression is called when production evalMultiplicativeExpression is entered.
+func (s *BaseSPLParserListener) EnterEvalMultiplicativeExpression(ctx *EvalMultiplicativeExpressionContext) {
+}
+
+// ExitEvalMultiplicativeExpression is called when production evalMultiplicativeExpression is exited.
+func (s *BaseSPLParserListener) ExitEvalMultiplicativeExpression(ctx *EvalMultiplicativeExpressionContext) {
+}
+
+// EnterEvalUnaryExpression is called when production evalUnaryExpression is entered.
+func (s *BaseSPLParserListener) EnterEvalUnaryExpression(ctx *EvalUnaryExpressionContext) {}
+
+// ExitEvalUnaryExpression is called when production evalUnaryExpression is exited.
+func (s *BaseSPLParserListener) ExitEvalUnaryExpression(ctx *EvalUnaryExpressionContext) {}
+
+// EnterEvalArithmeticPrimary is called when production evalArithmeticPrimary is entered.
+func (s *BaseSPLParserListener) EnterEvalArithmeticPrimary(ctx *EvalArithmeticPrimaryContext) {}
+
+// ExitEvalArithmeticPrimary is called when production evalArithmeticPrimary is exited.
+func (s *BaseSPLParserListener) ExitEvalArithmeticPrimary(ctx *EvalArithmeticPrimaryContext) {}
+
 // EnterAdditiveExpression is called when production additiveExpression is entered.
 func (s *BaseSPLParserListener) EnterAdditiveExpression(ctx *AdditiveExpressionContext) {}
 

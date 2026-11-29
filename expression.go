@@ -541,9 +541,6 @@ func classifyComparison(ctx IComparisonExpressionContext, budget *parseBudget) p
 		return predicateShape{}
 	}
 	if ctx.ArithmeticRhs() != nil {
-		if ambiguousArithmeticWildcard(ctx, budget) {
-			return predicateShape{}
-		}
 		return eligibleScalarShape(ctx, budget)
 	}
 	if condition, ok := directRuleChild[IConditionContext](ctx, budget); ok {
@@ -669,7 +666,7 @@ func ambiguousArithmeticWildcard(node antlr.Tree, budget *parseBudget) bool {
 }
 
 func eligibleScalarShape(node antlr.Tree, budget *parseBudget) predicateShape {
-	if unresolvedScalarExpansion(node, budget) {
+	if ambiguousArithmeticWildcard(node, budget) || unresolvedScalarExpansion(node, budget) {
 		return predicateShape{}
 	}
 	return predicateShape{kind: predicateScalar, source: node}

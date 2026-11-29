@@ -256,6 +256,18 @@ type SPLParserVisitor interface {
 	// Visit a parse tree produced by SPLParser#arithmeticRhs.
 	VisitArithmeticRhs(ctx *ArithmeticRhsContext) interface{}
 
+	// Visit a parse tree produced by SPLParser#evalAdditiveExpression.
+	VisitEvalAdditiveExpression(ctx *EvalAdditiveExpressionContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#evalMultiplicativeExpression.
+	VisitEvalMultiplicativeExpression(ctx *EvalMultiplicativeExpressionContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#evalUnaryExpression.
+	VisitEvalUnaryExpression(ctx *EvalUnaryExpressionContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#evalArithmeticPrimary.
+	VisitEvalArithmeticPrimary(ctx *EvalArithmeticPrimaryContext) interface{}
+
 	// Visit a parse tree produced by SPLParser#additiveExpression.
 	VisitAdditiveExpression(ctx *AdditiveExpressionContext) interface{}
 

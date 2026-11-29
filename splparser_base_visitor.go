@@ -339,6 +339,22 @@ func (v *BaseSPLParserVisitor) VisitArithmeticRhs(ctx *ArithmeticRhsContext) int
 	return v.VisitChildren(ctx)
 }
 
+func (v *BaseSPLParserVisitor) VisitEvalAdditiveExpression(ctx *EvalAdditiveExpressionContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitEvalMultiplicativeExpression(ctx *EvalMultiplicativeExpressionContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitEvalUnaryExpression(ctx *EvalUnaryExpressionContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitEvalArithmeticPrimary(ctx *EvalArithmeticPrimaryContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
 func (v *BaseSPLParserVisitor) VisitAdditiveExpression(ctx *AdditiveExpressionContext) interface{} {
 	return v.VisitChildren(ctx)
 }
