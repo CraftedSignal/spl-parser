@@ -3232,8 +3232,7 @@ func (e *conditionExtractor) EnterTstatsCommand(ctx *TstatsCommandContext) {
 	for _, foq := range ctx.AllFieldOrQuoted() {
 		if foq.FieldName() != nil {
 			field := foq.FieldName().GetText()
-			fieldLower := strings.ToLower(field)
-			if !isExcludedField(fieldLower) {
+			if field != "" {
 				e.groupByFields = append(e.groupByFields, field)
 				e.addCurrentOutputField(field)
 			}
@@ -3243,8 +3242,7 @@ func (e *conditionExtractor) EnterTstatsCommand(ctx *TstatsCommandContext) {
 				e.budget.step()
 			}
 			field := decodeSPLQuotedOperand(text)
-			fieldLower := strings.ToLower(field)
-			if !isExcludedField(fieldLower) {
+			if field != "" {
 				e.groupByFields = append(e.groupByFields, field)
 				e.addCurrentOutputField(field)
 			}
@@ -3296,19 +3294,17 @@ func (e *conditionExtractor) EnterMstatsCommand(ctx *MstatsCommandContext) {
 	for _, foq := range ctx.AllFieldOrQuoted() {
 		if foq.FieldName() != nil {
 			field := foq.FieldName().GetText()
-			fieldLower := strings.ToLower(field)
-			if !isExcludedField(fieldLower) {
+			if field != "" {
 				e.groupByFields = append(e.groupByFields, field)
 				e.addCurrentOutputField(field)
 			}
 		} else if foq.QUOTED_STRING() != nil {
-			text := strings.Trim(foq.QUOTED_STRING().GetText(), `"'`)
+			text := trimMatchingQuotes(foq.QUOTED_STRING().GetText())
 			for range len(text) {
 				e.budget.step()
 			}
 			field := decodeSPLQuotedOperand(text)
-			fieldLower := strings.ToLower(field)
-			if !isExcludedField(fieldLower) {
+			if field != "" {
 				e.groupByFields = append(e.groupByFields, field)
 				e.addCurrentOutputField(field)
 			}

@@ -370,6 +370,12 @@ func TestOpaqueStatsSubsearchExposureRespectsProvenOutputsAndProjections(t *test
 		{name: "bare streamstats output invalidates hints", child: `search index=other | tstats count as x where index=other by host | streamstats avg as z`, wrapper: "join k", present: []string{}, absent: []string{"x", "z", "host"}},
 		{name: "quoted tstats BY field is decoded", child: `search index=other | tstats count where index=other by "a\\b"`, wrapper: "join k", present: []string{"a\\b"}},
 		{name: "quoted mstats BY field is decoded", child: `search index=other | mstats count(_value) where metric_name=cpu by "a\\b"`, wrapper: "join k", present: []string{"a\\b"}},
+		{name: "tstats keyword BY field is retained", child: `search index=other | tstats count as n where index=other by count`, wrapper: "join k", present: []string{"count", "n"}},
+		{name: "tstats quoted keyword BY field is retained", child: `search index=other | tstats count as n where index=other by "latest"`, wrapper: "join k", present: []string{"latest", "n"}},
+		{name: "mstats keyword BY field is retained", child: `search index=other | mstats count(_value) as n where metric_name=cpu by count`, wrapper: "join k", present: []string{"count", "n"}},
+		{name: "mstats quoted keyword BY field is retained", child: `search index=other | mstats count(_value) as n where metric_name=cpu by "search"`, wrapper: "join k", present: []string{"search", "n"}},
+		{name: "tstats escaped quote BY identity is decoded", child: `search index=other | tstats count where index=other by "\"quoted\""`, wrapper: "join k", present: []string{"\"quoted\""}},
+		{name: "mstats escaped quote BY identity is decoded", child: `search index=other | mstats count(_value) where metric_name=cpu by "\"quoted\""`, wrapper: "join k", present: []string{"\"quoted\""}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
