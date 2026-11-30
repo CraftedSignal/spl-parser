@@ -552,6 +552,10 @@ func (b *splDataflowBuilder) stageCommand(ctx *PipelineStageContext, stage *Data
 		stage.Command = "addtotals"
 		return
 	}
+	if splFilldownStage(ctx, b.budget) {
+		stage.Command = "filldown"
+		return
+	}
 	if command := splExtractKVStage(ctx, b.budget); command != "" {
 		stage.Command = command
 		return
@@ -641,6 +645,10 @@ func (b *splDataflowBuilder) stageEffect(ctx *PipelineStageContext, stage *Dataf
 		stage.Effect = "assign"
 		b.binding(stage, options.fieldName, "generated", "addtotals", input)
 		stage.OutputScopeID = b.scope("inherit", input, stage.BindingIDs, nil)
+	case stage.Command == "filldown":
+		// filldown copies values from preceding events and may target every
+		// field, so this schema cannot represent its event-dependent outputs.
+		b.opaque(stage, input)
 	case stage.Command == "extract" || stage.Command == "kv":
 		// These commands discover fields dynamically from event contents. The
 		// current schema model cannot name those outputs, so do not claim that
@@ -1074,6 +1082,38 @@ func splAddtotalsBool(value string) (bool, bool) {
 	default:
 		return false, false
 	}
+}
+
+// splFilldownStage recognizes only the documented bare field-list form in a
+// later implicit SearchCommand. A condition such as `filldown=foo`, an IN
+// predicate, or explicit `search` therefore remains a search filter.
+func splFilldownStage(ctx IPipelineStageContext, budget *parseBudget) bool {
+	if ctx == nil || ctx.SearchCommand() == nil || ctx.SearchCommand().SEARCH() != nil ||
+		!implicitPipelineCommand(ctx.SearchCommand(), budget) {
+		return false
+	}
+	expression := ctx.SearchCommand().SearchExpression()
+	if expression == nil || len(expression.AllLogicalOp()) != 0 {
+		return false
+	}
+	terms := expression.AllSearchTerm()
+	if len(terms) == 0 {
+		return false
+	}
+	for range len(terms) {
+		budget.step()
+	}
+	command := terms[0].BareWord()
+	if command == nil || !strings.EqualFold(command.GetText(), "filldown") || terms[0].NOT() != nil {
+		return false
+	}
+	for _, term := range terms[1:] {
+		budget.step()
+		if term.BareWord() == nil || term.NOT() != nil {
+			return false
+		}
+	}
+	return true
 }
 
 // splRegexCommandStage recognizes exact documented regex command forms that

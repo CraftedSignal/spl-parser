@@ -2412,6 +2412,9 @@ func (e *conditionExtractor) shouldInvalidateCurrentOutputFields(ctx *PipelineSt
 	if options, recognized := splAddtotalsStage(ctx, e.budget); recognized {
 		return !options.valid || options.col
 	}
+	if splFilldownStage(ctx, e.budget) {
+		return true
+	}
 	if splExtractKVStage(ctx, e.budget) != "" {
 		return true
 	}
@@ -5386,6 +5389,9 @@ func classifyStageWithBudget(stage IPipelineStageContext, budget *parseBudget) s
 	}
 	if _, recognized := splAddtotalsStage(stage, budget); recognized {
 		return "addtotals"
+	}
+	if splFilldownStage(stage, budget) {
+		return "filldown"
 	}
 	if command := splExtractKVStage(stage, budget); command != "" {
 		return command
