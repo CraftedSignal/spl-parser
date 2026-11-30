@@ -211,6 +211,18 @@ consumers interpreting the pipeline need to use that source as well as the
 aggregate bindings. Unknown or invalid option forms are not treated as a
 fully parsed stage.
 
+`streamstats` accepts `current`, `global`, `allnum`, and `reset_on_change`
+Boolean options, an integer `window`, and a time-span `time_window` in its
+recognized option positions, including after a `BY` clause. Unknown or
+malformed recognized options produce diagnostics and do not produce a complete
+expression or dataflow graph. A recognized single-token quoted, parenthesized
+`reset_before` or `reset_after` retains the stage source but makes its dataflow
+opaque and the expression incomplete: the reset contents are not validated and
+can depend on fields produced within the same stage. The
+split-quoted reset expressions shown in Splunk's documentation remain
+unsupported and report an incomplete expression. Option validation checks
+recognized syntax and types; it does not enforce deployment-specific limits.
+
 `ComputedFields` and `FieldAliases` summarize final names for compatibility.
 Use the per-occurrence binding references for historical field lookup.
 
@@ -360,3 +372,14 @@ existing default/true or append heuristics. This follows the
 and [SPL Boolean syntax](https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference/10.2/introduction/understanding-spl-syntax).
 A joined classification remains potential source provenance; it does not prove
 that the join matches an event or that a field survives subsequent commands.
+
+## Release batching
+
+To merge a change without publishing a release immediately, include
+`[defer release]` in the head commit message of the push to `main` or `master`
+(for a squash merge, include it in the squash commit subject or body). Validation
+jobs still run; only the semantic release job is skipped. The marker is
+case-insensitive and applies to that push's head commit, not earlier commits in
+the same push. A later unmarked push runs semantic release normally, considering
+conventional commits since the last release tag, including deferred changes.
+The marker does not cancel release jobs from earlier pushes.

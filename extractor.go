@@ -79,26 +79,27 @@ type ScalarPredicate struct {
 
 // ParseResult contains all conditions extracted from the query
 type ParseResult struct {
-	Dataflow             *QueryDataflow       `json:"dataflow,omitempty"`
-	Conditions           []Condition          `json:"conditions"`
-	Expression           *ConditionExpression `json:"expression,omitempty"`
-	ExpressionIncomplete bool                 `json:"expression_incomplete,omitempty"`
-	Warnings             []string             `json:"warnings,omitempty"`
-	GroupByFields        []string             `json:"group_by_fields,omitempty"` // Fields from stats/eventstats/streamstats BY clauses
-	Aggregations         []Aggregation        `json:"aggregations,omitempty"`    // Aggregations computed by stats-like commands, in query order
-	ComputedFields       map[string]string    `json:"computed_fields,omitempty"` // Map of computed field name -> source field (from eval/rex)
-	FieldAliases         map[string]string    `json:"field_aliases,omitempty"`   // Map of new name -> original name (from rename)
-	Commands             []string             `json:"commands,omitempty"`        // List of commands used in the query (stats, eventstats, etc.)
-	Joins                []JoinInfo           `json:"joins,omitempty"`           // Extracted join/append info
-	Subsearches          []*ParseResult       `json:"subsearches,omitempty"`     // Recursively parsed direct subsearches
-	Errors               []string             `json:"errors,omitempty"`
-	computedFieldStages  map[string]int
-	computedFieldActive  map[string]bool
-	computedFieldRenamed map[string]bool
-	opaqueStatsStage     int
-	hasOpaqueStatsStage  bool
-	invalidStatsOption   bool
-	currentOutputFields  map[string]bool // Proven final fields after the latest opaque stats stage
+	Dataflow                 *QueryDataflow       `json:"dataflow,omitempty"`
+	Conditions               []Condition          `json:"conditions"`
+	Expression               *ConditionExpression `json:"expression,omitempty"`
+	ExpressionIncomplete     bool                 `json:"expression_incomplete,omitempty"`
+	Warnings                 []string             `json:"warnings,omitempty"`
+	GroupByFields            []string             `json:"group_by_fields,omitempty"` // Fields from stats/eventstats/streamstats BY clauses
+	Aggregations             []Aggregation        `json:"aggregations,omitempty"`    // Aggregations computed by stats-like commands, in query order
+	ComputedFields           map[string]string    `json:"computed_fields,omitempty"` // Map of computed field name -> source field (from eval/rex)
+	FieldAliases             map[string]string    `json:"field_aliases,omitempty"`   // Map of new name -> original name (from rename)
+	Commands                 []string             `json:"commands,omitempty"`        // List of commands used in the query (stats, eventstats, etc.)
+	Joins                    []JoinInfo           `json:"joins,omitempty"`           // Extracted join/append info
+	Subsearches              []*ParseResult       `json:"subsearches,omitempty"`     // Recursively parsed direct subsearches
+	Errors                   []string             `json:"errors,omitempty"`
+	computedFieldStages      map[string]int
+	computedFieldActive      map[string]bool
+	computedFieldRenamed     map[string]bool
+	opaqueStatsStage         int
+	hasOpaqueStatsStage      bool
+	invalidStatsOption       bool
+	invalidStreamstatsOption bool
+	currentOutputFields      map[string]bool // Proven final fields after the latest opaque stats stage
 }
 
 // Aggregation is one stats-like calculation and any output column it names.
@@ -223,52 +224,54 @@ func IsCommandKeyword(field string) bool {
 type conditionExtractor struct {
 	budget *parseBudget
 	*BaseSPLParserListener
-	conditions                 []Condition
-	fromResourceConditions     []Condition
-	conditionSources           conditionSourceBindings
-	searchWildcardParts        map[IConditionContext][]bareSearchPart
-	scalarRoots                map[antlr.Tree]bool
-	scalarDepth                int
-	unsupportedIndexTimeSearch bool
-	unsupportedCaseModifier    bool
-	invalidStatsOption         bool
-	caseModifierSpans          []splTokenSpan
-	aliasJoinActive            bool
-	groupByFields              []string          // Fields from stats BY clauses
-	aggregations               []Aggregation     // Aggregations computed by stats-like commands
-	computedFields             map[string]string // Fields created by eval commands: computed field -> source field
-	computedFieldStages        map[string]int    // Stage at which each current computed-field binding was defined
-	computedFieldActive        map[string]bool   // Current flat-binding evidence; historical map remains unchanged
-	computedFieldRenamed       map[string]bool   // Whether a current alias depends on a possibly absent source field
-	opaqueStatsStage           int               // Latest opaque tstats/mstats stage that hides earlier flat bindings
-	currentOutputFields        map[string]bool   // Ordered, finite field evidence after the latest opaque stats stage
-	statsOutputNameUnknown     map[antlr.ParserRuleContext]bool
-	wildcardOutputPrefixes     map[int]map[string]bool // Generated-name prefixes for implicit wildcard stats functions by stage
-	wildcardOutputAliases      map[int]map[string]bool // Authored AS patterns whose wildcard output semantics are unknown
-	unknownOutputStages        map[int]bool
-	inStatsSourceCommand       int
-	fieldAliases               map[string]string // Rename mappings: new name -> original name
-	commands                   []string          // Commands used in the query (stats, eventstats, etc.)
-	joins                      []JoinInfo        // Extracted join info
-	subsearches                []*ParseResult    // Direct subsearch parse results
-	currentStage               int               // PipeStage of the owned stage being walked
-	nextStage                  int               // advanced by every stage, subsearch stages included
-	stageNumbers               map[*PipelineStageContext]int
-	subsearchIndices           map[*SubsearchContext]int
-	dataflowOwners             []dataflowOwnerFrame
-	ownerByContext             map[antlr.ParserRuleContext]int
-	canonicalChildren          map[antlr.ParserRuleContext]string
-	inSubsearch                int // depth of subsearch nesting
-	inFunctionCall             int // depth of function call nesting (eval, count, etc.)
-	inStatsFunction            int // depth of stats function nesting (count(), sum(), etc.)
-	inEvalCommand              int // depth of expressions that do not define global event filters (eval, fieldformat, head)
-	inWhereCommand             int // depth of where command predicates
-	negated                    bool
-	lastLogicalOp              string
-	errors                     []string
-	tokenStream                *antlr.CommonTokenStream // Needed to extract subsearch text
-	originalQuery              string                   // Original query string for text extraction
-	sourceMap                  splSourceMap
+	conditions                  []Condition
+	fromResourceConditions      []Condition
+	conditionSources            conditionSourceBindings
+	searchWildcardParts         map[IConditionContext][]bareSearchPart
+	scalarRoots                 map[antlr.Tree]bool
+	scalarDepth                 int
+	unsupportedIndexTimeSearch  bool
+	unsupportedCaseModifier     bool
+	invalidStatsOption          bool
+	invalidStreamstatsOption    bool
+	unsupportedStreamstatsReset bool
+	caseModifierSpans           []splTokenSpan
+	aliasJoinActive             bool
+	groupByFields               []string          // Fields from stats BY clauses
+	aggregations                []Aggregation     // Aggregations computed by stats-like commands
+	computedFields              map[string]string // Fields created by eval commands: computed field -> source field
+	computedFieldStages         map[string]int    // Stage at which each current computed-field binding was defined
+	computedFieldActive         map[string]bool   // Current flat-binding evidence; historical map remains unchanged
+	computedFieldRenamed        map[string]bool   // Whether a current alias depends on a possibly absent source field
+	opaqueStatsStage            int               // Latest opaque tstats/mstats stage that hides earlier flat bindings
+	currentOutputFields         map[string]bool   // Ordered, finite field evidence after the latest opaque stats stage
+	statsOutputNameUnknown      map[antlr.ParserRuleContext]bool
+	wildcardOutputPrefixes      map[int]map[string]bool // Generated-name prefixes for implicit wildcard stats functions by stage
+	wildcardOutputAliases       map[int]map[string]bool // Authored AS patterns whose wildcard output semantics are unknown
+	unknownOutputStages         map[int]bool
+	inStatsSourceCommand        int
+	fieldAliases                map[string]string // Rename mappings: new name -> original name
+	commands                    []string          // Commands used in the query (stats, eventstats, etc.)
+	joins                       []JoinInfo        // Extracted join info
+	subsearches                 []*ParseResult    // Direct subsearch parse results
+	currentStage                int               // PipeStage of the owned stage being walked
+	nextStage                   int               // advanced by every stage, subsearch stages included
+	stageNumbers                map[*PipelineStageContext]int
+	subsearchIndices            map[*SubsearchContext]int
+	dataflowOwners              []dataflowOwnerFrame
+	ownerByContext              map[antlr.ParserRuleContext]int
+	canonicalChildren           map[antlr.ParserRuleContext]string
+	inSubsearch                 int // depth of subsearch nesting
+	inFunctionCall              int // depth of function call nesting (eval, count, etc.)
+	inStatsFunction             int // depth of stats function nesting (count(), sum(), etc.)
+	inEvalCommand               int // depth of expressions that do not define global event filters (eval, fieldformat, head)
+	inWhereCommand              int // depth of where command predicates
+	negated                     bool
+	lastLogicalOp               string
+	errors                      []string
+	tokenStream                 *antlr.CommonTokenStream // Needed to extract subsearch text
+	originalQuery               string                   // Original query string for text extraction
+	sourceMap                   splSourceMap
 }
 
 // errorListener collects parse errors
@@ -2269,7 +2272,12 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		budget.step()
 		if child != nil && child.invalidStatsOption {
 			extractor.invalidStatsOption = true
-			extractor.errors = append(extractor.errors, "invalid or unsupported stats option in subsearch")
+			message := "invalid or unsupported stats option in subsearch"
+			if child.invalidStreamstatsOption {
+				extractor.invalidStreamstatsOption = true
+				message = "invalid or unsupported streamstats option in subsearch"
+			}
+			extractor.errors = append(extractor.errors, message)
 			break
 		}
 	}
@@ -2302,7 +2310,7 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		rawConditions = append(rawConditions, condition)
 	}
 	unsupportedSearchOperand := hasUnsupportedSearchOperand(tree, budget)
-	incomplete := unsupportedSearchOperand || unparsed || extractor.unsupportedIndexTimeSearch || extractor.unsupportedCaseModifier || extractor.invalidStatsOption
+	incomplete := unsupportedSearchOperand || unparsed || extractor.unsupportedIndexTimeSearch || extractor.unsupportedCaseModifier || extractor.invalidStatsOption || extractor.unsupportedStreamstatsReset
 	var rawExpression *ConditionExpression
 	if !incomplete {
 		var missingAtom bool
@@ -2379,7 +2387,10 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 			warning = "boolean expression unavailable: CASE()/TERM() search directives cannot be represented"
 		}
 		if extractor.invalidStatsOption {
-			warning = "boolean expression unavailable: invalid or unsupported stats option"
+			warning = "boolean expression unavailable: invalid or unsupported aggregation option"
+		}
+		if extractor.unsupportedStreamstatsReset {
+			warning = "boolean expression unavailable: streamstats reset expression is not validated"
 		}
 		if unparsed {
 			warning = "boolean expression unavailable: the parser stopped before the end of the query"
@@ -2388,26 +2399,27 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 	}
 	warnings = append(warnings, dataflowWarnings...)
 	result = &ParseResult{
-		Dataflow:             dataflow,
-		ExpressionIncomplete: incomplete,
-		Warnings:             warnings,
-		Conditions:           conditions,
-		Expression:           expression,
-		GroupByFields:        extractor.groupByFields,
-		Aggregations:         extractor.aggregations,
-		ComputedFields:       extractor.computedFields,
-		computedFieldStages:  extractor.computedFieldStages,
-		computedFieldActive:  extractor.computedFieldActive,
-		computedFieldRenamed: extractor.computedFieldRenamed,
-		opaqueStatsStage:     extractor.opaqueStatsStage,
-		hasOpaqueStatsStage:  extractor.opaqueStatsStage >= 0,
-		invalidStatsOption:   extractor.invalidStatsOption,
-		currentOutputFields:  extractor.currentOutputFields,
-		FieldAliases:         extractor.fieldAliases,
-		Commands:             extractor.commands,
-		Joins:                extractor.joins,
-		Subsearches:          extractor.subsearches,
-		Errors:               allErrors,
+		Dataflow:                 dataflow,
+		ExpressionIncomplete:     incomplete,
+		Warnings:                 warnings,
+		Conditions:               conditions,
+		Expression:               expression,
+		GroupByFields:            extractor.groupByFields,
+		Aggregations:             extractor.aggregations,
+		ComputedFields:           extractor.computedFields,
+		computedFieldStages:      extractor.computedFieldStages,
+		computedFieldActive:      extractor.computedFieldActive,
+		computedFieldRenamed:     extractor.computedFieldRenamed,
+		opaqueStatsStage:         extractor.opaqueStatsStage,
+		hasOpaqueStatsStage:      extractor.opaqueStatsStage >= 0,
+		invalidStatsOption:       extractor.invalidStatsOption,
+		invalidStreamstatsOption: extractor.invalidStreamstatsOption,
+		currentOutputFields:      extractor.currentOutputFields,
+		FieldAliases:             extractor.fieldAliases,
+		Commands:                 extractor.commands,
+		Joins:                    extractor.joins,
+		Subsearches:              extractor.subsearches,
+		Errors:                   allErrors,
 	}
 	return finalizeSPLDataflowResult(result, budget)
 }
@@ -3845,6 +3857,7 @@ func (e *conditionExtractor) EnterStreamstatsCommand(ctx *StreamstatsCommandCont
 	if !e.ownsDataflow(ctx) {
 		return
 	}
+	e.validateStreamstatsOptions(ctx.AllStreamstatsOption())
 	e.cacheImplicitWildcardOutputPrefixes(e.currentStage, ctx.AllStatsFunction())
 	e.commands = append(e.commands, "streamstats")
 	e.extractByFields(ctx.FieldList())

@@ -897,6 +897,10 @@ func (b *splDataflowBuilder) stageEffect(ctx *PipelineStageContext, stage *Dataf
 		}
 		stage.OutputScopeID = b.scope("inherit", input, stage.BindingIDs, removed)
 	case ctx.StatsCommand() != nil, ctx.EventstatsCommand() != nil, ctx.StreamstatsCommand() != nil:
+		if ctx.StreamstatsCommand() != nil && streamstatsHasReset(ctx.StreamstatsCommand().AllStreamstatsOption(), b.budget) {
+			b.opaque(stage, input)
+			return
+		}
 		stage.Effect = "aggregate"
 		var functions []IStatsFunctionContext
 		var groups IFieldListContext
