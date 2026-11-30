@@ -178,3 +178,16 @@ func TestStreamstatsTimeWindowCalendarValues(t *testing.T) {
 		}
 	}
 }
+
+func TestStreamstatsOptionsDoNotClaimMacroOrQuotedText(t *testing.T) {
+	quoted := `search index=main | streamstats count as n | where x="reset_after=bogus"`
+	p, s := ExtractConditions(quoted), AnalyzeQuery(quoted)
+	if len(p.Errors)+len(s.Errors) != 0 || p.ExpressionIncomplete || s.ExpressionIncomplete || p.Dataflow == nil || !p.Dataflow.Complete || s.Dataflow == nil || !s.Dataflow.Complete {
+		t.Fatalf("quoted value misclassified: %+v / %+v", p, s)
+	}
+	macro := "search index=main | streamstats count as n | eval out=`macro()`"
+	p, s = ExtractConditions(macro), AnalyzeQuery(macro)
+	if !p.ExpressionIncomplete || !s.ExpressionIncomplete || strings.Contains(strings.Join(p.Errors, " "), "streamstats option") || strings.Contains(strings.Join(s.Errors, " "), "streamstats option") {
+		t.Fatalf("macro scope misclassified: %+v / %+v", p, s)
+	}
+}
