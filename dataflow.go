@@ -609,6 +609,9 @@ func (b *splDataflowBuilder) stageCommand(ctx *PipelineStageContext, stage *Data
 	switch {
 	case ctx.SearchCommand() != nil:
 		stage.Command = "search"
+		if command := splUnmodeledPipelineCommand(ctx, b.budget); command != "" {
+			stage.Command = command
+		}
 	case ctx.WhereCommand() != nil:
 		stage.Command = "where"
 	case ctx.EvalCommand() != nil:
@@ -750,6 +753,10 @@ func (b *splDataflowBuilder) stageEffect(ctx *PipelineStageContext, stage *Dataf
 		// following field references are exact.
 		b.opaque(stage, input)
 	case ctx.SearchCommand() != nil:
+		if splUnmodeledPipelineCommand(ctx, b.budget) != "" || splSearchCommandMacro(ctx, b.budget) {
+			b.opaque(stage, input)
+			return
+		}
 		if searchHasIndexTimeModifier(ctx.SearchCommand(), ctx.SearchCommand(), b.budget) {
 			b.opaque(stage, input)
 			return
@@ -1672,4 +1679,64 @@ func closedDataflowOutputFields(flow *QueryDataflow, budget *parseBudget) (map[s
 		id = scope.ParentID
 	}
 	return nil, false
+}
+
+// splUnmodeledPipelineCommand distinguishes the command-shaped part of the
+// search fallback from real field predicates and quoted/fulltext searches.
+// Scope is local to each query; an initial implicit search remains a search.
+func splUnmodeledPipelineCommand(ctx IPipelineStageContext, budget *parseBudget) string {
+	search := ctx.SearchCommand()
+	if search == nil || !implicitPipelineCommand(search, budget) || search.SearchExpression() == nil {
+		return ""
+	}
+	var first ISearchTermContext
+	for _, child := range search.SearchExpression().GetChildren() {
+		budget.step()
+		if _, logical := child.(ILogicalOpContext); logical {
+			return ""
+		}
+		if term, ok := child.(ISearchTermContext); ok {
+			if first == nil {
+				first = term
+			} else if term.GetStart().GetStart() == first.GetStop().GetStop()+1 {
+				return ""
+			}
+		}
+	}
+	if first != nil && first.BareWord() != nil && first.BareWord().IDENTIFIER() != nil {
+		name := strings.ToLower(first.BareWord().IDENTIFIER().GetText())
+		// These names have existing resource contracts or stricter
+		// dedicated recognizers; do not bypass their validation with fallback metadata.
+		if name == "outputlookup" || name == "collect" || name == "regex" || name == "reverse" || name == "filldown" {
+			return ""
+		}
+		return name
+	}
+	return ""
+}
+
+// Unresolved macros can expand to arbitrary SPL, including pipeline commands.
+// Visit only this search's terms; child queries own their own field scopes.
+func splSearchCommandMacro(ctx IPipelineStageContext, budget *parseBudget) bool {
+	search := ctx.SearchCommand()
+	if search == nil || search.SearchExpression() == nil {
+		return false
+	}
+	var containsMacro func(antlr.Tree) bool
+	containsMacro = func(node antlr.Tree) bool {
+		budget.step()
+		if _, nested := node.(ISubsearchContext); nested {
+			return false
+		}
+		if term, ok := node.(ISearchTermContext); ok && term.MACRO() != nil {
+			return true
+		}
+		for _, child := range node.GetChildren() {
+			if containsMacro(child) {
+				return true
+			}
+		}
+		return false
+	}
+	return containsMacro(search.SearchExpression())
 }
