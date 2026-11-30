@@ -79,26 +79,27 @@ type ScalarPredicate struct {
 
 // ParseResult contains all conditions extracted from the query
 type ParseResult struct {
-	Dataflow             *QueryDataflow       `json:"dataflow,omitempty"`
-	Conditions           []Condition          `json:"conditions"`
-	Expression           *ConditionExpression `json:"expression,omitempty"`
-	ExpressionIncomplete bool                 `json:"expression_incomplete,omitempty"`
-	Warnings             []string             `json:"warnings,omitempty"`
-	GroupByFields        []string             `json:"group_by_fields,omitempty"` // Fields from stats/eventstats/streamstats BY clauses
-	Aggregations         []Aggregation        `json:"aggregations,omitempty"`    // Aggregations computed by stats-like commands, in query order
-	ComputedFields       map[string]string    `json:"computed_fields,omitempty"` // Map of computed field name -> source field (from eval/rex)
-	FieldAliases         map[string]string    `json:"field_aliases,omitempty"`   // Map of new name -> original name (from rename)
-	Commands             []string             `json:"commands,omitempty"`        // List of commands used in the query (stats, eventstats, etc.)
-	Joins                []JoinInfo           `json:"joins,omitempty"`           // Extracted join/append info
-	Subsearches          []*ParseResult       `json:"subsearches,omitempty"`     // Recursively parsed direct subsearches
-	Errors               []string             `json:"errors,omitempty"`
-	computedFieldStages  map[string]int
-	computedFieldActive  map[string]bool
-	computedFieldRenamed map[string]bool
-	opaqueStatsStage     int
-	hasOpaqueStatsStage  bool
-	invalidStatsOption   bool
-	currentOutputFields  map[string]bool // Proven final fields after the latest opaque stats stage
+	Dataflow                 *QueryDataflow       `json:"dataflow,omitempty"`
+	Conditions               []Condition          `json:"conditions"`
+	Expression               *ConditionExpression `json:"expression,omitempty"`
+	ExpressionIncomplete     bool                 `json:"expression_incomplete,omitempty"`
+	Warnings                 []string             `json:"warnings,omitempty"`
+	GroupByFields            []string             `json:"group_by_fields,omitempty"` // Fields from stats/eventstats/streamstats BY clauses
+	Aggregations             []Aggregation        `json:"aggregations,omitempty"`    // Aggregations computed by stats-like commands, in query order
+	ComputedFields           map[string]string    `json:"computed_fields,omitempty"` // Map of computed field name -> source field (from eval/rex)
+	FieldAliases             map[string]string    `json:"field_aliases,omitempty"`   // Map of new name -> original name (from rename)
+	Commands                 []string             `json:"commands,omitempty"`        // List of commands used in the query (stats, eventstats, etc.)
+	Joins                    []JoinInfo           `json:"joins,omitempty"`           // Extracted join/append info
+	Subsearches              []*ParseResult       `json:"subsearches,omitempty"`     // Recursively parsed direct subsearches
+	Errors                   []string             `json:"errors,omitempty"`
+	computedFieldStages      map[string]int
+	computedFieldActive      map[string]bool
+	computedFieldRenamed     map[string]bool
+	opaqueStatsStage         int
+	hasOpaqueStatsStage      bool
+	invalidStatsOption       bool
+	invalidStreamstatsOption bool
+	currentOutputFields      map[string]bool // Proven final fields after the latest opaque stats stage
 }
 
 // Aggregation is one stats-like calculation and any output column it names.
@@ -232,6 +233,7 @@ type conditionExtractor struct {
 	unsupportedIndexTimeSearch bool
 	unsupportedCaseModifier    bool
 	invalidStatsOption         bool
+	invalidStreamstatsOption   bool
 	caseModifierSpans          []splTokenSpan
 	aliasJoinActive            bool
 	groupByFields              []string          // Fields from stats BY clauses
@@ -2269,7 +2271,12 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		budget.step()
 		if child != nil && child.invalidStatsOption {
 			extractor.invalidStatsOption = true
-			extractor.errors = append(extractor.errors, "invalid or unsupported stats option in subsearch")
+			message := "invalid or unsupported stats option in subsearch"
+			if child.invalidStreamstatsOption {
+				extractor.invalidStreamstatsOption = true
+				message = "invalid or unsupported streamstats option in subsearch"
+			}
+			extractor.errors = append(extractor.errors, message)
 			break
 		}
 	}
@@ -2379,7 +2386,7 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 			warning = "boolean expression unavailable: CASE()/TERM() search directives cannot be represented"
 		}
 		if extractor.invalidStatsOption {
-			warning = "boolean expression unavailable: invalid or unsupported stats option"
+			warning = "boolean expression unavailable: invalid or unsupported aggregation option"
 		}
 		if unparsed {
 			warning = "boolean expression unavailable: the parser stopped before the end of the query"
@@ -2388,26 +2395,27 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 	}
 	warnings = append(warnings, dataflowWarnings...)
 	result = &ParseResult{
-		Dataflow:             dataflow,
-		ExpressionIncomplete: incomplete,
-		Warnings:             warnings,
-		Conditions:           conditions,
-		Expression:           expression,
-		GroupByFields:        extractor.groupByFields,
-		Aggregations:         extractor.aggregations,
-		ComputedFields:       extractor.computedFields,
-		computedFieldStages:  extractor.computedFieldStages,
-		computedFieldActive:  extractor.computedFieldActive,
-		computedFieldRenamed: extractor.computedFieldRenamed,
-		opaqueStatsStage:     extractor.opaqueStatsStage,
-		hasOpaqueStatsStage:  extractor.opaqueStatsStage >= 0,
-		invalidStatsOption:   extractor.invalidStatsOption,
-		currentOutputFields:  extractor.currentOutputFields,
-		FieldAliases:         extractor.fieldAliases,
-		Commands:             extractor.commands,
-		Joins:                extractor.joins,
-		Subsearches:          extractor.subsearches,
-		Errors:               allErrors,
+		Dataflow:                 dataflow,
+		ExpressionIncomplete:     incomplete,
+		Warnings:                 warnings,
+		Conditions:               conditions,
+		Expression:               expression,
+		GroupByFields:            extractor.groupByFields,
+		Aggregations:             extractor.aggregations,
+		ComputedFields:           extractor.computedFields,
+		computedFieldStages:      extractor.computedFieldStages,
+		computedFieldActive:      extractor.computedFieldActive,
+		computedFieldRenamed:     extractor.computedFieldRenamed,
+		opaqueStatsStage:         extractor.opaqueStatsStage,
+		hasOpaqueStatsStage:      extractor.opaqueStatsStage >= 0,
+		invalidStatsOption:       extractor.invalidStatsOption,
+		invalidStreamstatsOption: extractor.invalidStreamstatsOption,
+		currentOutputFields:      extractor.currentOutputFields,
+		FieldAliases:             extractor.fieldAliases,
+		Commands:                 extractor.commands,
+		Joins:                    extractor.joins,
+		Subsearches:              extractor.subsearches,
+		Errors:                   allErrors,
 	}
 	return finalizeSPLDataflowResult(result, budget)
 }
@@ -3845,6 +3853,7 @@ func (e *conditionExtractor) EnterStreamstatsCommand(ctx *StreamstatsCommandCont
 	if !e.ownsDataflow(ctx) {
 		return
 	}
+	e.validateStreamstatsOptions(ctx.AllStreamstatsOption())
 	e.cacheImplicitWildcardOutputPrefixes(e.currentStage, ctx.AllStatsFunction())
 	e.commands = append(e.commands, "streamstats")
 	e.extractByFields(ctx.FieldList())

@@ -211,6 +211,17 @@ consumers interpreting the pipeline need to use that source as well as the
 aggregate bindings. Unknown or invalid option forms are not treated as a
 fully parsed stage.
 
+`streamstats` accepts `current`, `global`, `allnum`, and `reset_on_change`
+Boolean options, an integer `window`, and a time-span `time_window` in its
+recognized option positions, including after a `BY` clause. Unknown or
+malformed recognized options produce diagnostics and do not produce a complete
+expression or dataflow graph. A recognized single-token quoted, parenthesized
+`reset_before` or `reset_after` retains the stage source but makes its dataflow
+opaque: a reset can depend on fields produced within the same stage. The
+split-quoted reset expressions shown in Splunk's documentation remain
+unsupported and report an incomplete expression. Option validation checks
+recognized syntax and types; it does not enforce deployment-specific limits.
+
 `ComputedFields` and `FieldAliases` summarize final names for compatibility.
 Use the per-occurrence binding references for historical field lookup.
 
