@@ -61,7 +61,7 @@ func TestStreamstatsResetOpacityJSONAndContext(t *testing.T) {
 	} {
 		query := `search index=main | ` + stage + ` | where n>1`
 		p, s := ExtractConditionsContext(context.Background(), query), AnalyzeQueryContext(context.Background(), query)
-		if len(p.Errors)+len(s.Errors) != 0 || p.ExpressionIncomplete || s.ExpressionIncomplete {
+		if len(p.Errors)+len(s.Errors) != 0 || !p.ExpressionIncomplete || !s.ExpressionIncomplete || p.Expression != nil || s.Expression != nil {
 			t.Errorf("%s: %v / %v", stage, p.Errors, s.Errors)
 		}
 		for name, conditions := range map[string][]Condition{"extract": p.Conditions, "analyze": s.Conditions} {
@@ -143,5 +143,38 @@ func TestStreamstatsOptionSharedOutputLimit(t *testing.T) {
 	p = extractConditionsContext(context.Background(), q, limits)
 	if !strings.Contains(strings.Join(p.Errors, " "), "output items") || p.Dataflow != nil || p.Expression != nil {
 		t.Fatalf("limit leaked partial data: %+v", p)
+	}
+}
+
+func TestStreamstatsResetPayloadIsNotCertified(t *testing.T) {
+	for _, reset := range []string{`reset_after="(n >)"`, `reset_after="(()"`, `reset_after="(n>1)"`} {
+		q := `search index=main | streamstats count as n ` + reset + ` | where n>1`
+		p, s := ExtractConditions(q), AnalyzeQuery(q)
+		for name, x := range map[string]struct {
+			incomplete bool
+			warnings   []string
+			flow       *QueryDataflow
+		}{"extract": {p.ExpressionIncomplete, p.Warnings, p.Dataflow}, "analyze": {s.ExpressionIncomplete, s.Warnings, s.Dataflow}} {
+			if !x.incomplete || !strings.Contains(strings.Join(x.warnings, " "), "reset") || x.flow == nil || x.flow.Complete || x.flow.Stages[1].Effect != "opaque" {
+				t.Errorf("%s %s silently certified: %+v", name, reset, x)
+			}
+		}
+	}
+}
+
+func TestStreamstatsTimeWindowCalendarValues(t *testing.T) {
+	for _, value := range []string{"1mon", "2mon", "3mon", "4mon", "6mon", "12mon", "1q", "2q", "4q"} {
+		q := `search index=main | streamstats time_window=` + value + ` count as n`
+		p := ExtractConditions(q)
+		if len(p.Errors) > 0 || p.Dataflow == nil || !p.Dataflow.Complete {
+			t.Errorf("valid %s: %+v", value, p)
+		}
+	}
+	for _, value := range []string{"0s", "5mon", "3q"} {
+		q := `search index=main | streamstats time_window=` + value + ` count as n`
+		p, s := ExtractConditions(q), AnalyzeQuery(q)
+		if len(p.Errors) == 0 || !p.ExpressionIncomplete || len(s.Errors) == 0 || !s.ExpressionIncomplete {
+			t.Errorf("invalid %s certified: %v / %v", value, p.Errors, s.Errors)
+		}
 	}
 }

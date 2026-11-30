@@ -42,6 +42,9 @@ func (e *conditionExtractor) validateStreamstatsOptions(options []IStreamstatsOp
 			// The dataflow builder treats all recognized reset expressions as opaque.
 			value = strings.TrimSpace(value)
 			valid = option.QUOTED_STRING() != nil && len(value) > 2 && value[0] == '(' && value[len(value)-1] == ')'
+			if valid {
+				e.unsupportedStreamstatsReset = true
+			}
 		}
 		if !valid {
 			e.errors = append(e.errors, "invalid or unsupported streamstats option")
@@ -62,8 +65,16 @@ func streamstatsSpan(value string) bool {
 	if i == 0 || i == len(value) {
 		return false
 	}
+	quantity := strings.TrimLeft(value[:i], "0")
+	if quantity == "" {
+		return false
+	}
 	switch value[i:] {
-	case "s", "sec", "secs", "second", "seconds", "m", "min", "mins", "minute", "minutes", "h", "hr", "hrs", "hour", "hours", "d", "day", "days", "w", "week", "weeks", "mon", "month", "months", "q", "qtr", "qtrs", "quarter", "quarters", "y", "yr", "yrs", "year", "years", "us", "ms", "cs", "ds", "M":
+	case "mon", "month", "months":
+		return quantity == "1" || quantity == "2" || quantity == "3" || quantity == "4" || quantity == "6" || quantity == "12"
+	case "q", "qtr", "qtrs", "quarter", "quarters":
+		return quantity == "1" || quantity == "2" || quantity == "4"
+	case "s", "sec", "secs", "second", "seconds", "m", "min", "mins", "minute", "minutes", "h", "hr", "hrs", "hour", "hours", "d", "day", "days", "w", "week", "weeks", "y", "yr", "yrs", "year", "years", "us", "ms", "cs", "ds", "M":
 		return true
 	default:
 		return false
