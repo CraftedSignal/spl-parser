@@ -9,7 +9,7 @@ import (
 )
 
 func TestAddtotalsRowBindingFlowsThroughBothAPIsAndJSON(t *testing.T) {
-	query := `| makeresults | eval Grand=stale, a=1, b=2 | addtotals a b fieldname=Grand | where Grand>2`
+	query := `* | eval Grand=stale, a=1, b=2 | addtotals a b fieldname=Grand | where Grand>2`
 	parsed, semantic := ExtractConditions(query), AnalyzeQuery(query)
 	for api, result := range map[string]struct {
 		flow       *QueryDataflow

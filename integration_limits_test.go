@@ -12,7 +12,7 @@ import (
 func TestSearchGroupingScansShareWorkBudget(t *testing.T) {
 	expression := splSearchExpressionForTest(t, `alpha* beta gamma`)
 	term := expression.AllSearchTerm()[0]
-	for _, name := range []string{"unsupported operands", "bare word span", "predicate ancestry"} {
+	for _, name := range []string{"unsupported operands", "bare word span", "predicate ancestry", "macro dataflow scan"} {
 		t.Run(name, func(t *testing.T) {
 			limits := defaultParseLimits()
 			limits.maxWork = 0
@@ -31,6 +31,8 @@ func TestSearchGroupingScansShareWorkBudget(t *testing.T) {
 				searchBareWordSpan(term.BareWord(), budget)
 			case "predicate ancestry":
 				bareWordIsSearchPredicate(term.BareWord(), budget)
+			case "macro dataflow scan":
+				splSearchCommandMacro(splParserForTest(t, "search x=1").Root().Query().PipelineStage(0), budget)
 			}
 		})
 	}
@@ -47,7 +49,10 @@ func TestConcurrentContextRequestsKeepBudgetsIndependent(t *testing.T) {
 				t.Fatalf("canceled extraction returned partial output: %#v", failed)
 			}
 			semantic := AnalyzeQueryContext(context.Background(), keyword+" OR beta gamma `unknown`")
-			if len(semantic.Errors) != 0 || len(semantic.Conditions) != 3 || semantic.Expression != nil || len(semantic.Warnings) != 1 {
+			if len(semantic.Errors) != 0 || len(semantic.Conditions) != 3 || semantic.Expression != nil || len(semantic.Warnings) != 2 ||
+				!strings.HasPrefix(semantic.Warnings[0], "boolean expression unavailable") ||
+				!strings.HasPrefix(semantic.Warnings[1], "dataflow:unsupported_stage_dataflow:") ||
+				semantic.Dataflow == nil || semantic.Dataflow.Complete {
 				t.Fatalf("independent semantic request lost search semantics: %#v", semantic)
 			}
 			// The macro makes expression ancestry incomplete, so all portable

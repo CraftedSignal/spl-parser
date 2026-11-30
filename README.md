@@ -117,6 +117,13 @@ projection when scalars occur. Malformed or unresolved syntax still reports
 `ExpressionIncomplete`; resource entries such as `_spl.outputlookup` do not
 become expression leaves.
 
+`Expression` composes modeled search and where predicates within their query
+scope. `ExpressionIncomplete` measures that predicate coverage; it does not
+promise to include every Boolean subexpression inside command arguments (such
+as transaction start/end conditions), or to describe the result of executing
+the whole pipeline. Preserve command-local semantics through authored stage
+source and honor opaque dataflow stages before applying predicates to events.
+
 Field-qualified `CASE(...)` and `TERM(...)` directives in search predicates
 have different meanings: `CASE(...)` requests case-sensitive matching, while
 `TERM(...)` treats its contents as one indexed term, including minor breakers.
@@ -164,7 +171,16 @@ are referenced through paths such as `joins/0` and `subsearches/0`.
 Check `Dataflow.Complete` before using these scopes to plan field access.
 An opaque stage retains its source and emits a `dataflow:` warning and a
 machine-readable diagnostic; later field references through its output have
-unknown provenance. `ExpressionIncomplete` remains a separate indicator of
+unknown provenance. Unmodeled command-shaped stages accepted through the search
+fallback, such as `map`, `iplocation`, `appendcols`, and a leading-pipe
+`makeresults`, retain their command names and have opaque dataflow. Explicit
+searches and field comparisons remain search stages. Existing resource sinks
+and commands with stricter dedicated recognizers retain their own contracts.
+Unresolved macros in search terms make that search's dataflow opaque because
+the expansion can introduce pipeline commands; its command metadata remains
+`search`. Backticks inside quoted strings or comments do not trigger macro
+opacity.
+`ExpressionIncomplete` remains a separate indicator of
 predicate coverage, and `SemanticQuery` carries it unchanged. A complete
 dataflow describes binding and rowset order; it does not certify that a
 backend can evaluate every expression or command. `Aggregations` are also
