@@ -97,6 +97,7 @@ type ParseResult struct {
 	computedFieldRenamed map[string]bool
 	opaqueStatsStage     int
 	hasOpaqueStatsStage  bool
+	invalidStatsOption   bool
 	currentOutputFields  map[string]bool // Proven final fields after the latest opaque stats stage
 }
 
@@ -230,6 +231,7 @@ type conditionExtractor struct {
 	scalarDepth                int
 	unsupportedIndexTimeSearch bool
 	unsupportedCaseModifier    bool
+	invalidStatsOption         bool
 	caseModifierSpans          []splTokenSpan
 	aliasJoinActive            bool
 	groupByFields              []string          // Fields from stats BY clauses
@@ -2260,6 +2262,17 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 	antlr.ParseTreeWalkerDefault.Walk(extractor, tree)
 	budget.check()
 	extractor.checkOutput()
+	// An invalid option in a child leaves that child's dataflow unavailable.
+	// Preserve its actual diagnostic instead of attempting to build a parent
+	// graph that would fail with a misleading source-association error.
+	for _, child := range extractor.subsearches {
+		budget.step()
+		if child != nil && child.invalidStatsOption {
+			extractor.invalidStatsOption = true
+			extractor.errors = append(extractor.errors, "invalid or unsupported stats option in subsearch")
+			break
+		}
+	}
 
 	// Combine errors
 	allErrors := append(lexerErrors.errors, parserErrors.errors...)
@@ -2289,7 +2302,7 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		rawConditions = append(rawConditions, condition)
 	}
 	unsupportedSearchOperand := hasUnsupportedSearchOperand(tree, budget)
-	incomplete := unsupportedSearchOperand || unparsed || extractor.unsupportedIndexTimeSearch || extractor.unsupportedCaseModifier
+	incomplete := unsupportedSearchOperand || unparsed || extractor.unsupportedIndexTimeSearch || extractor.unsupportedCaseModifier || extractor.invalidStatsOption
 	var rawExpression *ConditionExpression
 	if !incomplete {
 		var missingAtom bool
@@ -2340,7 +2353,7 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		conditions, indexMap = deduplicateConditionsWithIndexMap(combined, budget)
 		expression = remapConditionExpression(expression, indexMap, budget)
 	}
-	if recoveredWithPortableExtraction && !containsScalarExpression(expression) && !extractor.aliasJoinActive {
+	if recoveredWithPortableExtraction && !containsScalarExpression(expression) && !extractor.aliasJoinActive && !extractor.invalidStatsOption {
 		allErrors = nil
 		// The regex recovery cannot vouch for the syntax the grammar rejected.
 		incomplete = true
@@ -2365,6 +2378,9 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		if extractor.unsupportedCaseModifier {
 			warning = "boolean expression unavailable: CASE()/TERM() search directives cannot be represented"
 		}
+		if extractor.invalidStatsOption {
+			warning = "boolean expression unavailable: invalid or unsupported stats option"
+		}
 		if unparsed {
 			warning = "boolean expression unavailable: the parser stopped before the end of the query"
 		}
@@ -2385,6 +2401,7 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		computedFieldRenamed: extractor.computedFieldRenamed,
 		opaqueStatsStage:     extractor.opaqueStatsStage,
 		hasOpaqueStatsStage:  extractor.opaqueStatsStage >= 0,
+		invalidStatsOption:   extractor.invalidStatsOption,
 		currentOutputFields:  extractor.currentOutputFields,
 		FieldAliases:         extractor.fieldAliases,
 		Commands:             extractor.commands,
@@ -3784,6 +3801,11 @@ func (e *conditionExtractor) EnterStatsCommand(ctx *StatsCommandContext) {
 	if !e.ownsDataflow(ctx) {
 		return
 	}
+	byToken := -1
+	if ctx.BY() != nil {
+		byToken = ctx.BY().GetSymbol().GetTokenIndex()
+	}
+	e.validateStatsOptions("stats", ctx.AllStreamstatsOption(), ctx.AllStatsFunction(), byToken)
 	if e.cacheImplicitWildcardOutputPrefixes(e.currentStage, ctx.AllStatsFunction()) {
 		e.markUnknownOutputStage()
 		e.markOpaqueStatsStage()
@@ -3812,6 +3834,7 @@ func (e *conditionExtractor) EnterEventstatsCommand(ctx *EventstatsCommandContex
 	if !e.ownsDataflow(ctx) {
 		return
 	}
+	e.validateStatsOptions("eventstats", ctx.AllStreamstatsOption(), ctx.AllStatsFunction(), -1)
 	e.cacheImplicitWildcardOutputPrefixes(e.currentStage, ctx.AllStatsFunction())
 	e.commands = append(e.commands, "eventstats")
 	e.extractByFields(ctx.FieldList())
