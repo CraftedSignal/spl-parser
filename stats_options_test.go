@@ -68,10 +68,10 @@ func TestStatsOptionsRejectUnknownOrMalformed(t *testing.T) {
 	for _, stage := range []string{`stats madeup=1 count by host`, `stats allnum=maybe avg(bytes) AS n by host`, `stats partitions=-1 count by host`, `stats count by host dedup_splitvals=maybe`, `eventstats partitions=2 count by host`} {
 		q := `search index=main | ` + stage + ` | where host="x"`
 		p, s := ExtractConditions(q), AnalyzeQuery(q)
-		if !p.ExpressionIncomplete || p.Expression != nil || p.Dataflow != nil && p.Dataflow.Complete {
+		if (len(p.Errors) == 0 && !strings.Contains(stage, "partitions=-1")) || !p.ExpressionIncomplete || p.Expression != nil || p.Dataflow != nil && p.Dataflow.Complete {
 			t.Errorf("extract accepted %s: %+v", stage, p)
 		}
-		if !s.ExpressionIncomplete || s.Expression != nil || s.Dataflow != nil && s.Dataflow.Complete {
+		if (len(s.Errors) == 0 && !strings.Contains(stage, "partitions=-1")) || !s.ExpressionIncomplete || s.Expression != nil || s.Dataflow != nil && s.Dataflow.Complete {
 			t.Errorf("analyze accepted %s: %+v", stage, s)
 		}
 	}
@@ -171,6 +171,21 @@ func TestStatsOptionsShareWorkAndOutputBudgets(t *testing.T) {
 			if !strings.Contains(strings.Join(errors, " "), tc.name) {
 				t.Errorf("%s %s: %v", name, tc.name, errors)
 			}
+		}
+	}
+}
+
+func TestInvalidStatsOptionInSubsearchPreservesDiagnostic(t *testing.T) {
+	for _, query := range []string{
+		`search index=main | join host [search index=other | stats allnum=foo avg(bytes) as n by host | where n>1]`,
+		`search index=main [search index=other | stats allnum=foo avg(bytes) as n by host | where n>1]`,
+	} {
+		parsed, semantic := ExtractConditions(query), AnalyzeQuery(query)
+		if !strings.Contains(strings.Join(parsed.Errors, " "), "invalid or unsupported stats option") || !parsed.ExpressionIncomplete || parsed.Expression != nil || parsed.Dataflow != nil || len(parsed.Subsearches) == 0 || len(parsed.Subsearches[0].Errors) == 0 {
+			t.Errorf("extract: errors=%v incomplete=%t subsearches=%+v", parsed.Errors, parsed.ExpressionIncomplete, parsed.Subsearches)
+		}
+		if !strings.Contains(strings.Join(semantic.Errors, " "), "invalid or unsupported stats option") || !semantic.ExpressionIncomplete || semantic.Expression != nil || semantic.Dataflow != nil || len(semantic.Subsearches) == 0 || len(semantic.Subsearches[0].Errors) == 0 {
+			t.Errorf("analyze: errors=%v incomplete=%t subsearches=%+v", semantic.Errors, semantic.ExpressionIncomplete, semantic.Subsearches)
 		}
 	}
 }

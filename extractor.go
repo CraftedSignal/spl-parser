@@ -97,6 +97,7 @@ type ParseResult struct {
 	computedFieldRenamed map[string]bool
 	opaqueStatsStage     int
 	hasOpaqueStatsStage  bool
+	invalidStatsOption   bool
 	currentOutputFields  map[string]bool // Proven final fields after the latest opaque stats stage
 }
 
@@ -2261,6 +2262,17 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 	antlr.ParseTreeWalkerDefault.Walk(extractor, tree)
 	budget.check()
 	extractor.checkOutput()
+	// An invalid option in a child leaves that child's dataflow unavailable.
+	// Preserve its actual diagnostic instead of attempting to build a parent
+	// graph that would fail with a misleading source-association error.
+	for _, child := range extractor.subsearches {
+		budget.step()
+		if child != nil && child.invalidStatsOption {
+			extractor.invalidStatsOption = true
+			extractor.errors = append(extractor.errors, "invalid or unsupported stats option in subsearch")
+			break
+		}
+	}
 
 	// Combine errors
 	allErrors := append(lexerErrors.errors, parserErrors.errors...)
@@ -2341,7 +2353,7 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		conditions, indexMap = deduplicateConditionsWithIndexMap(combined, budget)
 		expression = remapConditionExpression(expression, indexMap, budget)
 	}
-	if recoveredWithPortableExtraction && !containsScalarExpression(expression) && !extractor.aliasJoinActive {
+	if recoveredWithPortableExtraction && !containsScalarExpression(expression) && !extractor.aliasJoinActive && !extractor.invalidStatsOption {
 		allErrors = nil
 		// The regex recovery cannot vouch for the syntax the grammar rejected.
 		incomplete = true
@@ -2389,6 +2401,7 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		computedFieldRenamed: extractor.computedFieldRenamed,
 		opaqueStatsStage:     extractor.opaqueStatsStage,
 		hasOpaqueStatsStage:  extractor.opaqueStatsStage >= 0,
+		invalidStatsOption:   extractor.invalidStatsOption,
 		currentOutputFields:  extractor.currentOutputFields,
 		FieldAliases:         extractor.fieldAliases,
 		Commands:             extractor.commands,
