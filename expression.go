@@ -115,6 +115,14 @@ func (b *splExpressionBuilder) tree(node antlr.Tree) *ConditionExpression {
 	case ISubsearchContext:
 		return nil
 	case ISearchCommandContext:
+		if stage, ok := ctx.GetParent().(IPipelineStageContext); ok {
+			if recognized, valid := splAddinfoStage(stage, b.budget); recognized {
+				if !valid {
+					b.incomplete = true
+				}
+				return nil
+			}
+		}
 		if implicitPipelineCommand(ctx, b.budget) {
 			if !knownNonPredicatePipelineCommand(ctx.GetStart().GetText()) {
 				b.incomplete = true
@@ -123,6 +131,14 @@ func (b *splExpressionBuilder) tree(node antlr.Tree) *ConditionExpression {
 		}
 		return b.searchExpression(ctx.SearchExpression())
 	case IGenericCommandContext:
+		if stage, ok := ctx.GetParent().(IPipelineStageContext); ok {
+			if recognized, valid := splAddinfoStage(stage, b.budget); recognized {
+				if !valid {
+					b.incomplete = true
+				}
+				return nil
+			}
+		}
 		if !knownNonPredicatePipelineCommand(ctx.IDENTIFIER().GetText()) {
 			b.incomplete = true
 		}

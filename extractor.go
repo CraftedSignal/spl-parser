@@ -2406,6 +2406,9 @@ func (e *conditionExtractor) EnterPipelineStage(ctx *PipelineStageContext) {
 
 func (e *conditionExtractor) shouldInvalidateCurrentOutputFields(ctx *PipelineStageContext) bool {
 	e.budget.step()
+	if recognized, valid := splAddinfoStage(ctx, e.budget); recognized {
+		return !valid
+	}
 	if splExtractKVStage(ctx, e.budget) != "" {
 		return true
 	}
@@ -5367,6 +5370,9 @@ func classifyStage(stage IPipelineStageContext) string {
 }
 
 func classifyStageWithBudget(stage IPipelineStageContext, budget *parseBudget) string {
+	if recognized, _ := splAddinfoStage(stage, budget); recognized {
+		return "addinfo"
+	}
 	if command := splExtractKVStage(stage, budget); command != "" {
 		return command
 	}
