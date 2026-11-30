@@ -117,6 +117,13 @@ projection when scalars occur. Malformed or unresolved syntax still reports
 `ExpressionIncomplete`; resource entries such as `_spl.outputlookup` do not
 become expression leaves.
 
+Field-qualified `CASE(...)` and `TERM(...)` modifiers in search predicates
+retain case-sensitive search behavior that this predicate model cannot encode.
+Those predicates are omitted, `ExpressionIncomplete` is set, and a warning is
+returned; other predicates in the query remain available. Check nested
+subsearch results separately for their own completeness flags. See Splunk's
+[case and term matching reference](https://help.splunk.com/en/splunk-enterprise/search/search-manual/10.2/search-primer/use-case-and-term-to-match-phrases).
+
 `HasComplexWhereConditions` checks both flat conditions and preserved scalar
 leaves in this result's own `where` stages. It returns true for unevaluated
 scalars (including `len(user)>2`), the existing match/like/cidrmatch operators,
