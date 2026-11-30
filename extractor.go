@@ -2363,7 +2363,7 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 			warning = "boolean expression unavailable: search contains an unsupported macro or subsearch operand"
 		}
 		if extractor.unsupportedCaseModifier {
-			warning = "boolean expression unavailable: case-sensitive CASE()/TERM() search modifiers cannot be represented"
+			warning = "boolean expression unavailable: CASE()/TERM() search directives cannot be represented"
 		}
 		if unparsed {
 			warning = "boolean expression unavailable: the parser stopped before the end of the query"

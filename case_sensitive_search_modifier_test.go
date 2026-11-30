@@ -98,7 +98,7 @@ func TestCaseSensitiveSearchModifierControlsRemainSupported(t *testing.T) {
 				"extract": {ExtractConditions(query).ExpressionIncomplete, ExtractConditions(query).Warnings},
 				"analyze": {AnalyzeQuery(query).ExpressionIncomplete, AnalyzeQuery(query).Warnings},
 			} {
-				if result.incomplete || containsCaseModifierWarning(result.warnings) {
+				if result.incomplete || containsSearchDirectiveWarning(result.warnings) {
 					t.Fatalf("%s control was treated as a case-sensitive search modifier: %#v", name, result)
 				}
 			}
@@ -128,14 +128,14 @@ func TestCaseSensitiveSearchModifierScannerHonorsCancellationAndWorkBudget(t *te
 
 func assertCaseModifierIncomplete(t *testing.T, incomplete, hasExpression bool, warnings []string) {
 	t.Helper()
-	if !incomplete || hasExpression || !containsCaseModifierWarning(warnings) {
+	if !incomplete || hasExpression || !containsSearchDirectiveWarning(warnings) {
 		t.Fatalf("expected an incomplete expression with an actionable warning: incomplete=%t expression=%t warnings=%v", incomplete, hasExpression, warnings)
 	}
 }
 
-func containsCaseModifierWarning(warnings []string) bool {
+func containsSearchDirectiveWarning(warnings []string) bool {
 	for _, warning := range warnings {
-		if strings.Contains(warning, "case-sensitive CASE()/TERM()") {
+		if strings.Contains(warning, "CASE()/TERM() search directives cannot be represented") {
 			return true
 		}
 	}
