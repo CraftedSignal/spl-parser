@@ -372,3 +372,14 @@ existing default/true or append heuristics. This follows the
 and [SPL Boolean syntax](https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference/10.2/introduction/understanding-spl-syntax).
 A joined classification remains potential source provenance; it does not prove
 that the join matches an event or that a field survives subsequent commands.
+
+## Release batching
+
+To merge a change without publishing a release immediately, include
+`[defer release]` in the head commit message of the push to `main` or `master`
+(for a squash merge, include it in the squash commit subject or body). Validation
+jobs still run; only the semantic release job is skipped. The marker is
+case-insensitive and applies to that push's head commit, not earlier commits in
+the same push. A later unmarked push runs semantic release normally, considering
+conventional commits since the last release tag, including deferred changes.
+The marker does not cancel release jobs from earlier pushes.
