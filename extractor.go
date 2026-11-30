@@ -2909,7 +2909,7 @@ func (e *conditionExtractor) ExitStatsFunction(ctx *StatsFunctionContext) {
 	// authored AS text on the aggregation record, but do not make it look like
 	// a field produced by this stage. Unknown or duplicate prestats settings
 	// are treated the same way because they do not prove an output name.
-	candidate, _ := newAggregation(ctx, e.currentStage, false)
+	candidate, _ := newAggregation(ctx, e.currentStage, false, e.budget)
 	outputNameUnknown := e.statsFunctionOutputNameUnknown(ctx) || e.aliasMayMatchWildcardOutput(ctx, candidate.Column)
 
 	// If this stats function has an AS alias, register it as a computed field
@@ -2933,7 +2933,7 @@ func (e *conditionExtractor) ExitStatsFunction(ctx *StatsFunctionContext) {
 		}
 	}
 
-	if aggregation, ok := newAggregation(ctx, e.currentStage, outputNameUnknown); ok {
+	if aggregation, ok := newAggregation(ctx, e.currentStage, outputNameUnknown, e.budget); ok {
 		e.aggregations = append(e.aggregations, aggregation)
 		atUnknownOutputBarrier := e.currentStage == e.opaqueStatsStage && e.unknownOutputStages[e.currentStage]
 		atStatsBarrier := (aggregation.Command == "tstats" || aggregation.Command == "mstats") && e.currentStage == e.opaqueStatsStage
@@ -3355,7 +3355,7 @@ func (e *conditionExtractor) cacheStatsOutputNameUnknown(command antlr.ParserRul
 // newAggregation describes a stats-like function and the column it outputs.
 // Without an alias, Splunk names the column after the function as written,
 // e.g. count or dc(src).
-func newAggregation(ctx *StatsFunctionContext, stage int, outputNameUnknown bool) (Aggregation, bool) {
+func newAggregation(ctx *StatsFunctionContext, stage int, outputNameUnknown bool, budget *parseBudget) (Aggregation, bool) {
 	aggregation := Aggregation{PipeStage: stage}
 	switch ctx.GetParent().(type) {
 	case *StatsCommandContext:
@@ -3386,7 +3386,9 @@ func newAggregation(ctx *StatsFunctionContext, stage int, outputNameUnknown bool
 		argument := ""
 		if ctx.Expression() != nil {
 			argument = ctx.Expression().GetText()
-			if extractFirstFieldFromExpression(ctx.Expression()) == argument {
+			if field, ok := singleQuotedFieldReference(ctx.Expression(), budget); ok {
+				aggregation.Field = field
+			} else if extractFirstFieldFromExpression(ctx.Expression()) == argument {
 				aggregation.Field = argument
 			}
 		}
@@ -3408,6 +3410,46 @@ func newAggregation(ctx *StatsFunctionContext, stage int, outputNameUnknown bool
 	}
 	aggregation.AuthoredAlias = authoredAlias
 	return aggregation, true
+}
+
+// singleQuotedFieldReference recognizes only an expression whose complete
+// token stream is one single-quoted operand. In SPL, single quotes identify
+// field names; double-quoted operands and compound/function expressions are
+// not field references here.
+func singleQuotedFieldReference(expression IExpressionContext, budget *parseBudget) (string, bool) {
+	if expression == nil {
+		return "", false
+	}
+	var source string
+	valid := true
+	var visit func(antlr.Tree)
+	visit = func(node antlr.Tree) {
+		if node == nil || !valid {
+			return
+		}
+		budget.step()
+		if terminal, ok := node.(antlr.TerminalNode); ok {
+			token := terminal.GetSymbol()
+			text := token.GetText()
+			for range len(text) {
+				budget.step()
+			}
+			if token.GetTokenType() != SPLParserQUOTED_STRING || len(text) < 2 || text[0] != '\'' || text[len(text)-1] != '\'' || source != "" {
+				valid = false
+				return
+			}
+			source = text
+			return
+		}
+		for i := 0; i < node.GetChildCount(); i++ {
+			visit(node.GetChild(i))
+		}
+	}
+	visit(expression)
+	if !valid || source == "" {
+		return "", false
+	}
+	return decodeSPLQuotedOperand(source[1 : len(source)-1]), true
 }
 
 // EnterTstatsCommand extracts group-by fields, datamodel reference, and commands from tstats
