@@ -225,6 +225,30 @@ func (b *splDataflowBuilder) lookup(scopeID, name string) FieldBindingRef {
 	return ref
 }
 
+// A projected or previously renamed field only has a source if its original
+// field does. Follow these transparent bindings to avoid turning a known
+// absence (or an opaque input) into a definite rename destination.
+func (b *splDataflowBuilder) renameSource(scopeID, name string) FieldBindingRef {
+	ref := b.lookup(scopeID, name)
+	for ref.Kind == "binding" {
+		b.budget.step()
+		index, ok := b.bindings[ref.BindingID]
+		if !ok {
+			return FieldBindingRef{ScopeID: scopeID, Kind: "unknown"}
+		}
+		binding := b.flow.Bindings[index]
+		switch binding.Kind {
+		case "passthrough":
+			ref = b.lookup(binding.InputScopeID, binding.Field)
+		case "alias":
+			ref = b.lookup(binding.InputScopeID, binding.Expression)
+		default:
+			return ref
+		}
+	}
+	return ref
+}
+
 func (b *splDataflowBuilder) annotateOperand(operand *Operand, scope string, stage *DataflowStage, report bool) {
 	if operand == nil {
 		return
@@ -844,16 +868,34 @@ func (b *splDataflowBuilder) stageEffect(ctx *PipelineStageContext, stage *Dataf
 		}
 		for i, oldName := range oldNames {
 			for j, newName := range newNames {
+				b.budget.step()
 				if i != j && (oldName == newName || oldName == oldNames[j] || newNames[i] == newName) {
 					b.opaque(stage, input)
 					return
 				}
 			}
 		}
+		// Determine every source before publishing bindings; an opaque input
+		// cannot establish whether a rename destination exists.
+		sources := make([]FieldBindingRef, len(oldNames))
 		for i, oldName := range oldNames {
+			sources[i] = b.renameSource(input, oldName)
+			if sources[i].Kind == "unknown" {
+				b.opaque(stage, input)
+				return
+			}
+		}
+		removed := append([]string(nil), oldNames...)
+		for i, oldName := range oldNames {
+			if sources[i].Kind == "absent" {
+				if oldName != newNames[i] {
+					removed = append(removed, newNames[i])
+				}
+				continue
+			}
 			b.binding(stage, newNames[i], "alias", oldName, input)
 		}
-		stage.OutputScopeID = b.scope("inherit", input, stage.BindingIDs, oldNames)
+		stage.OutputScopeID = b.scope("inherit", input, stage.BindingIDs, removed)
 	case ctx.StatsCommand() != nil, ctx.EventstatsCommand() != nil, ctx.StreamstatsCommand() != nil:
 		stage.Effect = "aggregate"
 		var functions []IStatsFunctionContext
