@@ -544,6 +544,10 @@ func (b *splDataflowBuilder) addStandaloneChildren(ctx *PipelineStageContext, st
 }
 
 func (b *splDataflowBuilder) stageCommand(ctx *PipelineStageContext, stage *DataflowStage) {
+	if recognized, _ := splAddinfoStage(ctx, b.budget); recognized {
+		stage.Command = "addinfo"
+		return
+	}
 	if command := splExtractKVStage(ctx, b.budget); command != "" {
 		stage.Command = command
 		return
@@ -609,6 +613,17 @@ func dedupKeepsFieldValues(ctx IDedupCommandContext, budget *parseBudget) bool {
 
 func (b *splDataflowBuilder) stageEffect(ctx *PipelineStageContext, stage *DataflowStage, input string) {
 	switch {
+	case stage.Command == "addinfo":
+		_, valid := splAddinfoStage(ctx, b.budget)
+		if !valid {
+			b.opaque(stage, input)
+			return
+		}
+		stage.Effect = "assign"
+		for _, field := range []string{"info_min_time", "info_max_time", "info_sid", "info_search_time"} {
+			b.binding(stage, field, "generated", "addinfo", input)
+		}
+		stage.OutputScopeID = b.scope("inherit", input, stage.BindingIDs, nil)
 	case stage.Command == "extract" || stage.Command == "kv":
 		// These commands discover fields dynamically from event contents. The
 		// current schema model cannot name those outputs, so do not claim that
@@ -915,6 +930,32 @@ func splExtractKVStage(ctx IPipelineStageContext, budget *parseBudget) string {
 			return name
 		}
 	}
+}
+
+// splAddinfoStage identifies the no-predicate command form accepted through
+// the implicit SearchCommand fallback. It returns recognized for the command
+// name even when arguments are present, allowing the dataflow builder to fail
+// closed rather than interpreting malformed command syntax as a filter.
+func splAddinfoStage(ctx IPipelineStageContext, budget *parseBudget) (recognized, valid bool) {
+	if ctx == nil {
+		return false, false
+	}
+	if search := ctx.SearchCommand(); search != nil && search.SEARCH() == nil && search.SearchExpression() != nil {
+		terms := search.SearchExpression().AllSearchTerm()
+		if len(terms) == 0 {
+			return false, false
+		}
+		budget.step()
+		first := terms[0].BareWord()
+		if first == nil || !strings.EqualFold(first.GetText(), "addinfo") {
+			return false, false
+		}
+		return true, len(terms) == 1
+	}
+	if generic := ctx.GenericCommand(); generic != nil && generic.IDENTIFIER() != nil && strings.EqualFold(generic.IDENTIFIER().GetText(), "addinfo") {
+		return true, len(generic.AllGenericArg()) == 0
+	}
+	return false, false
 }
 
 // splRegexCommandStage recognizes exact documented regex command forms that
