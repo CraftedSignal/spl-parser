@@ -570,6 +570,10 @@ func (b *splDataflowBuilder) addStandaloneChildren(ctx *PipelineStageContext, st
 }
 
 func (b *splDataflowBuilder) stageCommand(ctx *PipelineStageContext, stage *DataflowStage) {
+	if splAppendpipeStage(ctx, b.budget) {
+		stage.Command = "appendpipe"
+		return
+	}
 	if recognized, _ := splAddinfoStage(ctx, b.budget); recognized {
 		stage.Command = "addinfo"
 		return
@@ -632,6 +636,47 @@ func (b *splDataflowBuilder) stageCommand(ctx *PipelineStageContext, stage *Data
 	}
 }
 
+// appendpipe is parsed through the implicit search fallback because its
+// command word is not otherwise needed by the condition extractor. Its
+// bracketed query is a child pipeline, so descendant command accessors must
+// not classify the outer stage from that child.
+func splAppendpipeStage(ctx *PipelineStageContext, budget *parseBudget) bool {
+	if ctx == nil || ctx.SearchCommand() == nil || ctx.SearchCommand().SEARCH() != nil {
+		return false
+	}
+	if !implicitPipelineCommand(ctx.SearchCommand(), budget) {
+		return false
+	}
+	search := ctx.SearchCommand().SearchExpression()
+	if search == nil {
+		return false
+	}
+	termCount, hasSubsearch := 0, false
+	for _, child := range search.GetChildren() {
+		budget.step()
+		term, ok := child.(ISearchTermContext)
+		if !ok {
+			continue
+		}
+		if termCount == 0 {
+			if term.BareWord() == nil {
+				return false
+			}
+			word := term.BareWord().GetText()
+			for range len(word) {
+				budget.step()
+			}
+			if !strings.EqualFold(word, "appendpipe") {
+				return false
+			}
+		} else if term.Subsearch() != nil {
+			hasSubsearch = true
+		}
+		termCount++
+	}
+	return termCount > 1 && hasSubsearch
+}
+
 // keepevents=true conditionally removes the selected fields from duplicate
 // rows. Existing scopes cannot represent that row-dependent mutation. Only
 // the absent/default option or documented false aliases prove field retention.
@@ -659,6 +704,10 @@ func dedupKeepsFieldValues(ctx IDedupCommandContext, budget *parseBudget) bool {
 
 func (b *splDataflowBuilder) stageEffect(ctx *PipelineStageContext, stage *DataflowStage, input string) {
 	switch {
+	case stage.Command == "appendpipe":
+		// The child pipeline can transform fields and rows; preserve the input
+		// only as an opaque relation until appendpipe semantics are modeled.
+		b.opaque(stage, input)
 	case stage.Command == "addinfo":
 		_, valid := splAddinfoStage(ctx, b.budget)
 		if !valid {
