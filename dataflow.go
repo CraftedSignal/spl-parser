@@ -556,6 +556,10 @@ func (b *splDataflowBuilder) stageCommand(ctx *PipelineStageContext, stage *Data
 		stage.Command = "filldown"
 		return
 	}
+	if splReverseStage(ctx, b.budget) {
+		stage.Command = "reverse"
+		return
+	}
 	if ctx.AutoregressCommand() != nil {
 		stage.Command = "autoregress"
 		return
@@ -657,6 +661,9 @@ func (b *splDataflowBuilder) stageEffect(ctx *PipelineStageContext, stage *Dataf
 		// filldown copies values from preceding events and may target every
 		// field, so this schema cannot represent its event-dependent outputs.
 		b.opaque(stage, input)
+	case stage.Command == "reverse":
+		// reverse changes row order but neither adds nor removes returned rows.
+		stage.Effect = "retain"
 	case stage.Command == "autoregress" || stage.Command == "accum":
 		// These commands derive output values from event order and prior rows.
 		// The schema cannot model that dependency, so do not claim complete
@@ -1127,6 +1134,26 @@ func splFilldownStage(ctx IPipelineStageContext, budget *parseBudget) bool {
 		}
 	}
 	return true
+}
+
+// splReverseStage recognizes only the no-argument command form in command
+// position. Predicates and explicit search expressions remain searches.
+func splReverseStage(ctx IPipelineStageContext, budget *parseBudget) bool {
+	if ctx == nil || ctx.SearchCommand() == nil || ctx.SearchCommand().SEARCH() != nil ||
+		!implicitPipelineCommand(ctx.SearchCommand(), budget) {
+		return false
+	}
+	expression := ctx.SearchCommand().SearchExpression()
+	if expression == nil || len(expression.AllLogicalOp()) != 0 {
+		return false
+	}
+	terms := expression.AllSearchTerm()
+	if len(terms) != 1 {
+		return false
+	}
+	budget.step()
+	command := terms[0].BareWord()
+	return command != nil && strings.EqualFold(command.GetText(), "reverse") && terms[0].NOT() == nil
 }
 
 // splRegexCommandStage recognizes exact documented regex command forms that
