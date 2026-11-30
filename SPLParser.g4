@@ -215,7 +215,7 @@ fieldformatCommand
 
 // Stats command
 statsCommand
-    : STATS statsFunction (COMMA? statsFunction)* (BY fieldList)?
+    : STATS streamstatsOption* statsFunction (COMMA? statsFunction)* (BY fieldList)? streamstatsOption*
     ;
 
 statsFunction
@@ -368,7 +368,7 @@ spathOption
 
 // Eventstats command
 eventstatsCommand
-    : EVENTSTATS statsFunction (COMMA? statsFunction)* (BY fieldList)?
+    : EVENTSTATS streamstatsOption* statsFunction (COMMA? statsFunction)* (BY fieldList)?
     ;
 
 // Streamstats command: options such as window=10 or current=f come before the

@@ -203,6 +203,14 @@ makes the stage opaque; the legacy aggregation summary remains available
 without claiming a graph binding. Bare `count` and explicit-field
 aggregates such as `avg(bytes)` retain each command's existing scope behavior.
 
+`stats` accepts the documented `partitions`, `allnum`, and `delim` options
+before its aggregations and `dedup_splitvals` after a `BY` clause; `eventstats`
+accepts `allnum` before its aggregations. The graph retains the complete authored
+stage source. These options can affect aggregation and grouping results, so
+consumers interpreting the pipeline need to use that source as well as the
+aggregate bindings. Unknown or invalid option forms are not treated as a
+fully parsed stage.
+
 `ComputedFields` and `FieldAliases` summarize final names for compatibility.
 Use the per-occurrence binding references for historical field lookup.
 
