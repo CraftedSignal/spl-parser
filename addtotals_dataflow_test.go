@@ -72,6 +72,8 @@ func TestAddtotalsDefaultRowNameAndUnsafeColumnForms(t *testing.T) {
 		wantEffect             string
 	}{
 		{name: "default field name", query: `| eval a=1,b=2 | addtotals a b | where Total>2`, wantField: "Total", complete: true, wantEffect: "assign"},
+		{name: "ignored label with default row", query: `| eval a=1,b=2 | addtotals label="Custom" | where Total>2`, wantField: "Total", complete: true, wantEffect: "assign"},
+		{name: "ignored label with no rows", query: `| eval a=1,b=2 | addtotals row=f col=f label="Custom" | where a=1`, complete: true, wantEffect: "retain"},
 		{name: "column total", query: `| eval a=1,b=2 | addtotals col=true fieldname=Grand | where Grand>2`, complete: false, wantEffect: "opaque"},
 		{name: "row and column total", query: `| eval a=1,b=2 | addtotals row=true col=true fieldname=Grand | where Grand>2`, complete: false, wantEffect: "opaque"},
 	} {
@@ -83,8 +85,11 @@ func TestAddtotalsDefaultRowNameAndUnsafeColumnForms(t *testing.T) {
 					t.Fatalf("%s command scope: %+v", api, flow)
 				}
 				if tc.complete {
-					if len(flow.Stages[1].BindingIDs) != 1 || fieldBindingByID(t, flow, flow.Stages[1].BindingIDs[0]).Field != tc.wantField {
+					if tc.wantEffect == "assign" && (len(flow.Stages[1].BindingIDs) != 1 || fieldBindingByID(t, flow, flow.Stages[1].BindingIDs[0]).Field != tc.wantField) {
 						t.Fatalf("%s row binding: %+v", api, flow.Stages[1])
+					}
+					if tc.wantEffect == "retain" && len(flow.Stages[1].BindingIDs) != 0 {
+						t.Fatalf("%s no-op addtotals created bindings: %+v", api, flow.Stages[1])
 					}
 				} else if len(flow.Stages[1].BindingIDs) != 0 || flow.Scopes[flowScopeIndex(t, flow, flow.Stages[1].OutputScopeID)].Mode != "opaque" {
 					t.Fatalf("%s column totals invented a field scope: %+v", api, flow.Stages[1])
@@ -129,6 +134,7 @@ func TestAddtotalsRejectsAmbiguousRowOptions(t *testing.T) {
 		`| addtotals row=maybe fieldname=Grand`,
 		`| addtotals row=false fieldname=Grand`,
 		`| addtotals labelfield=kind`,
+		`| addtotals col=true labelfield=kind label="Custom"`,
 		`| addtotals fieldname=*`,
 	} {
 		t.Run(query, func(t *testing.T) {

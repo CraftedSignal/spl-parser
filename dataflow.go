@@ -1046,8 +1046,11 @@ func splAddtotalsStage(ctx IPipelineStageContext, budget *parseBudget) (splAddto
 			}
 		case "fieldname":
 			options.fieldName = value
-		case "labelfield", "label":
-			// These options only affect the column-summary row.
+		case "label":
+			// Splunk ignores label unless labelfield is also supplied. With
+			// col=false it cannot change the row-only field schema.
+		case "labelfield":
+			// labelfield affects the column-summary row and is not modeled.
 			options.valid = false
 		default:
 			options.valid = false
