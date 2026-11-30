@@ -122,6 +122,9 @@ func (b *splExpressionBuilder) tree(node antlr.Tree) *ConditionExpression {
 				}
 				return nil
 			}
+			if _, recognized := splAddtotalsStage(stage, b.budget); recognized {
+				return nil
+			}
 		}
 		if implicitPipelineCommand(ctx, b.budget) {
 			if !knownNonPredicatePipelineCommand(ctx.GetStart().GetText()) {
@@ -136,6 +139,9 @@ func (b *splExpressionBuilder) tree(node antlr.Tree) *ConditionExpression {
 				if !valid {
 					b.incomplete = true
 				}
+				return nil
+			}
+			if _, recognized := splAddtotalsStage(stage, b.budget); recognized {
 				return nil
 			}
 		}

@@ -2409,6 +2409,9 @@ func (e *conditionExtractor) shouldInvalidateCurrentOutputFields(ctx *PipelineSt
 	if recognized, valid := splAddinfoStage(ctx, e.budget); recognized {
 		return !valid
 	}
+	if options, recognized := splAddtotalsStage(ctx, e.budget); recognized {
+		return !options.valid || options.col
+	}
 	if splExtractKVStage(ctx, e.budget) != "" {
 		return true
 	}
@@ -4593,6 +4596,14 @@ func (e *conditionExtractor) EnterCondition(ctx *ConditionContext) {
 	if !e.ownsDataflow(ctx) {
 		return
 	}
+	for parent := ctx.GetParent(); parent != nil; parent = parent.GetParent() {
+		if stage, ok := parent.(IPipelineStageContext); ok {
+			if _, recognized := splAddtotalsStage(stage, e.budget); recognized {
+				return // Command options and field selectors are not search predicates.
+			}
+			break
+		}
+	}
 
 	// Skip conditions inside function calls (like count(), sum(), etc.)
 	// These are aggregation expressions, not filter conditions
@@ -5372,6 +5383,9 @@ func classifyStage(stage IPipelineStageContext) string {
 func classifyStageWithBudget(stage IPipelineStageContext, budget *parseBudget) string {
 	if recognized, _ := splAddinfoStage(stage, budget); recognized {
 		return "addinfo"
+	}
+	if _, recognized := splAddtotalsStage(stage, budget); recognized {
+		return "addtotals"
 	}
 	if command := splExtractKVStage(stage, budget); command != "" {
 		return command
