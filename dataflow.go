@@ -548,6 +548,10 @@ func (b *splDataflowBuilder) stageCommand(ctx *PipelineStageContext, stage *Data
 		stage.Command = "addinfo"
 		return
 	}
+	if _, recognized := splAddtotalsStage(ctx, b.budget); recognized {
+		stage.Command = "addtotals"
+		return
+	}
 	if command := splExtractKVStage(ctx, b.budget); command != "" {
 		stage.Command = command
 		return
@@ -623,6 +627,19 @@ func (b *splDataflowBuilder) stageEffect(ctx *PipelineStageContext, stage *Dataf
 		for _, field := range []string{"info_min_time", "info_max_time", "info_sid", "info_search_time"} {
 			b.binding(stage, field, "generated", "addinfo", input)
 		}
+		stage.OutputScopeID = b.scope("inherit", input, stage.BindingIDs, nil)
+	case stage.Command == "addtotals":
+		options, recognized := splAddtotalsStage(ctx, b.budget)
+		if !recognized || !options.valid || options.col {
+			b.opaque(stage, input)
+			return
+		}
+		if !options.row {
+			stage.Effect = "retain"
+			return
+		}
+		stage.Effect = "assign"
+		b.binding(stage, options.fieldName, "generated", "addtotals", input)
 		stage.OutputScopeID = b.scope("inherit", input, stage.BindingIDs, nil)
 	case stage.Command == "extract" || stage.Command == "kv":
 		// These commands discover fields dynamically from event contents. The
@@ -956,6 +973,104 @@ func splAddinfoStage(ctx IPipelineStageContext, budget *parseBudget) (recognized
 		return true, len(generic.AllGenericArg()) == 0
 	}
 	return false, false
+}
+
+type splAddtotalsOptions struct {
+	valid     bool
+	row       bool
+	col       bool
+	fieldName string
+}
+
+// splAddtotalsStage recognizes addtotals in the implicit SearchCommand form.
+// Only row-only output has a finite field-schema effect in the current model;
+// col=true is recognized but deliberately left opaque by its caller.
+func splAddtotalsStage(ctx IPipelineStageContext, budget *parseBudget) (splAddtotalsOptions, bool) {
+	var options splAddtotalsOptions
+	if ctx == nil || ctx.SearchCommand() == nil || ctx.SearchCommand().SEARCH() != nil || !implicitPipelineCommand(ctx.SearchCommand(), budget) {
+		return options, false
+	}
+	expression := ctx.SearchCommand().SearchExpression()
+	if expression == nil {
+		return options, false
+	}
+	terms := expression.AllSearchTerm()
+	if len(terms) == 0 || len(expression.AllLogicalOp()) != 0 {
+		return options, false
+	}
+	for range len(terms) {
+		budget.step()
+	}
+	first := terms[0].BareWord()
+	if first == nil || !strings.EqualFold(first.GetText(), "addtotals") {
+		return options, false
+	}
+	options.valid, options.row, options.fieldName = true, true, "Total"
+	seen := make(map[string]bool)
+	for _, term := range terms[1:] {
+		budget.step()
+		if term.BareWord() != nil && term.NOT() == nil {
+			continue // A bare field selector from the optional field list.
+		}
+		condition := term.Condition()
+		if condition == nil || term.NOT() != nil || condition.FieldName() == nil || condition.ComparisonOp() == nil ||
+			condition.ComparisonOp().EQ() == nil || condition.Value() == nil {
+			options.valid = false
+			continue
+		}
+		name := strings.ToLower(splFieldName(condition.FieldName()))
+		valueCtx := condition.Value()
+		value := valueCtx.GetText()
+		if valueCtx.QUOTED_STRING() != nil {
+			value = decodeSPLQuotedOperand(trimMatchingQuotes(value))
+		} else if valueCtx.IDENTIFIER() == nil && valueCtx.NUMBER() == nil && valueCtx.DIGIT_WORD() == nil {
+			options.valid = false
+			continue
+		}
+		if seen[name] {
+			options.valid = false
+			continue
+		}
+		seen[name] = true
+		switch name {
+		case "row", "col":
+			parsed, ok := splAddtotalsBool(value)
+			if !ok {
+				options.valid = false
+				continue
+			}
+			if name == "row" {
+				options.row = parsed
+			} else {
+				options.col = parsed
+			}
+		case "fieldname":
+			options.fieldName = value
+		case "labelfield", "label":
+			// These options only affect the column-summary row.
+			options.valid = false
+		default:
+			options.valid = false
+		}
+	}
+	if options.row && unresolvedSPLFieldName(options.fieldName) {
+		options.valid = false
+	}
+	if !options.row && seen["fieldname"] {
+		options.valid = false // Splunk documents fieldname only with row=true.
+	}
+	return options, true
+}
+
+func splAddtotalsBool(value string) (bool, bool) {
+	switch strings.ToLower(value) {
+	case "true", "t", "yes", "1":
+		return true, true
+	case "false", "f", "no", "0":
+		return false, true
+	default:
+		return false, false
+	}
 }
 
 // splRegexCommandStage recognizes exact documented regex command forms that
