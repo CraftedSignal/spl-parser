@@ -130,6 +130,9 @@ func (b *splExpressionBuilder) tree(node antlr.Tree) *ConditionExpression {
 			if splFilldownStage(stage, b.budget) {
 				return nil
 			}
+			if splReverseStage(stage, b.budget) {
+				return nil
+			}
 		}
 		if implicitPipelineCommand(ctx, b.budget) {
 			if !knownNonPredicatePipelineCommand(ctx.GetStart().GetText()) {

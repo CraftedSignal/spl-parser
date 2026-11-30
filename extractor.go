@@ -5396,6 +5396,9 @@ func classifyStageWithBudget(stage IPipelineStageContext, budget *parseBudget) s
 	if splFilldownStage(stage, budget) {
 		return "filldown"
 	}
+	if splReverseStage(stage, budget) {
+		return "reverse"
+	}
 	if stage.AutoregressCommand() != nil {
 		return "autoregress"
 	}
