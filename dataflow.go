@@ -342,6 +342,32 @@ func splFieldName(ctx IFieldNameContext) string {
 	return trimMatchingQuotes(ctx.GetText())
 }
 
+func renameSpecNames(spec IRenameSpecContext, budget *parseBudget) (string, string) {
+	if spec == nil || spec.GetChildCount() < 3 {
+		return "", ""
+	}
+	return renameSpecFieldName(spec.GetChild(0), budget), renameSpecFieldName(spec.GetChild(2), budget)
+}
+
+func renameSpecFieldName(node antlr.Tree, budget *parseBudget) string {
+	text := ""
+	if field, ok := node.(IFieldNameContext); ok {
+		text = field.GetText()
+	} else if token, ok := node.(antlr.TerminalNode); ok {
+		text = token.GetText()
+	}
+	for range len(text) {
+		budget.step()
+	}
+	if field, ok := node.(IFieldNameContext); ok {
+		return splFieldName(field)
+	}
+	if token, ok := node.(antlr.TerminalNode); ok && token.GetSymbol().GetTokenType() == SPLParserQUOTED_STRING {
+		return decodeSPLQuotedOperand(trimMatchingQuotes(text))
+	}
+	return ""
+}
+
 // These accepted selectors do not identify one stable output column. Their
 // authored spelling remains on the stage, while its output scope is opaque.
 func unresolvedSPLFieldName(name string) bool {
@@ -753,19 +779,7 @@ func (b *splDataflowBuilder) stageEffect(ctx *PipelineStageContext, stage *Dataf
 		stage.Effect = "rename"
 		var oldNames, newNames []string
 		for _, spec := range ctx.RenameCommand().AllRenameSpec() {
-			fields := spec.AllFieldName()
-			if len(fields) == 0 {
-				b.opaque(stage, input)
-				return
-			}
-			oldName := splFieldName(fields[0])
-			newName := ""
-			if len(fields) > 1 {
-				newName = splFieldName(fields[1])
-			}
-			if spec.QUOTED_STRING() != nil {
-				newName = decodeSPLQuotedOperand(trimMatchingQuotes(spec.QUOTED_STRING().GetText()))
-			}
+			oldName, newName := renameSpecNames(spec, b.budget)
 			if unresolvedSPLFieldName(oldName) || unresolvedSPLFieldName(newName) {
 				b.opaque(stage, input)
 				return

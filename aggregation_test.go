@@ -1,6 +1,7 @@
 package spl
 
 import (
+	"context"
 	"encoding/json"
 	"reflect"
 	"strings"
@@ -100,6 +101,75 @@ func TestExtractConditions_StatsAggregations(t *testing.T) {
 				t.Fatalf("aggregations = %+v, want %+v", result.Aggregations, tt.expected)
 			}
 		})
+	}
+}
+
+func TestStatsSingleQuotedFieldArgument(t *testing.T) {
+	for _, command := range []string{"stats", "eventstats", "streamstats"} {
+		query := "index=x | " + command + ` sum('field name') AS total`
+		result := ExtractConditions(query)
+		if len(result.Aggregations) != 1 || result.Aggregations[0].Field != "field name" {
+			t.Fatalf("%s did not decode a single-quoted field argument: %+v", command, result.Aggregations)
+		}
+		if result.Aggregations[0].Column != "total" || result.Aggregations[0].BindingID == "" {
+			t.Fatalf("%s lost aggregation output metadata: %+v", command, result.Aggregations[0])
+		}
+		if result.Dataflow == nil || !result.Dataflow.Complete {
+			t.Fatalf("%s changed field inventory completeness: %+v", command, result.Dataflow)
+		}
+		foundBinding := false
+		for _, binding := range result.Dataflow.Bindings {
+			if binding.ID == result.Aggregations[0].BindingID && binding.Field == "total" {
+				foundBinding = true
+				break
+			}
+		}
+		if !foundBinding {
+			t.Fatalf("%s aggregation binding missing from dataflow: %+v", command, result.Dataflow.Bindings)
+		}
+		encoded, err := json.Marshal(result)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var decoded ParseResult
+		if err := json.Unmarshal(encoded, &decoded); err != nil || decoded.Aggregations[0].Field != "field name" {
+			t.Fatalf("ParseResult JSON lost field argument: %s, %v", encoded, err)
+		}
+		semantic := AnalyzeQuery(query)
+		if len(semantic.Aggregations) != 1 || semantic.Aggregations[0].Field != "field name" {
+			t.Fatalf("AnalyzeQuery lost single-quoted field argument: %+v", semantic.Aggregations)
+		}
+		semanticJSON, err := json.Marshal(semantic)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var decodedSemantic SemanticQuery
+		if err := json.Unmarshal(semanticJSON, &decodedSemantic); err != nil || decodedSemantic.Aggregations[0].Field != "field name" {
+			t.Fatalf("SemanticQuery JSON lost field argument: %s, %v", semanticJSON, err)
+		}
+		if contextual := ExtractConditionsContext(context.Background(), query); len(contextual.Aggregations) != 1 || contextual.Aggregations[0].Field != "field name" {
+			t.Fatalf("context extraction lost field argument: %+v", contextual.Aggregations)
+		}
+		if contextual := AnalyzeQueryContext(context.Background(), query); len(contextual.Aggregations) != 1 || contextual.Aggregations[0].Field != "field name" {
+			t.Fatalf("context analysis lost field argument: %+v", contextual.Aggregations)
+		}
+	}
+	for _, tc := range []struct {
+		query  string
+		field  string
+		column string
+	}{
+		{`index=x | stats sum("field name") AS total`, "", "total"},
+		{`index=x | stats sum('field\'s name') AS total`, "field's name", "total"},
+		{`index=x | stats sum('path\\name') AS total`, `path\name`, "total"},
+		{`index=x | stats sum(bytes+1) AS total`, "", "total"},
+		{`index=x | stats sum(coalesce('field name', fallback)) AS total`, "", "total"},
+		{`index=x | stats sum('field name')`, "field name", `sum('field name')`},
+	} {
+		result := ExtractConditions(tc.query)
+		if len(result.Aggregations) != 1 || result.Aggregations[0].Field != tc.field || result.Aggregations[0].Column != tc.column {
+			t.Errorf("%s aggregation = %+v, want field %q column %q", tc.query, result.Aggregations, tc.field, tc.column)
+		}
 	}
 }
 

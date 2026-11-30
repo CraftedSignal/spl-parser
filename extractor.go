@@ -2459,28 +2459,8 @@ func (e *conditionExtractor) shouldInvalidateCurrentOutputFields(ctx *PipelineSt
 		if len(specs) != 1 {
 			return true // Simultaneous/colliding rename behavior is not modeled here.
 		}
-		fields := specs[0].AllFieldName()
-		for range len(fields) {
-			e.budget.step()
-		}
-		if len(fields) == 0 {
-			return true
-		}
-		first := splFieldName(fields[0])
-		for range len(first) {
-			e.budget.step()
-		}
-		if unresolvedSPLFieldName(first) {
-			return true
-		}
-		if len(fields) > 1 {
-			second := splFieldName(fields[1])
-			for range len(second) {
-				e.budget.step()
-			}
-			return unresolvedSPLFieldName(second)
-		}
-		return false
+		first, second := renameSpecNames(specs[0], e.budget)
+		return unresolvedSPLFieldName(first) || unresolvedSPLFieldName(second)
 	case ctx.DedupCommand() != nil:
 		return !dedupKeepsFieldValues(ctx.DedupCommand(), e.budget)
 	case ctx.SortCommand() != nil || ctx.HeadCommand() != nil || ctx.TailCommand() != nil || ctx.FieldformatCommand() != nil:
@@ -2929,7 +2909,7 @@ func (e *conditionExtractor) ExitStatsFunction(ctx *StatsFunctionContext) {
 	// authored AS text on the aggregation record, but do not make it look like
 	// a field produced by this stage. Unknown or duplicate prestats settings
 	// are treated the same way because they do not prove an output name.
-	candidate, _ := newAggregation(ctx, e.currentStage, false)
+	candidate, _ := newAggregation(ctx, e.currentStage, false, e.budget)
 	outputNameUnknown := e.statsFunctionOutputNameUnknown(ctx) || e.aliasMayMatchWildcardOutput(ctx, candidate.Column)
 
 	// If this stats function has an AS alias, register it as a computed field
@@ -2953,7 +2933,7 @@ func (e *conditionExtractor) ExitStatsFunction(ctx *StatsFunctionContext) {
 		}
 	}
 
-	if aggregation, ok := newAggregation(ctx, e.currentStage, outputNameUnknown); ok {
+	if aggregation, ok := newAggregation(ctx, e.currentStage, outputNameUnknown, e.budget); ok {
 		e.aggregations = append(e.aggregations, aggregation)
 		atUnknownOutputBarrier := e.currentStage == e.opaqueStatsStage && e.unknownOutputStages[e.currentStage]
 		atStatsBarrier := (aggregation.Command == "tstats" || aggregation.Command == "mstats") && e.currentStage == e.opaqueStatsStage
@@ -3375,7 +3355,7 @@ func (e *conditionExtractor) cacheStatsOutputNameUnknown(command antlr.ParserRul
 // newAggregation describes a stats-like function and the column it outputs.
 // Without an alias, Splunk names the column after the function as written,
 // e.g. count or dc(src).
-func newAggregation(ctx *StatsFunctionContext, stage int, outputNameUnknown bool) (Aggregation, bool) {
+func newAggregation(ctx *StatsFunctionContext, stage int, outputNameUnknown bool, budget *parseBudget) (Aggregation, bool) {
 	aggregation := Aggregation{PipeStage: stage}
 	switch ctx.GetParent().(type) {
 	case *StatsCommandContext:
@@ -3406,7 +3386,9 @@ func newAggregation(ctx *StatsFunctionContext, stage int, outputNameUnknown bool
 		argument := ""
 		if ctx.Expression() != nil {
 			argument = ctx.Expression().GetText()
-			if extractFirstFieldFromExpression(ctx.Expression()) == argument {
+			if field, ok := singleQuotedFieldReference(ctx.Expression(), budget); ok {
+				aggregation.Field = field
+			} else if extractFirstFieldFromExpression(ctx.Expression()) == argument {
 				aggregation.Field = argument
 			}
 		}
@@ -3428,6 +3410,46 @@ func newAggregation(ctx *StatsFunctionContext, stage int, outputNameUnknown bool
 	}
 	aggregation.AuthoredAlias = authoredAlias
 	return aggregation, true
+}
+
+// singleQuotedFieldReference recognizes only an expression whose complete
+// token stream is one single-quoted operand. In SPL, single quotes identify
+// field names; double-quoted operands and compound/function expressions are
+// not field references here.
+func singleQuotedFieldReference(expression IExpressionContext, budget *parseBudget) (string, bool) {
+	if expression == nil {
+		return "", false
+	}
+	var source string
+	valid := true
+	var visit func(antlr.Tree)
+	visit = func(node antlr.Tree) {
+		if node == nil || !valid {
+			return
+		}
+		budget.step()
+		if terminal, ok := node.(antlr.TerminalNode); ok {
+			token := terminal.GetSymbol()
+			text := token.GetText()
+			for range len(text) {
+				budget.step()
+			}
+			if token.GetTokenType() != SPLParserQUOTED_STRING || len(text) < 2 || text[0] != '\'' || text[len(text)-1] != '\'' || source != "" {
+				valid = false
+				return
+			}
+			source = text
+			return
+		}
+		for i := 0; i < node.GetChildCount(); i++ {
+			visit(node.GetChild(i))
+		}
+	}
+	visit(expression)
+	if !valid || source == "" {
+		return "", false
+	}
+	return decodeSPLQuotedOperand(source[1 : len(source)-1]), true
 }
 
 // EnterTstatsCommand extracts group-by fields, datamodel reference, and commands from tstats
@@ -4177,22 +4199,12 @@ func (e *conditionExtractor) EnterRenameCommand(ctx *RenameCommandContext) {
 	}
 
 	for _, spec := range ctx.AllRenameSpec() {
-		fields := spec.AllFieldName()
-		// renameSpec: fieldName AS (fieldName | QUOTED_STRING)
-		if len(fields) >= 1 {
-			oldName := fields[0].GetText()
-			var newName string
-			if len(fields) >= 2 {
-				newName = fields[1].GetText()
-			} else if spec.QUOTED_STRING() != nil {
-				newName = decodeSPLQuotedOperand(trimMatchingQuotes(spec.QUOTED_STRING().GetText()))
-			}
-			if newName != "" && oldName != "" {
-				e.fieldAliases[newName] = oldName
-				// Also track as computed field so downstream conditions
-				// on the renamed field are marked as computed.
-				e.setRenamedComputedField(newName, oldName)
-			}
+		oldName, newName := renameSpecNames(spec, e.budget)
+		if !unresolvedSPLFieldName(newName) && !unresolvedSPLFieldName(oldName) {
+			e.fieldAliases[newName] = oldName
+			// Also track as computed field so downstream conditions
+			// on the renamed field are marked as computed.
+			e.setRenamedComputedField(newName, oldName)
 		}
 	}
 }
