@@ -556,6 +556,14 @@ func (b *splDataflowBuilder) stageCommand(ctx *PipelineStageContext, stage *Data
 		stage.Command = "filldown"
 		return
 	}
+	if ctx.AutoregressCommand() != nil {
+		stage.Command = "autoregress"
+		return
+	}
+	if ctx.AccumCommand() != nil {
+		stage.Command = "accum"
+		return
+	}
 	if command := splExtractKVStage(ctx, b.budget); command != "" {
 		stage.Command = command
 		return
@@ -648,6 +656,11 @@ func (b *splDataflowBuilder) stageEffect(ctx *PipelineStageContext, stage *Dataf
 	case stage.Command == "filldown":
 		// filldown copies values from preceding events and may target every
 		// field, so this schema cannot represent its event-dependent outputs.
+		b.opaque(stage, input)
+	case stage.Command == "autoregress" || stage.Command == "accum":
+		// These commands derive output values from event order and prior rows.
+		// The schema cannot model that dependency, so do not claim complete
+		// lineage for their outputs or later references.
 		b.opaque(stage, input)
 	case stage.Command == "extract" || stage.Command == "kv":
 		// These commands discover fields dynamically from event contents. The

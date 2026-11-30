@@ -2415,6 +2415,9 @@ func (e *conditionExtractor) shouldInvalidateCurrentOutputFields(ctx *PipelineSt
 	if splFilldownStage(ctx, e.budget) {
 		return true
 	}
+	if ctx.AutoregressCommand() != nil || ctx.AccumCommand() != nil {
+		return true
+	}
 	if splExtractKVStage(ctx, e.budget) != "" {
 		return true
 	}
@@ -5392,6 +5395,12 @@ func classifyStageWithBudget(stage IPipelineStageContext, budget *parseBudget) s
 	}
 	if splFilldownStage(stage, budget) {
 		return "filldown"
+	}
+	if stage.AutoregressCommand() != nil {
+		return "autoregress"
+	}
+	if stage.AccumCommand() != nil {
+		return "accum"
 	}
 	if command := splExtractKVStage(stage, budget); command != "" {
 		return command

@@ -38,6 +38,18 @@ func (s *BaseSPLParserListener) EnterPipelineStage(ctx *PipelineStageContext) {}
 // ExitPipelineStage is called when production pipelineStage is exited.
 func (s *BaseSPLParserListener) ExitPipelineStage(ctx *PipelineStageContext) {}
 
+// EnterAutoregressCommand is called when production autoregressCommand is entered.
+func (s *BaseSPLParserListener) EnterAutoregressCommand(ctx *AutoregressCommandContext) {}
+
+// ExitAutoregressCommand is called when production autoregressCommand is exited.
+func (s *BaseSPLParserListener) ExitAutoregressCommand(ctx *AutoregressCommandContext) {}
+
+// EnterAccumCommand is called when production accumCommand is entered.
+func (s *BaseSPLParserListener) EnterAccumCommand(ctx *AccumCommandContext) {}
+
+// ExitAccumCommand is called when production accumCommand is exited.
+func (s *BaseSPLParserListener) ExitAccumCommand(ctx *AccumCommandContext) {}
+
 // EnterSearchCommand is called when production searchCommand is entered.
 func (s *BaseSPLParserListener) EnterSearchCommand(ctx *SearchCommandContext) {}
 

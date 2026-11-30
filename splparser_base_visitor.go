@@ -19,6 +19,14 @@ func (v *BaseSPLParserVisitor) VisitPipelineStage(ctx *PipelineStageContext) int
 	return v.VisitChildren(ctx)
 }
 
+func (v *BaseSPLParserVisitor) VisitAutoregressCommand(ctx *AutoregressCommandContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitAccumCommand(ctx *AccumCommandContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
 func (v *BaseSPLParserVisitor) VisitSearchCommand(ctx *SearchCommandContext) interface{} {
 	return v.VisitChildren(ctx)
 }
