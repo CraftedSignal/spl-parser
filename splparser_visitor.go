@@ -16,6 +16,12 @@ type SPLParserVisitor interface {
 	// Visit a parse tree produced by SPLParser#pipelineStage.
 	VisitPipelineStage(ctx *PipelineStageContext) interface{}
 
+	// Visit a parse tree produced by SPLParser#autoregressCommand.
+	VisitAutoregressCommand(ctx *AutoregressCommandContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#accumCommand.
+	VisitAccumCommand(ctx *AccumCommandContext) interface{}
+
 	// Visit a parse tree produced by SPLParser#searchCommand.
 	VisitSearchCommand(ctx *SearchCommandContext) interface{}
 

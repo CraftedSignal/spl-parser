@@ -46,6 +46,8 @@ GROUPBY     : [Gg][Rr][Oo][Uu][Pp][Bb][Yy] ;
 MSTATS      : [Mm][Ss][Tt][Aa][Tt][Ss] ;
 INPUTLOOKUP : [Ii][Nn][Pp][Uu][Tt][Ll][Oo][Oo][Kk][Uu][Pp] ;
 FIELDFORMAT : [Ff][Ii][Ee][Ll][Dd][Ff][Oo][Rr][Mm][Aa][Tt] ;
+ACCUM       : [Aa][Cc][Cc][Uu][Mm] ;
+AUTOREGRESS : [Aa][Uu][Tt][Oo][Rr][Ee][Gg][Rr][Ee][Ss][Ss] ;
 
 // Comparison operators
 EQ          : '=' ;

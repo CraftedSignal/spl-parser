@@ -171,7 +171,21 @@ pipelineStage
     | mstatsCommand
     | inputlookupCommand
     | fieldformatCommand
+    | autoregressCommand
+    | accumCommand
     | genericCommand
+    ;
+
+// These streaming commands have event-dependent outputs that the current
+// lineage model cannot represent. Keep documented arguments in the parse tree
+// so dataflow can fail closed instead of treating them as search predicates.
+autoregressCommand
+    : AUTOREGRESS fieldName
+      (AS fieldName (IDENTIFIER EQ NUMBER)? | IDENTIFIER EQ NUMBER (MINUS NUMBER)?)?
+    ;
+
+accumCommand
+    : ACCUM fieldName (AS fieldName)?
     ;
 
 // Search command (implicit or explicit)
@@ -730,7 +744,7 @@ keywordName
     | HEAD | TAIL | TOP | RARE | LOOKUP | JOIN | APPEND | TRANSACTION | SPATH
     | EVENTSTATS | STREAMSTATS | TIMECHART | CHART | FILLNULL | MAKEMV | MVEXPAND
     | FORMAT | CONVERT | BUCKET | BIN | REST | TSTATS | MSTATS | INPUTLOOKUP
-    | FIELDFORMAT
+    | FIELDFORMAT | ACCUM | AUTOREGRESS
     | LIKE | MATCH | CIDRMATCH | ISNOTNULL | ISNULL
     ;
 

@@ -16,6 +16,12 @@ type SPLParserListener interface {
 	// EnterPipelineStage is called when entering the pipelineStage production.
 	EnterPipelineStage(c *PipelineStageContext)
 
+	// EnterAutoregressCommand is called when entering the autoregressCommand production.
+	EnterAutoregressCommand(c *AutoregressCommandContext)
+
+	// EnterAccumCommand is called when entering the accumCommand production.
+	EnterAccumCommand(c *AccumCommandContext)
+
 	// EnterSearchCommand is called when entering the searchCommand production.
 	EnterSearchCommand(c *SearchCommandContext)
 
@@ -351,6 +357,12 @@ type SPLParserListener interface {
 
 	// ExitPipelineStage is called when exiting the pipelineStage production.
 	ExitPipelineStage(c *PipelineStageContext)
+
+	// ExitAutoregressCommand is called when exiting the autoregressCommand production.
+	ExitAutoregressCommand(c *AutoregressCommandContext)
+
+	// ExitAccumCommand is called when exiting the accumCommand production.
+	ExitAccumCommand(c *AccumCommandContext)
 
 	// ExitSearchCommand is called when exiting the searchCommand production.
 	ExitSearchCommand(c *SearchCommandContext)

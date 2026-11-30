@@ -114,6 +114,8 @@ func (b *splExpressionBuilder) tree(node antlr.Tree) *ConditionExpression {
 	switch ctx := node.(type) {
 	case ISubsearchContext:
 		return nil
+	case IAutoregressCommandContext, IAccumCommandContext:
+		return nil
 	case ISearchCommandContext:
 		if stage, ok := ctx.GetParent().(IPipelineStageContext); ok {
 			if recognized, valid := splAddinfoStage(stage, b.budget); recognized {
