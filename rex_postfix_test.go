@@ -26,6 +26,18 @@ func TestRexPostfixFieldAndOffset(t *testing.T) {
 			t.Errorf("%s source/opacity lost: %+v", name, result.flow)
 		}
 	}
+	for name, value := range map[string]any{"extract": p, "analyze": s} {
+		raw, err := json.Marshal(value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var decoded struct {
+			ComputedFields map[string]string `json:"computed_fields"`
+		}
+		if err := json.Unmarshal(raw, &decoded); err != nil || decoded.ComputedFields["user"] != "message" || decoded.ComputedFields["off"] != "message" {
+			t.Errorf("%s JSON lost postfix field mappings: %s (%v)", name, raw, err)
+		}
+	}
 }
 
 func TestRexPostfixVariantsAndControls(t *testing.T) {
@@ -39,6 +51,7 @@ func TestRexPostfixVariantsAndControls(t *testing.T) {
 		{"mixed positions", `rex max_match=0 "(?<user>[a-z]+)" field="méssage" offset_field=off`, map[string]string{"user": "méssage", "off": "méssage"}},
 		{"option text in regex", `rex "(?<real>field=other)" field=message`, map[string]string{"real": "message"}},
 		{"commented and escaped captures", `rex "[(?<decoy>)](?<real>ok)(?#(?<phantom>x)" field=message`, map[string]string{"real": "message"}},
+		{"escaped capture syntax", `rex "\(?<phantom>x\)(?<real>ok)" field=message`, map[string]string{"real": "message"}},
 		{"sed no capture", `rex mode=sed "s/(?<phantom>x)/y/g" field=message`, map[string]string{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
