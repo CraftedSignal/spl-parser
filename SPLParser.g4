@@ -239,7 +239,7 @@ renameCommand
     ;
 
 renameSpec
-    : fieldName AS (fieldName | QUOTED_STRING)
+    : (fieldName | QUOTED_STRING) AS (fieldName | QUOTED_STRING)
     ;
 
 // Rex command

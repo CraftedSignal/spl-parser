@@ -161,6 +161,10 @@ predicate coverage, and `SemanticQuery` carries it unchanged. A complete
 dataflow describes binding and rowset order; it does not certify that a
 backend can evaluate every expression or command. `Aggregations` are also
 available on `SemanticQuery` with the same stage and binding IDs.
+`rename` accepts quoted field names on either side of `AS`, for example
+`rename "old field" AS "new field"`; quoted escapes are decoded before
+aliases and bindings are recorded. Rename patterns containing wildcards remain
+opaque because they do not identify one exact source field.
 `dedup` retains field bindings only when `keepevents` is absent or has a
 recognized unquoted false value (including SPL's `f`, `no`, and `0` aliases). True or unresolved values
 make the stage opaque: retained duplicate rows can lose their selected fields,

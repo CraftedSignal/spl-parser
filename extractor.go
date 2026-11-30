@@ -2459,28 +2459,8 @@ func (e *conditionExtractor) shouldInvalidateCurrentOutputFields(ctx *PipelineSt
 		if len(specs) != 1 {
 			return true // Simultaneous/colliding rename behavior is not modeled here.
 		}
-		fields := specs[0].AllFieldName()
-		for range len(fields) {
-			e.budget.step()
-		}
-		if len(fields) == 0 {
-			return true
-		}
-		first := splFieldName(fields[0])
-		for range len(first) {
-			e.budget.step()
-		}
-		if unresolvedSPLFieldName(first) {
-			return true
-		}
-		if len(fields) > 1 {
-			second := splFieldName(fields[1])
-			for range len(second) {
-				e.budget.step()
-			}
-			return unresolvedSPLFieldName(second)
-		}
-		return false
+		first, second := renameSpecNames(specs[0], e.budget)
+		return unresolvedSPLFieldName(first) || unresolvedSPLFieldName(second)
 	case ctx.DedupCommand() != nil:
 		return !dedupKeepsFieldValues(ctx.DedupCommand(), e.budget)
 	case ctx.SortCommand() != nil || ctx.HeadCommand() != nil || ctx.TailCommand() != nil || ctx.FieldformatCommand() != nil:
@@ -4177,22 +4157,12 @@ func (e *conditionExtractor) EnterRenameCommand(ctx *RenameCommandContext) {
 	}
 
 	for _, spec := range ctx.AllRenameSpec() {
-		fields := spec.AllFieldName()
-		// renameSpec: fieldName AS (fieldName | QUOTED_STRING)
-		if len(fields) >= 1 {
-			oldName := fields[0].GetText()
-			var newName string
-			if len(fields) >= 2 {
-				newName = fields[1].GetText()
-			} else if spec.QUOTED_STRING() != nil {
-				newName = decodeSPLQuotedOperand(trimMatchingQuotes(spec.QUOTED_STRING().GetText()))
-			}
-			if newName != "" && oldName != "" {
-				e.fieldAliases[newName] = oldName
-				// Also track as computed field so downstream conditions
-				// on the renamed field are marked as computed.
-				e.setRenamedComputedField(newName, oldName)
-			}
+		oldName, newName := renameSpecNames(spec, e.budget)
+		if !unresolvedSPLFieldName(newName) && !unresolvedSPLFieldName(oldName) {
+			e.fieldAliases[newName] = oldName
+			// Also track as computed field so downstream conditions
+			// on the renamed field are marked as computed.
+			e.setRenamedComputedField(newName, oldName)
 		}
 	}
 }
