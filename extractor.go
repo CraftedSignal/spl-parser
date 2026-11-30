@@ -229,6 +229,8 @@ type conditionExtractor struct {
 	scalarRoots                map[antlr.Tree]bool
 	scalarDepth                int
 	unsupportedIndexTimeSearch bool
+	unsupportedCaseModifier    bool
+	caseModifierSpans          []splTokenSpan
 	aliasJoinActive            bool
 	groupByFields              []string          // Fields from stats BY clauses
 	aggregations               []Aggregation     // Aggregations computed by stats-like commands
@@ -2287,7 +2289,7 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		rawConditions = append(rawConditions, condition)
 	}
 	unsupportedSearchOperand := hasUnsupportedSearchOperand(tree, budget)
-	incomplete := unsupportedSearchOperand || unparsed || extractor.unsupportedIndexTimeSearch
+	incomplete := unsupportedSearchOperand || unparsed || extractor.unsupportedIndexTimeSearch || extractor.unsupportedCaseModifier
 	var rawExpression *ConditionExpression
 	if !incomplete {
 		var missingAtom bool
@@ -2300,14 +2302,14 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 	if len(allErrors) > 0 && containsScalarExpression(expression) {
 		incomplete = true
 	} else if len(allErrors) > 0 {
-		if !extractor.unsupportedIndexTimeSearch {
+		if !extractor.unsupportedIndexTimeSearch && !extractor.unsupportedCaseModifier {
 			if portableConditions := extractPortableSPLConditions(query, budget); len(portableConditions) > 0 {
 				conditions = portableConditions
 				expression = nil
 				recoveredWithPortableExtraction = true
 			}
 		}
-	} else if len(conditions) == 0 && !containsScalarExpression(expression) && !extractor.unsupportedIndexTimeSearch {
+	} else if len(conditions) == 0 && !containsScalarExpression(expression) && !extractor.unsupportedIndexTimeSearch && !extractor.unsupportedCaseModifier {
 		if portableConditions := extractPortableSPLConditions(query, budget); len(portableConditions) > 0 {
 			conditions = portableConditions
 			expression = nil
@@ -2359,6 +2361,9 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		warning := "boolean expression unavailable: query contains an unsupported or unrepresented boolean operand"
 		if unsupportedSearchOperand {
 			warning = "boolean expression unavailable: search contains an unsupported macro or subsearch operand"
+		}
+		if extractor.unsupportedCaseModifier {
+			warning = "boolean expression unavailable: CASE()/TERM() search directives cannot be represented"
 		}
 		if unparsed {
 			warning = "boolean expression unavailable: the parser stopped before the end of the query"
@@ -4567,6 +4572,9 @@ func (e *conditionExtractor) EnterBareWord(ctx *BareWordContext) {
 	if !e.ownsDataflow(ctx) || !bareWordIsSearchPredicate(ctx, e.budget) {
 		return
 	}
+	if e.insideCaseModifier(ctx) {
+		return
+	}
 
 	// A direct NOT applies only to the first whitespace-delimited term,
 	// while negation inherited from a parenthesized group applies to every term.
@@ -4607,6 +4615,9 @@ func (e *conditionExtractor) EnterBareWord(ctx *BareWordContext) {
 
 // EnterCondition extracts field conditions
 func (e *conditionExtractor) EnterCondition(ctx *ConditionContext) {
+	if e.ownsDataflow(ctx) && predicateContextFor(ctx, e.budget) == PredicateSearch && (e.detectCaseModifier(ctx) || e.insideCaseModifier(ctx)) {
+		return
+	}
 	if e.scalarDepth > 0 {
 		return
 	}
