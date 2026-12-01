@@ -21,6 +21,14 @@ func chartChargeContext(p *SPLParser, ctx antlr.ParserRuleContext) {
 }
 
 func chartValidEvaluations(p *SPLParser, ctx IChartCommandContext) {
+	// Unlike stats, chart permits an implicit all-fields operand only for count.
+	// These are direct output terms, excluding eval/sparkline/selector bodies.
+	for _, output := range ctx.AllStatsFunction() {
+		chartChargeContext(p, output)
+		if output.Expression() == nil && output.IDENTIFIER() != nil && !strings.EqualFold(output.IDENTIFIER().GetText(), "count") && !strings.EqualFold(output.IDENTIFIER().GetText(), "c") {
+			p.NotifyErrorListeners("chart output function requires a field", output.GetStart(), nil)
+		}
+	}
 	// A split field permits unnamed expression output; otherwise Splunk requires AS.
 	if ctx.ChartRowSplit() != nil || ctx.ChartColumnSplit() != nil {
 		return
@@ -81,6 +89,19 @@ func chartPositiveInteger(raw string) bool {
 	return positive
 }
 
+// Keep the selector's complete stats term together. Without a field only the
+// count function applies to all events; other reducers require an explicit field.
+func chartValidAggregator(p *SPLParser, ctx IChartAggregatorContext) {
+	chartChargeContext(p, ctx)
+	names := ctx.AllIDENTIFIER()
+	if len(names) < 2 {
+		return
+	}
+	if ctx.Expression() == nil && ctx.ChartEvaluatedField() == nil && !strings.EqualFold(names[1].GetText(), "count") && !strings.EqualFold(names[1].GetText(), "c") {
+		p.NotifyErrorListeners("chart aggregator requires a field", names[1].GetSymbol(), nil)
+	}
+}
+
 func chartValidSeriesReducer(p *SPLParser, ctx IChartSeriesReducerContext) {
 	chartChargeContext(p, ctx)
 	if ctx.IDENTIFIER() == nil {
@@ -113,9 +134,31 @@ func chartValidSeriesReducer(p *SPLParser, ctx IChartSeriesReducerContext) {
 
 // These bodies compute chart outputs or select series. Their nested conditions
 // are never pipeline predicates, and nested functions are never output metrics.
+// The agg option selects series; its evaluated fields are not row predicates.
+func (e *conditionExtractor) EnterChartAggregator(_ *ChartAggregatorContext) { e.inStatsFunction++ }
+func (e *conditionExtractor) ExitChartAggregator(_ *ChartAggregatorContext)  { e.inStatsFunction-- }
+
 func (e *conditionExtractor) EnterChartEval(_ *ChartEvalContext) { e.inStatsFunction++ }
 func (e *conditionExtractor) ExitChartEval(ctx *ChartEvalContext) {
 	e.inStatsFunction--
+	// Error recovery can stop an incomplete selector and recover its remaining
+	// body as an output. It is still the invalid selector body.
+	if chart, ok := ctx.GetParent().(*ChartCommandContext); ok {
+		if selector := chart.ChartAggregator(); selector != nil && !selector.GetComplete() && selector.GetStop() != nil {
+			adjacent := true
+			stream := ctx.GetParser().GetTokenStream()
+			for i := selector.GetStop().GetTokenIndex() + 1; i < ctx.GetStart().GetTokenIndex(); i++ {
+				e.budget.step()
+				if stream.Get(i).GetChannel() == antlr.TokenDefaultChannel {
+					adjacent = false
+					break
+				}
+			}
+			if adjacent && selector.GetStop().GetTokenIndex() < ctx.GetStart().GetTokenIndex() {
+				return
+			}
+		}
+	}
 	e.addChartOutput(ctx, "eval", ctx.FieldName(), ctx.QUOTED_STRING(), false, false)
 }
 func (e *conditionExtractor) EnterChartSparkline(_ *ChartSparklineContext) { e.inStatsFunction++ }

@@ -17,6 +17,7 @@ func (p *SPLParser) isSearchListNumericWildcard() bool {
     return searchListNumericWildcard(p)
 }
 
+func (p *SPLParser) chartValidAggregator(ctx IChartAggregatorContext) { chartValidAggregator(p, ctx) }
 func (p *SPLParser) chartValidEvaluations(ctx IChartCommandContext) { chartValidEvaluations(p, ctx) }
 func (p *SPLParser) chartValidSparkline(ctx IChartSparklineContext) { chartValidSparkline(p, ctx) }
 func (p *SPLParser) chartValidSeriesReducer(ctx IChartSeriesReducerContext) { chartValidSeriesReducer(p, ctx) }
@@ -556,7 +557,12 @@ chartSparklineReducer
     ;
 
 chartAggregator
-    : {p.chartWord("agg")}? IDENTIFIER EQ IDENTIFIER (LPAREN expression? RPAREN)?
+locals [bool complete]
+    : {p.chartWord("agg")}? IDENTIFIER EQ IDENTIFIER
+      (LPAREN (chartEvaluatedField | {!p.chartWord("eval")}? expression)? RPAREN
+      | {p.GetTokenStream().LA(1) != SPLParserLPAREN}?)
+      (AS (fieldName | QUOTED_STRING))?
+      {p.chartValidAggregator($ctx); $complete = true}
     ;
 chartOption
     : ({p.chartWord("limit")}? IDENTIFIER EQ (NUMBER | IDENTIFIER NUMBER?)
