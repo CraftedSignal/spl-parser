@@ -91,6 +91,19 @@ and saved-search references use `_spl.from.lookup` and
 dataflow records `from` as a generating opaque stage with its authored source
 and no pipeline input; downstream field provenance is therefore unknown.
 
+Search membership supports contiguous numeric edge patterns `40*`, `*40`,
+and `*40*` (including decimal numbers), mixed with existing literal list items,
+for example `search code IN (40*,500,"AbC")`. Unquoted patterns retain `bare`
+operand kind; quoted patterns retain `string` kind. Each item preserves its
+`Source` and `Value`, with the owning `search` context carrying case-insensitive
+search matching. Quoting a search pattern such as `"40*"` does not disable its
+wildcard; under `eval` context that string is an eval literal instead.
+This extension does not add unquoted middle patterns (`4*5`), signed list items
+(`-1`), or digit-leading word patterns (`7z*`); these retain the existing
+unsupported behavior. It also does not turn multiplication in
+`where code IN (4*2,5)` into a wildcard pattern. See
+[Splunk's search IN examples](https://help.splunk.com/en/splunk-enterprise/spl-search-reference/10.6/search-commands/search#FilterusingtheINoperator).
+
 Splunk's documented `where in(status,"404","500")` form uses the same typed
 `in` condition as `where status in("404","500")` when the first argument is a
 direct field and the list consists of direct string or number literals. The
