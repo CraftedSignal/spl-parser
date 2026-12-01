@@ -203,6 +203,14 @@ func (v *BaseSPLParserVisitor) VisitTimechartCommand(ctx *TimechartCommandContex
 	return v.VisitChildren(ctx)
 }
 
+func (v *BaseSPLParserVisitor) VisitTimechartSeriesWhere(ctx *TimechartSeriesWhereContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitTimechartSeriesReducer(ctx *TimechartSeriesReducerContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
 func (v *BaseSPLParserVisitor) VisitTimechartOption(ctx *TimechartOptionContext) interface{} {
 	return v.VisitChildren(ctx)
 }

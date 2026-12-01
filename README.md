@@ -251,6 +251,19 @@ use the specified source field (or `_raw` by default). The stage remains opaque 
 its authored source must be used to interpret the regular expression, sed
 operation, and multivalue behavior.
 
+The SPL1 `timechart ... BY field WHERE ...` clause selects chart series,
+independently of the downstream `| where` command. Supported series reducers
+are `count`, `sum`, `min`, and `max`, bare or applied to a single non-wildcard
+field; `count()` is also accepted. Comparisons support `<` or `>` with signed
+decimal thresholds, or `in`/`notin` with contiguous `topN`/`bottomN` ranks.
+Other reducers, general Boolean/eval selector expressions, wildcard fields,
+and other comparison forms remain incomplete or diagnosed. The selector stays
+in the authored opaque timechart stage: it contributes neither row predicates
+nor output aggregations. The ordinary `| where` command retains its own scope.
+Generated parser consumers should implement the new `TimechartSeriesWhere` and
+`TimechartSeriesReducer` listener/visitor callbacks. Existing timechart output
+function and split-by accessors retain their roles.
+
 `bin` and its `bucket` alias accept logarithmic spans such as `2log10`
 and contiguous snap alignment forms such as `@d+3h`. Their dataflow remains
 opaque; the authored stage source retains the options. Other relative-time

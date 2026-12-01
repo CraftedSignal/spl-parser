@@ -154,6 +154,12 @@ type SPLParserVisitor interface {
 	// Visit a parse tree produced by SPLParser#timechartCommand.
 	VisitTimechartCommand(ctx *TimechartCommandContext) interface{}
 
+	// Visit a parse tree produced by SPLParser#timechartSeriesWhere.
+	VisitTimechartSeriesWhere(ctx *TimechartSeriesWhereContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#timechartSeriesReducer.
+	VisitTimechartSeriesReducer(ctx *TimechartSeriesReducerContext) interface{}
+
 	// Visit a parse tree produced by SPLParser#timechartOption.
 	VisitTimechartOption(ctx *TimechartOptionContext) interface{}
 
