@@ -18,6 +18,7 @@ func (p *SPLParser) isSearchListNumericWildcard() bool {
 }
 
 func (p *SPLParser) chartValidAggregator(ctx IChartAggregatorContext) { chartValidAggregator(p, ctx) }
+func (p *SPLParser) validateTimechartSpan(ctx ITimechartOptionContext) { validateTimechartSpan(p, ctx) }
 func (p *SPLParser) chartValidEvaluations(ctx IChartCommandContext) { chartValidEvaluations(p, ctx) }
 func (p *SPLParser) chartValidSparkline(ctx IChartSparklineContext) { chartValidSparkline(p, ctx) }
 func (p *SPLParser) chartValidSeriesReducer(ctx IChartSeriesReducerContext) { chartValidSeriesReducer(p, ctx) }
@@ -522,6 +523,7 @@ timechartSeriesReducer
 
 timechartOption
     : IDENTIFIER EQ ({p.isTimechartWeekSnap()}? timechartWeekSnap | QUOTED_STRING | fieldName | NUMBER | TIME_SPAN)
+      {p.validateTimechartSpan($ctx)}
     ;
 
 // An implicit single-week span followed by a weekly snap. Kept in a separate

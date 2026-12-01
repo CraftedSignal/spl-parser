@@ -145,6 +145,9 @@ func validateBinOptionBoundary(p *SPLParser, ctx IBucketOptionContext) {
 		return
 	}
 	token := name.GetSymbol()
+	if token.GetStop()-token.GetStart()+1 == len("span") && strings.EqualFold(name.GetText(), "span") && ctx.TIME_SPAN() != nil {
+		validateSubsecondSpan(p, ctx.TIME_SPAN().GetSymbol())
+	}
 	s := p.GetTokenStream()
 	last, next := s.LT(-1), s.LT(1)
 	if last.GetStop()+1 != next.GetStart() {

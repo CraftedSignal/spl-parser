@@ -67,6 +67,7 @@ func chartValidSparkline(p *SPLParser, ctx IChartSparklineContext) {
 		}
 	}
 	if text := ctx.TIME_SPAN(); text != nil {
+		validateSubsecondSpan(p, text.GetSymbol())
 		raw := text.GetText()
 		i := 0
 		for i < len(raw) && raw[i] >= '0' && raw[i] <= '9' {

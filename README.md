@@ -271,6 +271,12 @@ forms may still be incomplete. Generated parser consumers implementing the
 listener or visitor interfaces must handle the new `BucketLogSpan` and
 `BucketAlignment` callbacks; existing bucket option accessors remain available.
 
+Bin/bucket, chart bin and sparkline spans, and timechart `span` options reject
+the documented invalid `1000ms` duration (including leading-zero equivalents).
+Use `1s` instead. This contextual check preserves TIME_SPAN tokenization and
+does not apply to alignment, relative-time, search-value or `minspan` operands.
+It does not impose a broader subsecond divisibility policy.
+
 `spath` accepts a positional path among its `input` and `output` options,
 as well as the `path=` form. Supported paths include dotted components, array
 selectors such as `{}` and `{0}`, and XML attributes such as `{@name}`. The
