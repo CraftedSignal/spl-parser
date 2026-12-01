@@ -140,6 +140,18 @@ func (s *BaseSPLParserListener) EnterDedupOption(ctx *DedupOptionContext) {}
 // ExitDedupOption is called when production dedupOption is exited.
 func (s *BaseSPLParserListener) ExitDedupOption(ctx *DedupOptionContext) {}
 
+// EnterDedupSortby is called when production dedupSortby is entered.
+func (s *BaseSPLParserListener) EnterDedupSortby(ctx *DedupSortbyContext) {}
+
+// ExitDedupSortby is called when production dedupSortby is exited.
+func (s *BaseSPLParserListener) ExitDedupSortby(ctx *DedupSortbyContext) {}
+
+// EnterDedupSortField is called when production dedupSortField is entered.
+func (s *BaseSPLParserListener) EnterDedupSortField(ctx *DedupSortFieldContext) {}
+
+// ExitDedupSortField is called when production dedupSortField is exited.
+func (s *BaseSPLParserListener) ExitDedupSortField(ctx *DedupSortFieldContext) {}
+
 // EnterSortCommand is called when production sortCommand is entered.
 func (s *BaseSPLParserListener) EnterSortCommand(ctx *SortCommandContext) {}
 

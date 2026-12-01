@@ -122,6 +122,19 @@ func (p *SPLParser) isMvexpandLimit() bool {
     return true
 }
 
+// A bare sortby ends a dedup grouping list only when a sort key follows.
+// A lone sortby and quoted "sortby" remain ordinary field names.
+func (p *SPLParser) isDedupSortby() bool {
+    stream := p.GetTokenStream()
+    return stream.LT(1).GetText() == "sortby" && (stream.LA(2) == SPLParserPLUS || stream.LA(2) == SPLParserMINUS)
+}
+
+func (p *SPLParser) isDedupFieldBoundary() bool {
+    ctx := p.GetParserRuleContext()
+    if _, ok := ctx.GetParent().(*DedupCommandContext); !ok { return false }
+    return p.isDedupSortby()
+}
+
 // Comparison wrappers are local sort syntax, not arbitrary eval calls.
 func (p *SPLParser) isSortFieldWrapper() bool {
     token := p.GetTokenStream().LT(1)
@@ -282,11 +295,19 @@ rexOption
 
 // Dedup command
 dedupCommand
-    : DEDUP NUMBER? fieldList (dedupOption)*
+    : DEDUP NUMBER? dedupOption* fieldList dedupOption* dedupSortby?
     ;
 
 dedupOption
     : IDENTIFIER EQ (QUOTED_STRING | fieldName | NUMBER)
+    ;
+
+dedupSortby
+    : {p.isDedupSortby()}? IDENTIFIER dedupSortField (COMMA? dedupSortField)*
+    ;
+
+dedupSortField
+    : (PLUS | MINUS) (sortFieldWrapper | fieldOrQuoted)
     ;
 
 // Sort command: sort [<count> | limit=<int>] <sort-by-clause>, ...
@@ -889,7 +910,7 @@ fieldNameBase
 // Field list (SPL allows both space-separated and comma-separated)
 // Also allows quoted strings for field names with spaces
 fieldList
-    : fieldOrQuoted (COMMA? fieldOrQuoted)*
+    : fieldOrQuoted ({!p.isDedupFieldBoundary()}? COMMA? fieldOrQuoted)*
     ;
 
 fieldOrQuoted

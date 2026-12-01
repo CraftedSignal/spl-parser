@@ -87,6 +87,14 @@ func (v *BaseSPLParserVisitor) VisitDedupOption(ctx *DedupOptionContext) interfa
 	return v.VisitChildren(ctx)
 }
 
+func (v *BaseSPLParserVisitor) VisitDedupSortby(ctx *DedupSortbyContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitDedupSortField(ctx *DedupSortFieldContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
 func (v *BaseSPLParserVisitor) VisitSortCommand(ctx *SortCommandContext) interface{} {
 	return v.VisitChildren(ctx)
 }

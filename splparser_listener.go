@@ -67,6 +67,12 @@ type SPLParserListener interface {
 	// EnterDedupOption is called when entering the dedupOption production.
 	EnterDedupOption(c *DedupOptionContext)
 
+	// EnterDedupSortby is called when entering the dedupSortby production.
+	EnterDedupSortby(c *DedupSortbyContext)
+
+	// EnterDedupSortField is called when entering the dedupSortField production.
+	EnterDedupSortField(c *DedupSortFieldContext)
+
 	// EnterSortCommand is called when entering the sortCommand production.
 	EnterSortCommand(c *SortCommandContext)
 
@@ -432,6 +438,12 @@ type SPLParserListener interface {
 
 	// ExitDedupOption is called when exiting the dedupOption production.
 	ExitDedupOption(c *DedupOptionContext)
+
+	// ExitDedupSortby is called when exiting the dedupSortby production.
+	ExitDedupSortby(c *DedupSortbyContext)
+
+	// ExitDedupSortField is called when exiting the dedupSortField production.
+	ExitDedupSortField(c *DedupSortFieldContext)
 
 	// ExitSortCommand is called when exiting the sortCommand production.
 	ExitSortCommand(c *SortCommandContext)
