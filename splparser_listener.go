@@ -157,6 +157,9 @@ type SPLParserListener interface {
 	// EnterTimechartOption is called when entering the timechartOption production.
 	EnterTimechartOption(c *TimechartOptionContext)
 
+	// EnterTimechartWeekSnap is called when entering the timechartWeekSnap production.
+	EnterTimechartWeekSnap(c *TimechartWeekSnapContext)
+
 	// EnterChartCommand is called when entering the chartCommand production.
 	EnterChartCommand(c *ChartCommandContext)
 
@@ -510,6 +513,9 @@ type SPLParserListener interface {
 
 	// ExitTimechartOption is called when exiting the timechartOption production.
 	ExitTimechartOption(c *TimechartOptionContext)
+
+	// ExitTimechartWeekSnap is called when exiting the timechartWeekSnap production.
+	ExitTimechartWeekSnap(c *TimechartWeekSnapContext)
 
 	// ExitChartCommand is called when exiting the chartCommand production.
 	ExitChartCommand(c *ChartCommandContext)

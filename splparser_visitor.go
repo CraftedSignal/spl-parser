@@ -157,6 +157,9 @@ type SPLParserVisitor interface {
 	// Visit a parse tree produced by SPLParser#timechartOption.
 	VisitTimechartOption(ctx *TimechartOptionContext) interface{}
 
+	// Visit a parse tree produced by SPLParser#timechartWeekSnap.
+	VisitTimechartWeekSnap(ctx *TimechartWeekSnapContext) interface{}
+
 	// Visit a parse tree produced by SPLParser#chartCommand.
 	VisitChartCommand(ctx *ChartCommandContext) interface{}
 

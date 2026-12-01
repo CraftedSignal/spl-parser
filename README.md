@@ -305,6 +305,14 @@ for _, field := range result.Fields {
 | Time modifiers | Supported |
 | Field extraction | Supported |
 
+`timechart` recognizes implicit one-week snap spans such as `span=w@w1`
+(and `w`, `week`, or `weeks` snapped to `@w`, `@week`, or `@w0`–`@w7`).
+Optional contiguous `+` and `-` signs are supported, including explicit numeric week counts. The stage remains
+opaque in dataflow: the parser preserves the authored source but does not model
+chart series or time-bucket execution. The generated `TimechartOption`
+accessors are preserved; generated listener and visitor interfaces gain the
+new `timechartWeekSnap` rule.
+
 ## API Reference
 
 ### Types

@@ -207,6 +207,10 @@ func (v *BaseSPLParserVisitor) VisitTimechartOption(ctx *TimechartOptionContext)
 	return v.VisitChildren(ctx)
 }
 
+func (v *BaseSPLParserVisitor) VisitTimechartWeekSnap(ctx *TimechartWeekSnapContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
 func (v *BaseSPLParserVisitor) VisitChartCommand(ctx *ChartCommandContext) interface{} {
 	return v.VisitChildren(ctx)
 }
