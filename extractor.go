@@ -4845,7 +4845,7 @@ func (e *conditionExtractor) EnterComparisonExpression(ctx *ComparisonExpression
 		}
 		sourceField, computed := e.computedFieldSource(lhs.Value)
 		e.appendSourcedCondition(Condition{Field: lhs.Value, Context: PredicateEval, LHS: lhs, RHS: rhs,
-			Operator: "in", Value: values[0], Alternatives: values, Negated: e.negated, PipeStage: e.currentStage,
+			Operator: "in", Value: values[0], Alternatives: values, Negated: e.negated != (ctx.NOT() != nil), PipeStage: e.currentStage,
 			LogicalOp: e.lastLogicalOp, IsComputed: computed, SourceField: sourceField}, ctx)
 		e.lastLogicalOp = "AND"
 		return

@@ -103,6 +103,9 @@ field-condition bindings; their read scope is authoritative. Nested calls such
 as `eval error=if(in(status,"404","500"),"true","false")` remain part of the full
 eval binding expression. Lexer-ambiguous glued operands such as `x.1 IN ("a")`
 report diagnostics instead of a complete expression split into unrelated leaves.
+Postfix `where status NOT IN ("404","500")` is one negated membership
+predicate, including when nested under prefix `NOT` or Boolean groups. Computed
+postfix operands retain the whole authored scalar predicate.
 This does not evaluate membership or change search IN.
 See [Splunk's in function reference](https://help.splunk.com/en/splunk-enterprise/spl-search-reference/9.1/evaluation-functions/comparison-and-conditional-functions).
 
