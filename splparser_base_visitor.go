@@ -179,6 +179,14 @@ func (v *BaseSPLParserVisitor) VisitSpathOption(ctx *SpathOptionContext) interfa
 	return v.VisitChildren(ctx)
 }
 
+func (v *BaseSPLParserVisitor) VisitSpathPath(ctx *SpathPathContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitSpathPathSuffix(ctx *SpathPathSuffixContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
 func (v *BaseSPLParserVisitor) VisitEventstatsCommand(ctx *EventstatsCommandContext) interface{} {
 	return v.VisitChildren(ctx)
 }

@@ -136,6 +136,12 @@ type SPLParserListener interface {
 	// EnterSpathOption is called when entering the spathOption production.
 	EnterSpathOption(c *SpathOptionContext)
 
+	// EnterSpathPath is called when entering the spathPath production.
+	EnterSpathPath(c *SpathPathContext)
+
+	// EnterSpathPathSuffix is called when entering the spathPathSuffix production.
+	EnterSpathPathSuffix(c *SpathPathSuffixContext)
+
 	// EnterEventstatsCommand is called when entering the eventstatsCommand production.
 	EnterEventstatsCommand(c *EventstatsCommandContext)
 
@@ -477,6 +483,12 @@ type SPLParserListener interface {
 
 	// ExitSpathOption is called when exiting the spathOption production.
 	ExitSpathOption(c *SpathOptionContext)
+
+	// ExitSpathPath is called when exiting the spathPath production.
+	ExitSpathPath(c *SpathPathContext)
+
+	// ExitSpathPathSuffix is called when exiting the spathPathSuffix production.
+	ExitSpathPathSuffix(c *SpathPathSuffixContext)
 
 	// ExitEventstatsCommand is called when exiting the eventstatsCommand production.
 	ExitEventstatsCommand(c *EventstatsCommandContext)

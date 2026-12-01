@@ -278,6 +278,18 @@ func (s *BaseSPLParserListener) EnterSpathOption(ctx *SpathOptionContext) {}
 // ExitSpathOption is called when production spathOption is exited.
 func (s *BaseSPLParserListener) ExitSpathOption(ctx *SpathOptionContext) {}
 
+// EnterSpathPath is called when production spathPath is entered.
+func (s *BaseSPLParserListener) EnterSpathPath(ctx *SpathPathContext) {}
+
+// ExitSpathPath is called when production spathPath is exited.
+func (s *BaseSPLParserListener) ExitSpathPath(ctx *SpathPathContext) {}
+
+// EnterSpathPathSuffix is called when production spathPathSuffix is entered.
+func (s *BaseSPLParserListener) EnterSpathPathSuffix(ctx *SpathPathSuffixContext) {}
+
+// ExitSpathPathSuffix is called when production spathPathSuffix is exited.
+func (s *BaseSPLParserListener) ExitSpathPathSuffix(ctx *SpathPathSuffixContext) {}
+
 // EnterEventstatsCommand is called when production eventstatsCommand is entered.
 func (s *BaseSPLParserListener) EnterEventstatsCommand(ctx *EventstatsCommandContext) {}
 
