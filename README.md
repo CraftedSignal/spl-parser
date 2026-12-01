@@ -223,6 +223,18 @@ split-quoted reset expressions shown in Splunk's documentation remain
 unsupported and report an incomplete expression. Option validation checks
 recognized syntax and types; it does not enforce deployment-specific limits.
 
+`rex` accepts `field`, `max_match`, and `offset_field` options before or after
+the required quoted expression, and accepts `mode=sed` for sed expressions.
+`max_match` supports nonnegative decimal integers, including zero. Unknown or
+repeated options, invalid option values, and a missing expression are reported
+as invalid or unsupported: the Boolean expression is incomplete and no
+dataflow graph or rex capture summary is supplied for that stage. This is a
+compatibility change for previously accepted forms. The parser does not
+validate PCRE or evaluate sed expressions. Capture and offset field summaries
+use the specified source field (or `_raw` by default). The stage remains opaque in dataflow;
+its authored source must be used to interpret the regular expression, sed
+operation, and multivalue behavior.
+
 `ComputedFields` and `FieldAliases` summarize final names for compatibility.
 Use the per-occurrence binding references for historical field lookup.
 

@@ -99,6 +99,7 @@ type ParseResult struct {
 	hasOpaqueStatsStage      bool
 	invalidStatsOption       bool
 	invalidStreamstatsOption bool
+	invalidRex               bool
 	currentOutputFields      map[string]bool // Proven final fields after the latest opaque stats stage
 }
 
@@ -234,6 +235,7 @@ type conditionExtractor struct {
 	unsupportedCaseModifier     bool
 	invalidStatsOption          bool
 	invalidStreamstatsOption    bool
+	invalidRex                  bool
 	unsupportedStreamstatsReset bool
 	caseModifierSpans           []splTokenSpan
 	aliasJoinActive             bool
@@ -2270,7 +2272,11 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 	// graph that would fail with a misleading source-association error.
 	for _, child := range extractor.subsearches {
 		budget.step()
-		if child != nil && child.invalidStatsOption {
+		if child != nil && child.invalidRex && !extractor.invalidRex {
+			extractor.invalidRex = true
+			extractor.errors = append(extractor.errors, "invalid or unsupported rex in subsearch")
+		}
+		if child != nil && child.invalidStatsOption && !extractor.invalidStatsOption {
 			extractor.invalidStatsOption = true
 			message := "invalid or unsupported stats option in subsearch"
 			if child.invalidStreamstatsOption {
@@ -2278,7 +2284,6 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 				message = "invalid or unsupported streamstats option in subsearch"
 			}
 			extractor.errors = append(extractor.errors, message)
-			break
 		}
 	}
 
@@ -2310,7 +2315,7 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		rawConditions = append(rawConditions, condition)
 	}
 	unsupportedSearchOperand := hasUnsupportedSearchOperand(tree, budget)
-	incomplete := unsupportedSearchOperand || unparsed || extractor.unsupportedIndexTimeSearch || extractor.unsupportedCaseModifier || extractor.invalidStatsOption || extractor.unsupportedStreamstatsReset
+	incomplete := unsupportedSearchOperand || unparsed || extractor.unsupportedIndexTimeSearch || extractor.unsupportedCaseModifier || extractor.invalidStatsOption || extractor.invalidRex || extractor.unsupportedStreamstatsReset
 	var rawExpression *ConditionExpression
 	if !incomplete {
 		var missingAtom bool
@@ -2361,7 +2366,7 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		conditions, indexMap = deduplicateConditionsWithIndexMap(combined, budget)
 		expression = remapConditionExpression(expression, indexMap, budget)
 	}
-	if recoveredWithPortableExtraction && !containsScalarExpression(expression) && !extractor.aliasJoinActive && !extractor.invalidStatsOption {
+	if recoveredWithPortableExtraction && !containsScalarExpression(expression) && !extractor.aliasJoinActive && !extractor.invalidStatsOption && !extractor.invalidRex {
 		allErrors = nil
 		// The regex recovery cannot vouch for the syntax the grammar rejected.
 		incomplete = true
@@ -2389,6 +2394,9 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		if extractor.invalidStatsOption {
 			warning = "boolean expression unavailable: invalid or unsupported aggregation option"
 		}
+		if extractor.invalidRex {
+			warning = "boolean expression unavailable: invalid or unsupported rex"
+		}
 		if extractor.unsupportedStreamstatsReset {
 			warning = "boolean expression unavailable: streamstats reset expression is not validated"
 		}
@@ -2414,6 +2422,7 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		hasOpaqueStatsStage:      extractor.opaqueStatsStage >= 0,
 		invalidStatsOption:       extractor.invalidStatsOption,
 		invalidStreamstatsOption: extractor.invalidStreamstatsOption,
+		invalidRex:               extractor.invalidRex,
 		currentOutputFields:      extractor.currentOutputFields,
 		FieldAliases:             extractor.fieldAliases,
 		Commands:                 extractor.commands,
@@ -4167,9 +4176,7 @@ func (e *conditionExtractor) EnterRexCommand(ctx *RexCommandContext) {
 		return
 	}
 	e.commands = append(e.commands, "rex")
-
-	// Skip rex in subsearches
-	if !e.ownsDataflow(ctx) {
+	if !e.validateRex(ctx) {
 		return
 	}
 

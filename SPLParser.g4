@@ -244,7 +244,7 @@ renameSpec
 
 // Rex command
 rexCommand
-    : REX (rexOption)* (QUOTED_STRING | fieldName EQ QUOTED_STRING)?
+    : REX (rexOption)* (QUOTED_STRING | fieldName EQ QUOTED_STRING)? (rexOption)*
     ;
 
 rexOption
