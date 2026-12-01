@@ -136,6 +136,18 @@ type SPLParserVisitor interface {
 	// Visit a parse tree produced by SPLParser#transactionOption.
 	VisitTransactionOption(ctx *TransactionOptionContext) interface{}
 
+	// Visit a parse tree produced by SPLParser#transactionMvlistValue.
+	VisitTransactionMvlistValue(ctx *TransactionMvlistValueContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#transactionOptionValue.
+	VisitTransactionOptionValue(ctx *TransactionOptionValueContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#transactionSearchExpression.
+	VisitTransactionSearchExpression(ctx *TransactionSearchExpressionContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#transactionSearchTerm.
+	VisitTransactionSearchTerm(ctx *TransactionSearchTermContext) interface{}
+
 	// Visit a parse tree produced by SPLParser#spathCommand.
 	VisitSpathCommand(ctx *SpathCommandContext) interface{}
 

@@ -103,6 +103,30 @@ func (p *SPLParser) isAppendOption() bool {
     }
 }
 
+// Option names stay contextual; unknown assignments cannot silently become
+// transaction options when they might be implicit boundary-search predicates.
+func (p *SPLParser) isTransactionOption() bool {
+    name := p.GetTokenStream().LT(1).GetText()
+    for _, candidate := range []string{"connected", "delim", "endswith", "keepevicted", "keeporphans", "maxevents", "maxopenevents", "maxopentxn", "maxpause", "maxspan", "mvlist", "mvraw", "nullstr", "startswith", "unifyends", "name", "match"} {
+        if len(name) != len(candidate) { continue }
+        equal := true
+        for i := range candidate { if name[i] | 0x20 != candidate[i] { equal = false; break } }
+        if equal { return true }
+    }
+    return false
+}
+
+func (p *SPLParser) isTransactionMvlist() bool {
+    name := p.GetTokenStream().LT(1).GetText()
+    if len(name) != 6 { return false }
+    for i, c := range []byte("mvlist") { if name[i] | 0x20 != c { return false } }
+    return true
+}
+
+func (p *SPLParser) isTransactionOptionAssignment() bool {
+    return p.GetTokenStream().LA(2) == SPLParserEQ && p.isTransactionOption()
+}
+
 // Keep the documented option local to mvexpand, without a global keyword.
 func (p *SPLParser) isMvexpandLimit() bool {
     name := p.GetTokenStream().LT(1).GetText()
@@ -403,9 +427,37 @@ transactionCommand
     : TRANSACTION fieldList? transactionOption*
     ;
 
-// startswith= and endswith= also take an unquoted search expression or eval(...)
+// Keep transaction search predicates in their own syntax tree: they select
+// transaction boundaries, not events in the outer search pipeline.
 transactionOption
-    : IDENTIFIER EQ (QUOTED_STRING | fieldName comparisonOp value | functionCall | fieldName | NUMBER | TIME_SPAN)
+    : {p.isTransactionMvlist()}? IDENTIFIER EQ transactionMvlistValue
+    | {p.isTransactionOption()}? (IDENTIFIER | MATCH) EQ transactionOptionValue
+    ;
+
+// Rendering selectors belong to mvlist, never to the command's grouping fields.
+// A recognized assignment starts the next option; unknown assignments fail EOF.
+transactionMvlistValue
+    : fieldOrQuoted ({!p.isTransactionOptionAssignment()}? COMMA? fieldOrQuoted)*
+    ;
+
+transactionOptionValue
+    : transactionSearchTerm (logicalOp transactionSearchTerm)*
+    | fieldName
+    | MINUS? NUMBER
+    | TIME_SPAN
+    ;
+
+transactionSearchExpression
+    : transactionSearchTerm (logicalOp? transactionSearchTerm)*
+    ;
+
+transactionSearchTerm
+    : NOT transactionSearchTerm
+    | LPAREN transactionSearchExpression RPAREN
+    | fieldName comparisonOp value
+    | fieldName IN LPAREN valueList RPAREN
+    | functionCall
+    | bareWord
     ;
 
 // Spath command

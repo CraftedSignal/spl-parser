@@ -278,6 +278,32 @@ func (s *BaseSPLParserListener) EnterTransactionOption(ctx *TransactionOptionCon
 // ExitTransactionOption is called when production transactionOption is exited.
 func (s *BaseSPLParserListener) ExitTransactionOption(ctx *TransactionOptionContext) {}
 
+// EnterTransactionMvlistValue is called when production transactionMvlistValue is entered.
+func (s *BaseSPLParserListener) EnterTransactionMvlistValue(ctx *TransactionMvlistValueContext) {}
+
+// ExitTransactionMvlistValue is called when production transactionMvlistValue is exited.
+func (s *BaseSPLParserListener) ExitTransactionMvlistValue(ctx *TransactionMvlistValueContext) {}
+
+// EnterTransactionOptionValue is called when production transactionOptionValue is entered.
+func (s *BaseSPLParserListener) EnterTransactionOptionValue(ctx *TransactionOptionValueContext) {}
+
+// ExitTransactionOptionValue is called when production transactionOptionValue is exited.
+func (s *BaseSPLParserListener) ExitTransactionOptionValue(ctx *TransactionOptionValueContext) {}
+
+// EnterTransactionSearchExpression is called when production transactionSearchExpression is entered.
+func (s *BaseSPLParserListener) EnterTransactionSearchExpression(ctx *TransactionSearchExpressionContext) {
+}
+
+// ExitTransactionSearchExpression is called when production transactionSearchExpression is exited.
+func (s *BaseSPLParserListener) ExitTransactionSearchExpression(ctx *TransactionSearchExpressionContext) {
+}
+
+// EnterTransactionSearchTerm is called when production transactionSearchTerm is entered.
+func (s *BaseSPLParserListener) EnterTransactionSearchTerm(ctx *TransactionSearchTermContext) {}
+
+// ExitTransactionSearchTerm is called when production transactionSearchTerm is exited.
+func (s *BaseSPLParserListener) ExitTransactionSearchTerm(ctx *TransactionSearchTermContext) {}
+
 // EnterSpathCommand is called when production spathCommand is entered.
 func (s *BaseSPLParserListener) EnterSpathCommand(ctx *SpathCommandContext) {}
 
