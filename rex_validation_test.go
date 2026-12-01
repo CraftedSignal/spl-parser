@@ -11,6 +11,7 @@ func TestRexValidationRejectsInvalidStages(t *testing.T) {
 	for _, stage := range []string{
 		`rex`, `rex field="(?<fake>x)"`, `rex offset_field="(?<fake>x)"`, `rex "(?<fake>x)" mode=bad`,
 		`rex "(?<fake>x)" max_match=banana`, `rex max_match=-1 "(?<fake>x)"`, `rex "(?<fake>x)" max_match=1.5`,
+		`rex "(?<fake>x)" max_match=1+2`, `rex "(?<fake>x)" "extra"`,
 		`rex "(?<fake>x)" mystery=1`, `rex field=a "(?<fake>x)" field=b`,
 		`rex "(?<fake>x)" max_match=1 max_match=2`,
 	} {
@@ -68,6 +69,22 @@ func TestRexValidationPreservesPriorMetadata(t *testing.T) {
 	for name, fields := range map[string]map[string]string{"extract": p.ComputedFields, "analyze": s.ComputedFields} {
 		if fields["earlier"] != "host" || fields["fake"] != "" || fields["off"] != "" {
 			t.Errorf("%s: computed fields = %v", name, fields)
+		}
+	}
+}
+
+func TestRexValidationStopsAtPipelineBoundary(t *testing.T) {
+	for _, tc := range []struct {
+		query       string
+		wantCapture bool
+	}{
+		{`search index=main | rex "(?<found>x)" | where x=`, false},
+		{"search index=main | rex \"(?<found>x)\" ``` comment ``` | where x=1", true},
+	} {
+		for name, p := range map[string]*ParseResult{"extract": ExtractConditions(tc.query), "extract context": ExtractConditionsContext(context.Background(), tc.query)} {
+			if strings.Contains(strings.Join(p.Errors, " "), "rex") || tc.wantCapture && p.ComputedFields["found"] != "_raw" {
+				t.Errorf("%s query %s: errors=%v fields=%v", name, tc.query, p.Errors, p.ComputedFields)
+			}
 		}
 	}
 }

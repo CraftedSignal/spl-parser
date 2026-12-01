@@ -25,6 +25,29 @@ func (e *conditionExtractor) validateRex(ctx *RexCommandContext) bool {
 	if ctx.QUOTED_STRING() == nil {
 		return fail()
 	}
+	// A malformed suffix can be left outside the rex parse node by recovery.
+	// Only the next pipeline separator or enclosing query boundary may follow
+	// a completed rex command. This does not inspect later pipeline stages.
+	if ctx.GetStop() == nil || ctx.GetStop().GetTokenIndex() < 0 {
+		return fail()
+	}
+	stream := ctx.GetParser().GetTokenStream()
+	for i := ctx.GetStop().GetTokenIndex() + 1; ; i++ {
+		e.budget.step()
+		token := stream.Get(i)
+		if token == nil {
+			return fail()
+		}
+		if token.GetChannel() != antlr.TokenDefaultChannel {
+			continue
+		}
+		switch token.GetTokenType() {
+		case antlr.TokenEOF, SPLParserPIPE, SPLParserRBRACKET:
+		default:
+			return fail()
+		}
+		break
+	}
 	var seen uint8
 	for _, opt := range ctx.AllRexOption() {
 		e.budget.step()
