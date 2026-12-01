@@ -251,6 +251,13 @@ use the specified source field (or `_raw` by default). The stage remains opaque 
 its authored source must be used to interpret the regular expression, sed
 operation, and multivalue behavior.
 
+`bin` and its `bucket` alias accept logarithmic spans such as `2log10`
+and contiguous snap alignment forms such as `@d+3h`. Their dataflow remains
+opaque; the authored stage source retains the options. Other relative-time
+forms may still be incomplete. Generated parser consumers implementing the
+listener or visitor interfaces must handle the new `BucketLogSpan` and
+`BucketAlignment` callbacks; existing bucket option accessors remain available.
+
 `spath` accepts a positional path among its `input` and `output` options,
 as well as the `path=` form. Supported paths include dotted components, array
 selectors such as `{}` and `{0}`, and XML attributes such as `{@name}`. The

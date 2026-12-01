@@ -398,6 +398,18 @@ func (s *BaseSPLParserListener) EnterBucketOption(ctx *BucketOptionContext) {}
 // ExitBucketOption is called when production bucketOption is exited.
 func (s *BaseSPLParserListener) ExitBucketOption(ctx *BucketOptionContext) {}
 
+// EnterBucketLogSpan is called when production bucketLogSpan is entered.
+func (s *BaseSPLParserListener) EnterBucketLogSpan(ctx *BucketLogSpanContext) {}
+
+// ExitBucketLogSpan is called when production bucketLogSpan is exited.
+func (s *BaseSPLParserListener) ExitBucketLogSpan(ctx *BucketLogSpanContext) {}
+
+// EnterBucketAlignment is called when production bucketAlignment is entered.
+func (s *BaseSPLParserListener) EnterBucketAlignment(ctx *BucketAlignmentContext) {}
+
+// ExitBucketAlignment is called when production bucketAlignment is exited.
+func (s *BaseSPLParserListener) ExitBucketAlignment(ctx *BucketAlignmentContext) {}
+
 // EnterRestCommand is called when production restCommand is entered.
 func (s *BaseSPLParserListener) EnterRestCommand(ctx *RestCommandContext) {}
 
