@@ -708,10 +708,18 @@ func splAppendpipeStage(ctx *PipelineStageContext, budget *parseBudget) bool {
 // rows. Existing scopes cannot represent that row-dependent mutation. Only
 // the absent/default option or documented false aliases prove field retention.
 func dedupKeepsFieldValues(ctx IDedupCommandContext, budget *parseBudget) bool {
+	// sortby selects duplicate representatives using ordering semantics that
+	// the field provenance model does not yet describe.
+	if ctx.DedupSortby() != nil {
+		return false
+	}
 	for _, option := range ctx.AllDedupOption() {
 		budget.step()
-		if !strings.EqualFold(option.IDENTIFIER().GetText(), "keepevents") {
-			continue
+		name := strings.ToLower(option.IDENTIFIER().GetText())
+		switch name {
+		case "keepevents", "keepempty", "consecutive":
+		default:
+			return false
 		}
 		value := ""
 		if option.FieldName() != nil {
@@ -722,6 +730,10 @@ func dedupKeepsFieldValues(ctx IDedupCommandContext, budget *parseBudget) bool {
 		}
 		switch strings.ToLower(value) {
 		case "false", "f", "no", "0":
+		case "true", "t", "yes", "1":
+			if name == "keepevents" {
+				return false
+			}
 		default:
 			return false
 		}

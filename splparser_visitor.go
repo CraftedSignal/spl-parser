@@ -67,6 +67,12 @@ type SPLParserVisitor interface {
 	// Visit a parse tree produced by SPLParser#dedupOption.
 	VisitDedupOption(ctx *DedupOptionContext) interface{}
 
+	// Visit a parse tree produced by SPLParser#dedupSortby.
+	VisitDedupSortby(ctx *DedupSortbyContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#dedupSortField.
+	VisitDedupSortField(ctx *DedupSortFieldContext) interface{}
+
 	// Visit a parse tree produced by SPLParser#sortCommand.
 	VisitSortCommand(ctx *SortCommandContext) interface{}
 
