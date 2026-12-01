@@ -13,6 +13,10 @@ func (p *SPLParser) isFromStagePiped() bool {
     return token.GetTokenIndex() > 0 && p.GetTokenStream().Get(token.GetTokenIndex()-1).GetTokenType() == SPLParserPIPE
 }
 
+func (p *SPLParser) isSearchListNumericWildcard() bool {
+    return searchListNumericWildcard(p)
+}
+
 func (p *SPLParser) isArithmeticPathSuffix() bool {
     return validArithmeticPathSuffix(p.GetTokenStream())
 }
@@ -763,7 +767,8 @@ extendedIdentifier
 // NOTE: Does NOT support middle wildcards like access*log - those must be quoted.
 // This prevents greedy matching that consumes the next field name.
 wildcardValue
-    : IDENTIFIER WILDCARD DOLLAR                                           // user*$ (Windows patterns)
+    : {p.isSearchListNumericWildcard()}? (NUMBER WILDCARD | WILDCARD NUMBER WILDCARD?)
+    | IDENTIFIER WILDCARD DOLLAR                                           // user*$ (Windows patterns)
     | IDENTIFIER WILDCARD                                                  // access* (trailing wildcard)
     | WILDCARD IDENTIFIER WILDCARD                                         // *access* (surrounded)
     | WILDCARD IDENTIFIER                                                  // *access (leading wildcard)
