@@ -251,6 +251,16 @@ use the specified source field (or `_raw` by default). The stage remains opaque 
 its authored source must be used to interpret the regular expression, sed
 operation, and multivalue behavior.
 
+`spath` accepts a positional path among its `input` and `output` options,
+as well as the `path=` form. Supported paths include dotted components, array
+selectors such as `{}` and `{0}`, and XML attributes such as `{@name}`. The
+stage remains opaque in dataflow; its authored source is retained for path
+interpretation. Paths outside the supported grammar can still be incomplete.
+Generated parser consumers should note the added `SpathPath` and
+`SpathPathSuffix` rules and listener/visitor callbacks. Existing named-option
+accessors remain available; custom implementations of generated listener or
+visitor interfaces need to implement the new callbacks.
+
 `ComputedFields` and `FieldAliases` summarize final names for compatibility.
 Use the per-occurrence binding references for historical field lookup.
 

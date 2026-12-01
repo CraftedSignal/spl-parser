@@ -136,6 +136,12 @@ type SPLParserVisitor interface {
 	// Visit a parse tree produced by SPLParser#spathOption.
 	VisitSpathOption(ctx *SpathOptionContext) interface{}
 
+	// Visit a parse tree produced by SPLParser#spathPath.
+	VisitSpathPath(ctx *SpathPathContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#spathPathSuffix.
+	VisitSpathPathSuffix(ctx *SpathPathSuffixContext) interface{}
+
 	// Visit a parse tree produced by SPLParser#eventstatsCommand.
 	VisitEventstatsCommand(ctx *EventstatsCommandContext) interface{}
 

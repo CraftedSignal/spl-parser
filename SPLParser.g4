@@ -17,6 +17,18 @@ func (p *SPLParser) isSearchListNumericWildcard() bool {
     return searchListNumericWildcard(p)
 }
 
+func (p *SPLParser) spathMayUsePositional() bool {
+    return spathMayUsePositional(p)
+}
+
+func (p *SPLParser) spathMayUseNamedOption() bool {
+    return spathMayUseNamedOption(p)
+}
+
+func (p *SPLParser) validateSpathPath(ctx ISpathPathContext) {
+    validateSpathPath(p, ctx)
+}
+
 func (p *SPLParser) isArithmeticPathSuffix() bool {
     return validArithmeticPathSuffix(p.GetTokenStream())
 }
@@ -363,11 +375,20 @@ transactionOption
 
 // Spath command
 spathCommand
-    : SPATH (spathOption)*
+    : SPATH spathOption* ({p.spathMayUsePositional()}? spathPath spathOption*)?
     ;
 
 spathOption
-    : IDENTIFIER EQ (QUOTED_STRING | fieldName)
+    : {p.spathMayUseNamedOption()}? IDENTIFIER EQ (QUOTED_STRING | fieldName | spathPath)
+    ;
+
+// SPL1 permits one unlabeled path between or after the named options.
+spathPath
+    : (QUOTED_STRING | fieldNameBase spathPathSuffix? (DOT fieldNameBase spathPathSuffix?)*) {p.validateSpathPath($ctx)}
+    ;
+
+spathPathSuffix
+    : LBRACE (NUMBER | TIME_MODIFIER)? RBRACE
     ;
 
 // Eventstats command
