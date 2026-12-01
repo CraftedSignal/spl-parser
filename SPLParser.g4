@@ -17,6 +17,9 @@ func (p *SPLParser) isSearchListNumericWildcard() bool {
     return searchListNumericWildcard(p)
 }
 
+func (p *SPLParser) isTimechartWeekSnap() bool { return isTimechartWeekSnap(p) }
+func (p *SPLParser) isTimechartWeekday() bool { return p.GetTokenStream().LT(-1).GetStop()+1 == p.GetTokenStream().LT(1).GetStart() }
+
 func (p *SPLParser) isBinLogSpan(n int) bool { return isBinLogSpan(p, n) }
 func (p *SPLParser) validateBinOptionBoundary(ctx IBucketOptionContext) { validateBinOptionBoundary(p, ctx) }
 func (p *SPLParser) isBinAlignment() bool { return isBinAlignment(p) }
@@ -418,7 +421,14 @@ timechartCommand
     ;
 
 timechartOption
-    : IDENTIFIER EQ (QUOTED_STRING | fieldName | NUMBER | TIME_SPAN)
+    : IDENTIFIER EQ ({p.isTimechartWeekSnap()}? timechartWeekSnap | QUOTED_STRING | fieldName | NUMBER | TIME_SPAN)
+    ;
+
+// An implicit single-week span followed by a weekly snap. Kept in a separate
+// rule so existing generated timechartOption accessors remain compatible.
+timechartWeekSnap
+    : PLUS TIME_SPAN
+    | (PLUS | MINUS)? IDENTIFIER TIME_MODIFIER ({p.isTimechartWeekday()}? NUMBER)?
     ;
 
 // Chart command: chart <functions> [BY <row-split> <column-split>] or

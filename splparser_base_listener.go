@@ -320,6 +320,12 @@ func (s *BaseSPLParserListener) EnterTimechartOption(ctx *TimechartOptionContext
 // ExitTimechartOption is called when production timechartOption is exited.
 func (s *BaseSPLParserListener) ExitTimechartOption(ctx *TimechartOptionContext) {}
 
+// EnterTimechartWeekSnap is called when production timechartWeekSnap is entered.
+func (s *BaseSPLParserListener) EnterTimechartWeekSnap(ctx *TimechartWeekSnapContext) {}
+
+// ExitTimechartWeekSnap is called when production timechartWeekSnap is exited.
+func (s *BaseSPLParserListener) ExitTimechartWeekSnap(ctx *TimechartWeekSnapContext) {}
+
 // EnterChartCommand is called when production chartCommand is entered.
 func (s *BaseSPLParserListener) EnterChartCommand(ctx *ChartCommandContext) {}
 
