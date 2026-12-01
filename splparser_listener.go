@@ -136,6 +136,18 @@ type SPLParserListener interface {
 	// EnterTransactionOption is called when entering the transactionOption production.
 	EnterTransactionOption(c *TransactionOptionContext)
 
+	// EnterTransactionMvlistValue is called when entering the transactionMvlistValue production.
+	EnterTransactionMvlistValue(c *TransactionMvlistValueContext)
+
+	// EnterTransactionOptionValue is called when entering the transactionOptionValue production.
+	EnterTransactionOptionValue(c *TransactionOptionValueContext)
+
+	// EnterTransactionSearchExpression is called when entering the transactionSearchExpression production.
+	EnterTransactionSearchExpression(c *TransactionSearchExpressionContext)
+
+	// EnterTransactionSearchTerm is called when entering the transactionSearchTerm production.
+	EnterTransactionSearchTerm(c *TransactionSearchTermContext)
+
 	// EnterSpathCommand is called when entering the spathCommand production.
 	EnterSpathCommand(c *SpathCommandContext)
 
@@ -507,6 +519,18 @@ type SPLParserListener interface {
 
 	// ExitTransactionOption is called when exiting the transactionOption production.
 	ExitTransactionOption(c *TransactionOptionContext)
+
+	// ExitTransactionMvlistValue is called when exiting the transactionMvlistValue production.
+	ExitTransactionMvlistValue(c *TransactionMvlistValueContext)
+
+	// ExitTransactionOptionValue is called when exiting the transactionOptionValue production.
+	ExitTransactionOptionValue(c *TransactionOptionValueContext)
+
+	// ExitTransactionSearchExpression is called when exiting the transactionSearchExpression production.
+	ExitTransactionSearchExpression(c *TransactionSearchExpressionContext)
+
+	// ExitTransactionSearchTerm is called when exiting the transactionSearchTerm production.
+	ExitTransactionSearchTerm(c *TransactionSearchTermContext)
 
 	// ExitSpathCommand is called when exiting the spathCommand production.
 	ExitSpathCommand(c *SpathCommandContext)

@@ -110,6 +110,11 @@ func (e *conditionExtractor) ownsDataflow(ctx antlr.ParserRuleContext) bool {
 	for node := antlr.Tree(ctx); node != nil; node = node.GetParent() {
 		e.budget.step()
 		if parent, ok := node.(antlr.ParserRuleContext); ok {
+			// Transaction option expressions choose transaction boundaries.
+			// Their predicates and logical operators do not filter this stream.
+			if _, option := parent.(*TransactionOptionContext); option {
+				return false
+			}
 			if owner, exists := e.ownerByContext[parent]; exists {
 				return owner == e.dataflowOwners[0].OwnerID
 			}

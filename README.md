@@ -312,6 +312,22 @@ for _, field := range result.Fields {
 }
 ```
 
+Transaction options accept signed numeric/time limits, quoted boundary searches,
+`eval(...)`, parenthesized searches, and unquoted searches joined by explicit
+`AND`/`OR`/`NOT`. Boundary-search predicates belong to the transaction option:
+they do not become outer event filters or change downstream Boolean operators.
+The transaction stage retains its authored source and remains opaque in dataflow.
+
+Unquoted implicit adjacency is ambiguous with subsequent option assignments.
+For example, `startswith=user=x action=login maxspan=30s` remains incomplete;
+write `startswith=(user=x action=login) maxspan=30s` or use explicit `AND`.
+Documented option assignments such as `maxspan=30s` start a new option when no
+Boolean operator connects them to a boundary search. Unknown transaction option
+names also remain incomplete, so future options cannot silently become search
+predicates or claim complete analysis. The `mvlist` rendering selector accepts
+comma- or space-separated fields; recognized option assignments end that list.
+These selectors do not become grouping fields or dataflow bindings.
+
 ## Supported SPL Features
 
 | Feature | Status |

@@ -179,6 +179,22 @@ func (v *BaseSPLParserVisitor) VisitTransactionOption(ctx *TransactionOptionCont
 	return v.VisitChildren(ctx)
 }
 
+func (v *BaseSPLParserVisitor) VisitTransactionMvlistValue(ctx *TransactionMvlistValueContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitTransactionOptionValue(ctx *TransactionOptionValueContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitTransactionSearchExpression(ctx *TransactionSearchExpressionContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitTransactionSearchTerm(ctx *TransactionSearchTermContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
 func (v *BaseSPLParserVisitor) VisitSpathCommand(ctx *SpathCommandContext) interface{} {
 	return v.VisitChildren(ctx)
 }
