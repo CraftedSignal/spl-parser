@@ -380,6 +380,12 @@ func (s *BaseSPLParserListener) EnterFormatCommand(ctx *FormatCommandContext) {}
 // ExitFormatCommand is called when production formatCommand is exited.
 func (s *BaseSPLParserListener) ExitFormatCommand(ctx *FormatCommandContext) {}
 
+// EnterFormatDelimiters is called when production formatDelimiters is entered.
+func (s *BaseSPLParserListener) EnterFormatDelimiters(ctx *FormatDelimitersContext) {}
+
+// ExitFormatDelimiters is called when production formatDelimiters is exited.
+func (s *BaseSPLParserListener) ExitFormatDelimiters(ctx *FormatDelimitersContext) {}
+
 // EnterFormatOption is called when production formatOption is entered.
 func (s *BaseSPLParserListener) EnterFormatOption(ctx *FormatOptionContext) {}
 

@@ -281,6 +281,18 @@ Generated parser consumers should note the added `SpathPath` and
 accessors remain available; custom implementations of generated listener or
 visitor interfaces need to implement the new callbacks.
 
+`format` accepts the optional six quoted row/column delimiters, for example
+`| format "(" "(" "AND" ")" "OR" ")"`, including documented prefix options
+such as `mvsep="OR" maxresults=10` and trailing `emptystr="none"`. A positional
+tuple requires all six strings. Named-option validation remains permissive.
+The stage retains its authored source and remains opaque in dataflow;
+delimiters do not contribute filter conditions or change Boolean expressions.
+Generated parser consumers gain the `FormatDelimiters()` context accessor and
+`formatDelimiters` rule. Custom implementations of the generated listener or
+visitor interfaces must implement `EnterFormatDelimiters`,
+`ExitFormatDelimiters`, or `VisitFormatDelimiters`, respectively. Existing
+`FormatOption` accessors remain available.
+
 `ComputedFields` and `FieldAliases` summarize final names for compatibility.
 Use the per-occurrence binding references for historical field lookup.
 

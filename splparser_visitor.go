@@ -187,6 +187,9 @@ type SPLParserVisitor interface {
 	// Visit a parse tree produced by SPLParser#formatCommand.
 	VisitFormatCommand(ctx *FormatCommandContext) interface{}
 
+	// Visit a parse tree produced by SPLParser#formatDelimiters.
+	VisitFormatDelimiters(ctx *FormatDelimitersContext) interface{}
+
 	// Visit a parse tree produced by SPLParser#formatOption.
 	VisitFormatOption(ctx *FormatOptionContext) interface{}
 
