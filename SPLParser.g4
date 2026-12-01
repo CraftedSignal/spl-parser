@@ -17,6 +17,9 @@ func (p *SPLParser) isSearchListNumericWildcard() bool {
     return searchListNumericWildcard(p)
 }
 
+func (p *SPLParser) chartValidEvaluations(ctx IChartCommandContext) { chartValidEvaluations(p, ctx) }
+func (p *SPLParser) chartValidSparkline(ctx IChartSparklineContext) { chartValidSparkline(p, ctx) }
+func (p *SPLParser) chartValidSeriesReducer(ctx IChartSeriesReducerContext) { chartValidSeriesReducer(p, ctx) }
 func (p *SPLParser) chartValidBin(ctx IBucketOptionContext) { chartValidBin(p, ctx) }
 func (p *SPLParser) chartInteger() bool { return chartInteger(p) }
 func (p *SPLParser) chartWord(names ...string) bool { return chartWord(p, names...) }
@@ -528,10 +531,30 @@ timechartWeekSnap
     ;
 
 chartCommand
-    : CHART chartOption* chartAggregator? statsFunction (COMMA? statsFunction)*
+    : CHART chartOption* chartAggregator?
+      (chartEval | chartSparkline | {!p.chartWord("sparkline")}? statsFunction)
+      (COMMA? (chartEval | chartSparkline | {!p.chartWord("sparkline")}? statsFunction))*
       (BY chartRowSplit (COMMA? chartColumnSplit)? | OVER chartRowSplit (BY chartColumnSplit)?)?
       chartDedupOption?
+      {p.chartValidEvaluations($ctx)}
     ;
+
+// Keep output expressions distinct from ordinary statsFunction contexts: their
+// nested calls are ingredients of one output, not additional output columns.
+chartEval
+    : EVAL? LPAREN expression RPAREN (AS (fieldName | QUOTED_STRING))?
+    ;
+
+chartSparkline
+    : {p.chartWord("sparkline")}? IDENTIFIER LPAREN chartSparklineReducer
+      (COMMA (NUMBER | TIME_SPAN))? RPAREN (AS (fieldName | QUOTED_STRING))?
+      {p.chartValidSparkline($ctx)}
+    ;
+
+chartSparklineReducer
+    : IDENTIFIER (LPAREN (fieldName | QUOTED_STRING | WILDCARD)? RPAREN)?
+    ;
+
 chartAggregator
     : {p.chartWord("agg")}? IDENTIFIER EQ IDENTIFIER (LPAREN expression? RPAREN)?
     ;
@@ -554,9 +577,20 @@ chartColumnSplit
     ;
 
 chartSeriesWhere
-    : WHERE timechartSeriesReducer
+    : WHERE chartSeriesReducer
       ((IN | {p.isTimechartSeriesNotin()}? IDENTIFIER) {p.isTimechartSeriesRank()}? IDENTIFIER
       | (LT | GT) (PLUS | MINUS)? NUMBER)
+    ;
+
+// A chart selector accepts a field or an explicit evaluated field. It is not
+// an output stats function and must never leak predicates from its eval body.
+chartSeriesReducer
+    : IDENTIFIER (LPAREN (fieldName | QUOTED_STRING | chartEvaluatedField)? RPAREN)?
+      {p.chartValidSeriesReducer($ctx)}
+    ;
+
+chartEvaluatedField
+    : EVAL LPAREN expression RPAREN
     ;
 
 chartBinOption

@@ -187,6 +187,15 @@ type SPLParserListener interface {
 	// EnterChartCommand is called when entering the chartCommand production.
 	EnterChartCommand(c *ChartCommandContext)
 
+	// EnterChartEval is called when entering the chartEval production.
+	EnterChartEval(c *ChartEvalContext)
+
+	// EnterChartSparkline is called when entering the chartSparkline production.
+	EnterChartSparkline(c *ChartSparklineContext)
+
+	// EnterChartSparklineReducer is called when entering the chartSparklineReducer production.
+	EnterChartSparklineReducer(c *ChartSparklineReducerContext)
+
 	// EnterChartAggregator is called when entering the chartAggregator production.
 	EnterChartAggregator(c *ChartAggregatorContext)
 
@@ -204,6 +213,12 @@ type SPLParserListener interface {
 
 	// EnterChartSeriesWhere is called when entering the chartSeriesWhere production.
 	EnterChartSeriesWhere(c *ChartSeriesWhereContext)
+
+	// EnterChartSeriesReducer is called when entering the chartSeriesReducer production.
+	EnterChartSeriesReducer(c *ChartSeriesReducerContext)
+
+	// EnterChartEvaluatedField is called when entering the chartEvaluatedField production.
+	EnterChartEvaluatedField(c *ChartEvaluatedFieldContext)
 
 	// EnterChartBinOption is called when entering the chartBinOption production.
 	EnterChartBinOption(c *ChartBinOptionContext)
@@ -595,6 +610,15 @@ type SPLParserListener interface {
 	// ExitChartCommand is called when exiting the chartCommand production.
 	ExitChartCommand(c *ChartCommandContext)
 
+	// ExitChartEval is called when exiting the chartEval production.
+	ExitChartEval(c *ChartEvalContext)
+
+	// ExitChartSparkline is called when exiting the chartSparkline production.
+	ExitChartSparkline(c *ChartSparklineContext)
+
+	// ExitChartSparklineReducer is called when exiting the chartSparklineReducer production.
+	ExitChartSparklineReducer(c *ChartSparklineReducerContext)
+
 	// ExitChartAggregator is called when exiting the chartAggregator production.
 	ExitChartAggregator(c *ChartAggregatorContext)
 
@@ -612,6 +636,12 @@ type SPLParserListener interface {
 
 	// ExitChartSeriesWhere is called when exiting the chartSeriesWhere production.
 	ExitChartSeriesWhere(c *ChartSeriesWhereContext)
+
+	// ExitChartSeriesReducer is called when exiting the chartSeriesReducer production.
+	ExitChartSeriesReducer(c *ChartSeriesReducerContext)
+
+	// ExitChartEvaluatedField is called when exiting the chartEvaluatedField production.
+	ExitChartEvaluatedField(c *ChartEvaluatedFieldContext)
 
 	// ExitChartBinOption is called when exiting the chartBinOption production.
 	ExitChartBinOption(c *ChartBinOptionContext)

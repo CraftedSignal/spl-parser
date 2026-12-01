@@ -382,6 +382,24 @@ func (s *BaseSPLParserListener) EnterChartCommand(ctx *ChartCommandContext) {}
 // ExitChartCommand is called when production chartCommand is exited.
 func (s *BaseSPLParserListener) ExitChartCommand(ctx *ChartCommandContext) {}
 
+// EnterChartEval is called when production chartEval is entered.
+func (s *BaseSPLParserListener) EnterChartEval(ctx *ChartEvalContext) {}
+
+// ExitChartEval is called when production chartEval is exited.
+func (s *BaseSPLParserListener) ExitChartEval(ctx *ChartEvalContext) {}
+
+// EnterChartSparkline is called when production chartSparkline is entered.
+func (s *BaseSPLParserListener) EnterChartSparkline(ctx *ChartSparklineContext) {}
+
+// ExitChartSparkline is called when production chartSparkline is exited.
+func (s *BaseSPLParserListener) ExitChartSparkline(ctx *ChartSparklineContext) {}
+
+// EnterChartSparklineReducer is called when production chartSparklineReducer is entered.
+func (s *BaseSPLParserListener) EnterChartSparklineReducer(ctx *ChartSparklineReducerContext) {}
+
+// ExitChartSparklineReducer is called when production chartSparklineReducer is exited.
+func (s *BaseSPLParserListener) ExitChartSparklineReducer(ctx *ChartSparklineReducerContext) {}
+
 // EnterChartAggregator is called when production chartAggregator is entered.
 func (s *BaseSPLParserListener) EnterChartAggregator(ctx *ChartAggregatorContext) {}
 
@@ -417,6 +435,18 @@ func (s *BaseSPLParserListener) EnterChartSeriesWhere(ctx *ChartSeriesWhereConte
 
 // ExitChartSeriesWhere is called when production chartSeriesWhere is exited.
 func (s *BaseSPLParserListener) ExitChartSeriesWhere(ctx *ChartSeriesWhereContext) {}
+
+// EnterChartSeriesReducer is called when production chartSeriesReducer is entered.
+func (s *BaseSPLParserListener) EnterChartSeriesReducer(ctx *ChartSeriesReducerContext) {}
+
+// ExitChartSeriesReducer is called when production chartSeriesReducer is exited.
+func (s *BaseSPLParserListener) ExitChartSeriesReducer(ctx *ChartSeriesReducerContext) {}
+
+// EnterChartEvaluatedField is called when production chartEvaluatedField is entered.
+func (s *BaseSPLParserListener) EnterChartEvaluatedField(ctx *ChartEvaluatedFieldContext) {}
+
+// ExitChartEvaluatedField is called when production chartEvaluatedField is exited.
+func (s *BaseSPLParserListener) ExitChartEvaluatedField(ctx *ChartEvaluatedFieldContext) {}
 
 // EnterChartBinOption is called when production chartBinOption is entered.
 func (s *BaseSPLParserListener) EnterChartBinOption(ctx *ChartBinOptionContext) {}

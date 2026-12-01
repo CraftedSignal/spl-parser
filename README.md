@@ -490,3 +490,26 @@ Generated parser consumers should use `ChartRowSplit()` and
 `ChartColumnSplit()` in place of the former chart `FieldList()`/`FieldName()`
 accessors and implement the added chart listener/visitor callbacks. The grammar
 accepts the documented `OVER row BY column` or `BY row column` forms.
+
+
+Chart output terms also recognize the documented `eval(avg(size)/max(delay))`
+and parenthesized expression forms, and `sparkline(sum(bytes),1h)` terms,
+including mixed output lists and quoted aliases. Expression terms require an
+`AS` alias when no split field is present. Series selectors accept evaluated
+fields such as `WHERE sum(eval(bytes>100)) in top5`.
+
+Each expression or sparkline contributes one `Aggregation` with `Function`
+`eval` or `sparkline`. Nested functions and series reducers do not contribute
+output aggregations or filter conditions. `Field` is empty because these
+outputs do not prove one plain source field. Aliases name `Column`; expression
+outputs without an alias leave `Column` empty. Wildcard sparkline fields leave
+`Column` empty and preserve any alias as `AuthoredAlias`, because expansion does
+not determine a single output. The compatibility computed-field map records
+proven aliases with an empty source hint. Chart computation, dynamic split
+columns, and expression lineage remain opaque in `Dataflow`.
+
+Generated parser consumers retain `ChartCommand.AllStatsFunction()` for ordinary
+output terms and should additionally handle the `ChartEval`, `ChartSparkline`,
+`ChartSparklineReducer`, `ChartSeriesReducer`, and `ChartEvaluatedField`
+listener/visitor callbacks. `ChartSeriesWhere.ChartSeriesReducer()` replaces
+its former `TimechartSeriesReducer()` getter; timechart rules are unchanged.

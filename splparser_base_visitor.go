@@ -247,6 +247,18 @@ func (v *BaseSPLParserVisitor) VisitChartCommand(ctx *ChartCommandContext) inter
 	return v.VisitChildren(ctx)
 }
 
+func (v *BaseSPLParserVisitor) VisitChartEval(ctx *ChartEvalContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitChartSparkline(ctx *ChartSparklineContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitChartSparklineReducer(ctx *ChartSparklineReducerContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
 func (v *BaseSPLParserVisitor) VisitChartAggregator(ctx *ChartAggregatorContext) interface{} {
 	return v.VisitChildren(ctx)
 }
@@ -268,6 +280,14 @@ func (v *BaseSPLParserVisitor) VisitChartColumnSplit(ctx *ChartColumnSplitContex
 }
 
 func (v *BaseSPLParserVisitor) VisitChartSeriesWhere(ctx *ChartSeriesWhereContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitChartSeriesReducer(ctx *ChartSeriesReducerContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitChartEvaluatedField(ctx *ChartEvaluatedFieldContext) interface{} {
 	return v.VisitChildren(ctx)
 }
 
