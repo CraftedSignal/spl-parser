@@ -496,7 +496,15 @@ Chart output terms also recognize the documented `eval(avg(size)/max(delay))`
 and parenthesized expression forms, and `sparkline(sum(bytes),1h)` terms,
 including mixed output lists and quoted aliases. Expression terms require an
 `AS` alias when no split field is present. Series selectors accept evaluated
-fields such as `WHERE sum(eval(bytes>100)) in top5`.
+fields such as `WHERE sum(eval(bytes>100)) in top5`. The leading `agg` option
+owns the entire statistical term, including evaluated fields and optional
+aliases: `chart agg=sum(eval(status=200)) AS selected count OVER host BY user`.
+The selector alias does not name a chart output or a computed field, and its
+nested comparisons do not become row predicates. A selector must be followed
+by at least one actual output term; non-count selectors require a field.
+Direct chart output functions likewise require an explicit field or wildcard,
+except for `count` (including its `c` alias). Other stats commands retain their
+implicit wildcard behavior.
 
 Each expression or sparkline contributes one `Aggregation` with `Function`
 `eval` or `sparkline`. Nested functions and series reducers do not contribute
@@ -513,3 +521,9 @@ output terms and should additionally handle the `ChartEval`, `ChartSparkline`,
 `ChartSparklineReducer`, `ChartSeriesReducer`, and `ChartEvaluatedField`
 listener/visitor callbacks. `ChartSeriesWhere.ChartSeriesReducer()` replaces
 its former `TimechartSeriesReducer()` getter; timechart rules are unchanged.
+`ChartAggregator` retains `AllIDENTIFIER()`, `IDENTIFIER(i)`, and `Expression()`.
+Its added `AS()`, `FieldName()`, and `QUOTED_STRING()` getters describe a selector
+alias; `ChartEvaluatedField()` owns an `eval(...)` selector operand, which is
+therefore accessed through that getter instead of `Expression()`.
+`ChartAggregator.GetComplete()` reports whether the rule reached its final
+validation action, distinguishing a consumed selector from error recovery.
