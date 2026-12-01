@@ -376,9 +376,10 @@ appendOption
     : {p.isAppendOption()}? IDENTIFIER EQ (NUMBER | IDENTIFIER)
     ;
 
-// Transaction command
+// Transaction grouping fields are optional; assignment lookahead distinguishes
+// options from grouping fields that happen to have option names.
 transactionCommand
-    : TRANSACTION fieldList (transactionOption)*
+    : TRANSACTION fieldList? transactionOption*
     ;
 
 // startswith= and endswith= also take an unquoted search expression or eval(...)
