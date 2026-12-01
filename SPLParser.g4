@@ -17,6 +17,11 @@ func (p *SPLParser) isSearchListNumericWildcard() bool {
     return searchListNumericWildcard(p)
 }
 
+func (p *SPLParser) isBinLogSpan(n int) bool { return isBinLogSpan(p, n) }
+func (p *SPLParser) validateBinOptionBoundary(ctx IBucketOptionContext) { validateBinOptionBoundary(p, ctx) }
+func (p *SPLParser) isBinAlignment() bool { return isBinAlignment(p) }
+func (p *SPLParser) isBinAlignOffset() bool { return isBinAlignOffset(p) }
+
 func (p *SPLParser) spathMayUsePositional() bool {
     return spathMayUsePositional(p)
 }
@@ -478,7 +483,21 @@ bucketCommand
     ;
 
 bucketOption
-    : IDENTIFIER EQ (QUOTED_STRING | NUMBER | TIME_SPAN | IDENTIFIER)
+    : IDENTIFIER EQ (
+        {p.isBinLogSpan(1)}? bucketLogSpan
+      | {p.isBinLogSpan(3)}? bucketLogSpan
+      | {p.isBinLogSpan(2)}? bucketLogSpan
+      | {p.isBinAlignment()}? bucketAlignment
+      | QUOTED_STRING | NUMBER | TIME_SPAN | IDENTIFIER
+      ) {p.validateBinOptionBoundary($ctx)}
+    ;
+
+bucketLogSpan
+    : DIGIT_WORD | NUMBER IDENTIFIER NUMBER | NUMBER IDENTIFIER | IDENTIFIER NUMBER
+    ;
+
+bucketAlignment
+    : TIME_MODIFIER ({p.isBinAlignOffset()}? (PLUS TIME_SPAN | TIME_SPAN))?
     ;
 
 // Rest command for Splunk REST API queries

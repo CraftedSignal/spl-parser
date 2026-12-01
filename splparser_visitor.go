@@ -196,6 +196,12 @@ type SPLParserVisitor interface {
 	// Visit a parse tree produced by SPLParser#bucketOption.
 	VisitBucketOption(ctx *BucketOptionContext) interface{}
 
+	// Visit a parse tree produced by SPLParser#bucketLogSpan.
+	VisitBucketLogSpan(ctx *BucketLogSpanContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#bucketAlignment.
+	VisitBucketAlignment(ctx *BucketAlignmentContext) interface{}
+
 	// Visit a parse tree produced by SPLParser#restCommand.
 	VisitRestCommand(ctx *RestCommandContext) interface{}
 

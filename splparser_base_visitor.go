@@ -259,6 +259,14 @@ func (v *BaseSPLParserVisitor) VisitBucketOption(ctx *BucketOptionContext) inter
 	return v.VisitChildren(ctx)
 }
 
+func (v *BaseSPLParserVisitor) VisitBucketLogSpan(ctx *BucketLogSpanContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitBucketAlignment(ctx *BucketAlignmentContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
 func (v *BaseSPLParserVisitor) VisitRestCommand(ctx *RestCommandContext) interface{} {
 	return v.VisitChildren(ctx)
 }

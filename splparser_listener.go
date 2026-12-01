@@ -196,6 +196,12 @@ type SPLParserListener interface {
 	// EnterBucketOption is called when entering the bucketOption production.
 	EnterBucketOption(c *BucketOptionContext)
 
+	// EnterBucketLogSpan is called when entering the bucketLogSpan production.
+	EnterBucketLogSpan(c *BucketLogSpanContext)
+
+	// EnterBucketAlignment is called when entering the bucketAlignment production.
+	EnterBucketAlignment(c *BucketAlignmentContext)
+
 	// EnterRestCommand is called when entering the restCommand production.
 	EnterRestCommand(c *RestCommandContext)
 
@@ -543,6 +549,12 @@ type SPLParserListener interface {
 
 	// ExitBucketOption is called when exiting the bucketOption production.
 	ExitBucketOption(c *BucketOptionContext)
+
+	// ExitBucketLogSpan is called when exiting the bucketLogSpan production.
+	ExitBucketLogSpan(c *BucketLogSpanContext)
+
+	// ExitBucketAlignment is called when exiting the bucketAlignment production.
+	ExitBucketAlignment(c *BucketAlignmentContext)
 
 	// ExitRestCommand is called when exiting the restCommand production.
 	ExitRestCommand(c *RestCommandContext)
