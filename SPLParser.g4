@@ -17,6 +17,11 @@ func (p *SPLParser) isSearchListNumericWildcard() bool {
     return searchListNumericWildcard(p)
 }
 
+func (p *SPLParser) chartValidBin(ctx IBucketOptionContext) { chartValidBin(p, ctx) }
+func (p *SPLParser) chartInteger() bool { return chartInteger(p) }
+func (p *SPLParser) chartWord(names ...string) bool { return chartWord(p, names...) }
+func (p *SPLParser) chartValidOption(ctx IChartOptionContext) { chartValidOption(p, ctx) }
+
 func (p *SPLParser) isTimechartWeekSnap() bool { return isTimechartWeekSnap(p) }
 func (p *SPLParser) isTimechartWeekday() bool { return p.GetTokenStream().LT(-1).GetStop()+1 == p.GetTokenStream().LT(1).GetStart() }
 
@@ -522,10 +527,48 @@ timechartWeekSnap
     | (PLUS | MINUS)? IDENTIFIER TIME_MODIFIER ({p.isTimechartWeekday()}? NUMBER)?
     ;
 
-// Chart command: chart <functions> [BY <row-split> <column-split>] or
-// [OVER <row-split>] [BY <column-split>]
 chartCommand
-    : CHART statsFunction (COMMA? statsFunction)* (BY fieldList)? (OVER fieldName (BY fieldList)?)?
+    : CHART chartOption* chartAggregator? statsFunction (COMMA? statsFunction)*
+      (BY chartRowSplit (COMMA? chartColumnSplit)? | OVER chartRowSplit (BY chartColumnSplit)?)?
+      chartDedupOption?
+    ;
+chartAggregator
+    : {p.chartWord("agg")}? IDENTIFIER EQ IDENTIFIER (LPAREN expression? RPAREN)?
+    ;
+chartOption
+    : ({p.chartWord("limit")}? IDENTIFIER EQ (NUMBER | IDENTIFIER NUMBER?)
+      | {p.chartWord("cont", "format", "sep")}? (IDENTIFIER | FORMAT) EQ (QUOTED_STRING | NUMBER | IDENTIFIER))
+      {p.chartValidOption($ctx)}
+    ;
+
+chartDedupOption
+    : {p.chartWord("dedup_splitvals")}? IDENTIFIER EQ {p.chartWord("true", "false", "t", "f", "1", "0")}? (IDENTIFIER | NUMBER)
+    ;
+
+chartRowSplit
+    : fieldOrQuoted chartBinOption*
+    ;
+
+chartColumnSplit
+    : fieldOrQuoted chartSplitOption* chartSeriesWhere?
+    ;
+
+chartSeriesWhere
+    : WHERE timechartSeriesReducer
+      ((IN | {p.isTimechartSeriesNotin()}? IDENTIFIER) {p.isTimechartSeriesRank()}? IDENTIFIER
+      | (LT | GT) (PLUS | MINUS)? NUMBER)
+    ;
+
+chartBinOption
+    : {p.chartWord("start", "end")}? IDENTIFIER EQ (PLUS | MINUS)? NUMBER
+    | {p.chartWord("bins")}? IDENTIFIER EQ {p.chartInteger()}? NUMBER
+    | {p.chartWord("span", "aligntime")}? bucketOption {p.chartValidBin($bucketOption.ctx)}
+    ;
+
+chartSplitOption
+    : chartBinOption
+    | {p.chartWord("usenull", "useother")}? IDENTIFIER EQ {p.chartWord("true", "false", "t", "f", "1", "0")}? (IDENTIFIER | NUMBER)
+    | {p.chartWord("nullstr", "otherstr")}? IDENTIFIER EQ (QUOTED_STRING | IDENTIFIER | NUMBER)
     ;
 
 // Fillnull command

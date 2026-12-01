@@ -382,6 +382,54 @@ func (s *BaseSPLParserListener) EnterChartCommand(ctx *ChartCommandContext) {}
 // ExitChartCommand is called when production chartCommand is exited.
 func (s *BaseSPLParserListener) ExitChartCommand(ctx *ChartCommandContext) {}
 
+// EnterChartAggregator is called when production chartAggregator is entered.
+func (s *BaseSPLParserListener) EnterChartAggregator(ctx *ChartAggregatorContext) {}
+
+// ExitChartAggregator is called when production chartAggregator is exited.
+func (s *BaseSPLParserListener) ExitChartAggregator(ctx *ChartAggregatorContext) {}
+
+// EnterChartOption is called when production chartOption is entered.
+func (s *BaseSPLParserListener) EnterChartOption(ctx *ChartOptionContext) {}
+
+// ExitChartOption is called when production chartOption is exited.
+func (s *BaseSPLParserListener) ExitChartOption(ctx *ChartOptionContext) {}
+
+// EnterChartDedupOption is called when production chartDedupOption is entered.
+func (s *BaseSPLParserListener) EnterChartDedupOption(ctx *ChartDedupOptionContext) {}
+
+// ExitChartDedupOption is called when production chartDedupOption is exited.
+func (s *BaseSPLParserListener) ExitChartDedupOption(ctx *ChartDedupOptionContext) {}
+
+// EnterChartRowSplit is called when production chartRowSplit is entered.
+func (s *BaseSPLParserListener) EnterChartRowSplit(ctx *ChartRowSplitContext) {}
+
+// ExitChartRowSplit is called when production chartRowSplit is exited.
+func (s *BaseSPLParserListener) ExitChartRowSplit(ctx *ChartRowSplitContext) {}
+
+// EnterChartColumnSplit is called when production chartColumnSplit is entered.
+func (s *BaseSPLParserListener) EnterChartColumnSplit(ctx *ChartColumnSplitContext) {}
+
+// ExitChartColumnSplit is called when production chartColumnSplit is exited.
+func (s *BaseSPLParserListener) ExitChartColumnSplit(ctx *ChartColumnSplitContext) {}
+
+// EnterChartSeriesWhere is called when production chartSeriesWhere is entered.
+func (s *BaseSPLParserListener) EnterChartSeriesWhere(ctx *ChartSeriesWhereContext) {}
+
+// ExitChartSeriesWhere is called when production chartSeriesWhere is exited.
+func (s *BaseSPLParserListener) ExitChartSeriesWhere(ctx *ChartSeriesWhereContext) {}
+
+// EnterChartBinOption is called when production chartBinOption is entered.
+func (s *BaseSPLParserListener) EnterChartBinOption(ctx *ChartBinOptionContext) {}
+
+// ExitChartBinOption is called when production chartBinOption is exited.
+func (s *BaseSPLParserListener) ExitChartBinOption(ctx *ChartBinOptionContext) {}
+
+// EnterChartSplitOption is called when production chartSplitOption is entered.
+func (s *BaseSPLParserListener) EnterChartSplitOption(ctx *ChartSplitOptionContext) {}
+
+// ExitChartSplitOption is called when production chartSplitOption is exited.
+func (s *BaseSPLParserListener) ExitChartSplitOption(ctx *ChartSplitOptionContext) {}
+
 // EnterFillnullCommand is called when production fillnullCommand is entered.
 func (s *BaseSPLParserListener) EnterFillnullCommand(ctx *FillnullCommandContext) {}
 

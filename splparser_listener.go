@@ -187,6 +187,30 @@ type SPLParserListener interface {
 	// EnterChartCommand is called when entering the chartCommand production.
 	EnterChartCommand(c *ChartCommandContext)
 
+	// EnterChartAggregator is called when entering the chartAggregator production.
+	EnterChartAggregator(c *ChartAggregatorContext)
+
+	// EnterChartOption is called when entering the chartOption production.
+	EnterChartOption(c *ChartOptionContext)
+
+	// EnterChartDedupOption is called when entering the chartDedupOption production.
+	EnterChartDedupOption(c *ChartDedupOptionContext)
+
+	// EnterChartRowSplit is called when entering the chartRowSplit production.
+	EnterChartRowSplit(c *ChartRowSplitContext)
+
+	// EnterChartColumnSplit is called when entering the chartColumnSplit production.
+	EnterChartColumnSplit(c *ChartColumnSplitContext)
+
+	// EnterChartSeriesWhere is called when entering the chartSeriesWhere production.
+	EnterChartSeriesWhere(c *ChartSeriesWhereContext)
+
+	// EnterChartBinOption is called when entering the chartBinOption production.
+	EnterChartBinOption(c *ChartBinOptionContext)
+
+	// EnterChartSplitOption is called when entering the chartSplitOption production.
+	EnterChartSplitOption(c *ChartSplitOptionContext)
+
 	// EnterFillnullCommand is called when entering the fillnullCommand production.
 	EnterFillnullCommand(c *FillnullCommandContext)
 
@@ -570,6 +594,30 @@ type SPLParserListener interface {
 
 	// ExitChartCommand is called when exiting the chartCommand production.
 	ExitChartCommand(c *ChartCommandContext)
+
+	// ExitChartAggregator is called when exiting the chartAggregator production.
+	ExitChartAggregator(c *ChartAggregatorContext)
+
+	// ExitChartOption is called when exiting the chartOption production.
+	ExitChartOption(c *ChartOptionContext)
+
+	// ExitChartDedupOption is called when exiting the chartDedupOption production.
+	ExitChartDedupOption(c *ChartDedupOptionContext)
+
+	// ExitChartRowSplit is called when exiting the chartRowSplit production.
+	ExitChartRowSplit(c *ChartRowSplitContext)
+
+	// ExitChartColumnSplit is called when exiting the chartColumnSplit production.
+	ExitChartColumnSplit(c *ChartColumnSplitContext)
+
+	// ExitChartSeriesWhere is called when exiting the chartSeriesWhere production.
+	ExitChartSeriesWhere(c *ChartSeriesWhereContext)
+
+	// ExitChartBinOption is called when exiting the chartBinOption production.
+	ExitChartBinOption(c *ChartBinOptionContext)
+
+	// ExitChartSplitOption is called when exiting the chartSplitOption production.
+	ExitChartSplitOption(c *ChartSplitOptionContext)
 
 	// ExitFillnullCommand is called when exiting the fillnullCommand production.
 	ExitFillnullCommand(c *FillnullCommandContext)
