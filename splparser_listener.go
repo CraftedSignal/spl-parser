@@ -187,6 +187,9 @@ type SPLParserListener interface {
 	// EnterFormatCommand is called when entering the formatCommand production.
 	EnterFormatCommand(c *FormatCommandContext)
 
+	// EnterFormatDelimiters is called when entering the formatDelimiters production.
+	EnterFormatDelimiters(c *FormatDelimitersContext)
+
 	// EnterFormatOption is called when entering the formatOption production.
 	EnterFormatOption(c *FormatOptionContext)
 
@@ -549,6 +552,9 @@ type SPLParserListener interface {
 
 	// ExitFormatCommand is called when exiting the formatCommand production.
 	ExitFormatCommand(c *FormatCommandContext)
+
+	// ExitFormatDelimiters is called when exiting the formatDelimiters production.
+	ExitFormatDelimiters(c *FormatDelimitersContext)
 
 	// ExitFormatOption is called when exiting the formatOption production.
 	ExitFormatOption(c *FormatOptionContext)

@@ -478,9 +478,14 @@ mvexpandCommand
       ({p.isMvexpandLimit()}? IDENTIFIER EQ NUMBER)?
     ;
 
-// Format command
+// Format command. The six optional row/column delimiters form one tuple;
+// options remain in their own rule and never become search predicates.
 formatCommand
-    : FORMAT (formatOption)*
+    : FORMAT formatOption* (formatDelimiters formatOption*)?
+    ;
+
+formatDelimiters
+    : QUOTED_STRING QUOTED_STRING QUOTED_STRING QUOTED_STRING QUOTED_STRING QUOTED_STRING
     ;
 
 formatOption

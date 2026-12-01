@@ -247,6 +247,10 @@ func (v *BaseSPLParserVisitor) VisitFormatCommand(ctx *FormatCommandContext) int
 	return v.VisitChildren(ctx)
 }
 
+func (v *BaseSPLParserVisitor) VisitFormatDelimiters(ctx *FormatDelimitersContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
 func (v *BaseSPLParserVisitor) VisitFormatOption(ctx *FormatOptionContext) interface{} {
 	return v.VisitChildren(ctx)
 }
