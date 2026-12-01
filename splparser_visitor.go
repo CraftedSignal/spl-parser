@@ -187,6 +187,30 @@ type SPLParserVisitor interface {
 	// Visit a parse tree produced by SPLParser#chartCommand.
 	VisitChartCommand(ctx *ChartCommandContext) interface{}
 
+	// Visit a parse tree produced by SPLParser#chartAggregator.
+	VisitChartAggregator(ctx *ChartAggregatorContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#chartOption.
+	VisitChartOption(ctx *ChartOptionContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#chartDedupOption.
+	VisitChartDedupOption(ctx *ChartDedupOptionContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#chartRowSplit.
+	VisitChartRowSplit(ctx *ChartRowSplitContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#chartColumnSplit.
+	VisitChartColumnSplit(ctx *ChartColumnSplitContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#chartSeriesWhere.
+	VisitChartSeriesWhere(ctx *ChartSeriesWhereContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#chartBinOption.
+	VisitChartBinOption(ctx *ChartBinOptionContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#chartSplitOption.
+	VisitChartSplitOption(ctx *ChartSplitOptionContext) interface{}
+
 	// Visit a parse tree produced by SPLParser#fillnullCommand.
 	VisitFillnullCommand(ctx *FillnullCommandContext) interface{}
 

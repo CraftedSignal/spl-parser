@@ -3892,13 +3892,20 @@ func (e *conditionExtractor) EnterChartCommand(ctx *ChartCommandContext) {
 		return
 	}
 	e.commands = append(e.commands, "chart")
-	for _, fieldList := range ctx.AllFieldList() {
-		e.extractByFields(fieldList)
+	var fields []IFieldOrQuotedContext
+	if split := ctx.ChartRowSplit(); split != nil {
+		fields = append(fields, split.FieldOrQuoted())
 	}
-	// Also extract the OVER field if present
-	if ctx.FieldName() != nil {
-		field := ctx.FieldName().GetText()
+	if split := ctx.ChartColumnSplit(); split != nil {
+		fields = append(fields, split.FieldOrQuoted())
+	}
+	for _, item := range fields {
+		field := item.GetText()
+		if item.QUOTED_STRING() != nil {
+			field = decodeSPLQuotedOperand(trimMatchingQuotes(field))
+		}
 		if !isExcludedField(strings.ToLower(field)) {
+			e.budget.outputSize(len(e.groupByFields) + 1)
 			e.groupByFields = append(e.groupByFields, field)
 		}
 	}

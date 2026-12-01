@@ -999,7 +999,7 @@ func TestExtractConditions_GroupByFields(t *testing.T) {
 		},
 		{
 			name:           "chart_by_over",
-			query:          `index=main | chart count by src_ip over time`,
+			query:          `index=main | chart count over time by src_ip`,
 			expectedFields: []string{"time", "src_ip"},
 		},
 		{

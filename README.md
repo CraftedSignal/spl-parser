@@ -477,3 +477,16 @@ case-insensitive and applies to that push's head commit, not earlier commits in
 the same push. A later unmarked push runs semantic release normally, considering
 conventional commits since the last release tag, including deferred changes.
 The marker does not cancel release jobs from earlier pushes.
+
+The SPL1 `chart` grammar recognizes leading `cont`, `format`, `limit`, `sep`
+options and `agg` series aggregation; row and column bin options; column
+`usenull`, `useother`, `nullstr`, `otherstr`, series selection, and trailing
+`dedup_splitvals`. Options and series reducers do not create output aggregates
+or row predicates. Group field inventories list the row field followed by the
+column field. Chart execution and dynamic output-column lineage remain outside
+the dataflow contract. See the [Splunk chart reference](https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference/9.4/search-commands/chart).
+
+Generated parser consumers should use `ChartRowSplit()` and
+`ChartColumnSplit()` in place of the former chart `FieldList()`/`FieldName()`
+accessors and implement the added chart listener/visitor callbacks. The grammar
+accepts the documented `OVER row BY column` or `BY row column` forms.

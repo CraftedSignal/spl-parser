@@ -247,6 +247,38 @@ func (v *BaseSPLParserVisitor) VisitChartCommand(ctx *ChartCommandContext) inter
 	return v.VisitChildren(ctx)
 }
 
+func (v *BaseSPLParserVisitor) VisitChartAggregator(ctx *ChartAggregatorContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitChartOption(ctx *ChartOptionContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitChartDedupOption(ctx *ChartDedupOptionContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitChartRowSplit(ctx *ChartRowSplitContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitChartColumnSplit(ctx *ChartColumnSplitContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitChartSeriesWhere(ctx *ChartSeriesWhereContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitChartBinOption(ctx *ChartBinOptionContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitChartSplitOption(ctx *ChartSplitOptionContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
 func (v *BaseSPLParserVisitor) VisitFillnullCommand(ctx *FillnullCommandContext) interface{} {
 	return v.VisitChildren(ctx)
 }
