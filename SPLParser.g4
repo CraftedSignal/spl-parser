@@ -620,7 +620,7 @@ notExpression
 // Keep short conditions before the general arithmetic fallback, but require
 // RHS arithmetic to consume its operators before a short condition can win.
 comparisonExpression
-    : additiveExpression IN LPAREN argumentList RPAREN // Eval membership with literal/computed operands
+    : additiveExpression NOT? IN LPAREN argumentList RPAREN // Eval membership and its postfix negation
     | additiveExpression LIKE additiveExpression
     | evalAdditiveExpression comparisonOp arithmeticRhs
     | arithmeticRhs comparisonOp evalAdditiveExpression
