@@ -314,6 +314,18 @@ func (s *BaseSPLParserListener) EnterTimechartCommand(ctx *TimechartCommandConte
 // ExitTimechartCommand is called when production timechartCommand is exited.
 func (s *BaseSPLParserListener) ExitTimechartCommand(ctx *TimechartCommandContext) {}
 
+// EnterTimechartSeriesWhere is called when production timechartSeriesWhere is entered.
+func (s *BaseSPLParserListener) EnterTimechartSeriesWhere(ctx *TimechartSeriesWhereContext) {}
+
+// ExitTimechartSeriesWhere is called when production timechartSeriesWhere is exited.
+func (s *BaseSPLParserListener) ExitTimechartSeriesWhere(ctx *TimechartSeriesWhereContext) {}
+
+// EnterTimechartSeriesReducer is called when production timechartSeriesReducer is entered.
+func (s *BaseSPLParserListener) EnterTimechartSeriesReducer(ctx *TimechartSeriesReducerContext) {}
+
+// ExitTimechartSeriesReducer is called when production timechartSeriesReducer is exited.
+func (s *BaseSPLParserListener) ExitTimechartSeriesReducer(ctx *TimechartSeriesReducerContext) {}
+
 // EnterTimechartOption is called when production timechartOption is entered.
 func (s *BaseSPLParserListener) EnterTimechartOption(ctx *TimechartOptionContext) {}
 

@@ -154,6 +154,12 @@ type SPLParserListener interface {
 	// EnterTimechartCommand is called when entering the timechartCommand production.
 	EnterTimechartCommand(c *TimechartCommandContext)
 
+	// EnterTimechartSeriesWhere is called when entering the timechartSeriesWhere production.
+	EnterTimechartSeriesWhere(c *TimechartSeriesWhereContext)
+
+	// EnterTimechartSeriesReducer is called when entering the timechartSeriesReducer production.
+	EnterTimechartSeriesReducer(c *TimechartSeriesReducerContext)
+
 	// EnterTimechartOption is called when entering the timechartOption production.
 	EnterTimechartOption(c *TimechartOptionContext)
 
@@ -510,6 +516,12 @@ type SPLParserListener interface {
 
 	// ExitTimechartCommand is called when exiting the timechartCommand production.
 	ExitTimechartCommand(c *TimechartCommandContext)
+
+	// ExitTimechartSeriesWhere is called when exiting the timechartSeriesWhere production.
+	ExitTimechartSeriesWhere(c *TimechartSeriesWhereContext)
+
+	// ExitTimechartSeriesReducer is called when exiting the timechartSeriesReducer production.
+	ExitTimechartSeriesReducer(c *TimechartSeriesReducerContext)
 
 	// ExitTimechartOption is called when exiting the timechartOption production.
 	ExitTimechartOption(c *TimechartOptionContext)

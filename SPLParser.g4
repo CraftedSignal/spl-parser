@@ -20,6 +20,11 @@ func (p *SPLParser) isSearchListNumericWildcard() bool {
 func (p *SPLParser) isTimechartWeekSnap() bool { return isTimechartWeekSnap(p) }
 func (p *SPLParser) isTimechartWeekday() bool { return p.GetTokenStream().LT(-1).GetStop()+1 == p.GetTokenStream().LT(1).GetStart() }
 
+func (p *SPLParser) isTimechartSeriesReducer() bool { return isTimechartSeriesReducer(p) }
+func (p *SPLParser) isTimechartSeriesNotin() bool { return timechartSeriesWord(p, "notin") }
+func (p *SPLParser) isTimechartSeriesRank() bool { return isTimechartSeriesRank(p) }
+func (p *SPLParser) validateTimechartSeriesReducer(ctx ITimechartSeriesReducerContext) { validateTimechartSeriesReducer(p, ctx) }
+
 func (p *SPLParser) isBinLogSpan(n int) bool { return isBinLogSpan(p, n) }
 func (p *SPLParser) validateBinOptionBoundary(ctx IBucketOptionContext) { validateBinOptionBoundary(p, ctx) }
 func (p *SPLParser) isBinAlignment() bool { return isBinAlignment(p) }
@@ -417,7 +422,19 @@ streamstatsOption
 // Timechart command: options such as span=1h before the functions, split-by
 // options such as usenull=f after the BY field
 timechartCommand
-    : TIMECHART (timechartOption)* statsFunction (COMMA? statsFunction)* (BY fieldName timechartOption*)?
+    : TIMECHART (timechartOption)* statsFunction (COMMA? statsFunction)* (BY fieldName timechartOption* timechartSeriesWhere?)?
+    ;
+
+// SPL1 series selection is command-local, not a row-filtering where command.
+timechartSeriesWhere
+    : WHERE {p.isTimechartSeriesReducer()}? timechartSeriesReducer
+      ((IN | {p.isTimechartSeriesNotin()}? IDENTIFIER) {p.isTimechartSeriesRank()}? IDENTIFIER
+      | (LT | GT) (PLUS | MINUS)? NUMBER)
+    ;
+
+// Separate from statsFunction so selector reducers never create output fields.
+timechartSeriesReducer
+    : IDENTIFIER (LPAREN (fieldName | QUOTED_STRING)? RPAREN)? {p.validateTimechartSeriesReducer($ctx)}
     ;
 
 timechartOption
