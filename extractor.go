@@ -4002,7 +4002,7 @@ func (e *conditionExtractor) EnterTopCommand(ctx *TopCommandContext) {
 	for _, fieldList := range ctx.AllFieldList() {
 		e.extractByFields(fieldList)
 	}
-	e.addValueCountAggregations("top")
+	e.addValueCountAggregations("top", ctx.AllTopOption())
 }
 
 // EnterRareCommand extracts fields from rare commands
@@ -4013,14 +4013,83 @@ func (e *conditionExtractor) EnterRareCommand(ctx *RareCommandContext) {
 	for _, fieldList := range ctx.AllFieldList() {
 		e.extractByFields(fieldList)
 	}
-	e.addValueCountAggregations("rare")
+	e.addValueCountAggregations("rare", ctx.AllTopOption())
 }
 
 // addValueCountAggregations records the count and percent columns that top
 // and rare output for each value.
-func (e *conditionExtractor) addValueCountAggregations(command string) {
-	for _, column := range []string{"count", "percent"} {
-		e.aggregations = append(e.aggregations, Aggregation{Command: command, Function: column, Column: column, PipeStage: e.currentStage})
+func (e *conditionExtractor) addValueCountAggregations(command string, options []ITopOptionContext) {
+	countField, percentField := "count", "percent"
+	showCount, showPercent := true, true
+	countOutputKnown, percentOutputKnown := true, true
+	for _, option := range options {
+		e.budget.step()
+		if option == nil || option.IDENTIFIER() == nil || option.GetStart() == nil || option.GetStop() == nil {
+			e.invalidateValueCountOption(command)
+			continue
+		}
+		for i := option.GetStart().GetStart(); i <= option.GetStop().GetStop(); i++ {
+			e.budget.step()
+		}
+		name := strings.ToLower(option.IDENTIFIER().GetText())
+		value := ""
+		switch {
+		case option.QUOTED_STRING() != nil:
+			value = decodeSPLQuotedOperand(trimMatchingQuotes(option.QUOTED_STRING().GetText()))
+		case option.FieldName() != nil:
+			value = option.FieldName().GetText()
+		case option.NUMBER() != nil:
+			value = option.NUMBER().GetText()
+		}
+		switch name {
+		case "countfield":
+			countField = value
+		case "percentfield":
+			percentField = value
+		case "showcount":
+			if enabled, valid := topOptionBool(value); valid {
+				showCount = enabled
+			} else {
+				countOutputKnown = false
+				e.invalidateValueCountOption(command)
+			}
+		case "showperc":
+			if enabled, valid := topOptionBool(value); valid {
+				showPercent = enabled
+			} else {
+				percentOutputKnown = false
+				e.invalidateValueCountOption(command)
+			}
+		}
+	}
+	if showCount && countOutputKnown {
+		e.aggregations = append(e.aggregations, Aggregation{Command: command, Function: "count", Column: countField, PipeStage: e.currentStage})
+	}
+	if showPercent && percentOutputKnown {
+		e.aggregations = append(e.aggregations, Aggregation{Command: command, Function: "percent", Column: percentField, PipeStage: e.currentStage})
+	}
+}
+
+func (e *conditionExtractor) invalidateValueCountOption(command string) {
+	e.invalidStatsOption = true
+	message := "invalid or unsupported " + command + " option"
+	for _, existing := range e.errors {
+		e.budget.step()
+		if existing == message {
+			return
+		}
+	}
+	e.errors = append(e.errors, message)
+}
+
+func topOptionBool(value string) (bool, bool) {
+	switch strings.ToLower(value) {
+	case "true", "t", "yes", "1":
+		return true, true
+	case "false", "f", "no", "0":
+		return false, true
+	default:
+		return false, false
 	}
 }
 
