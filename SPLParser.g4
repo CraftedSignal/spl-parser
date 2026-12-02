@@ -647,8 +647,11 @@ fillnullCommand
     : FILLNULL (fillnullOption)* fieldList?
     ;
 
+// SPL1 bare replacement words are literals in this command option, including
+// NULL and text that otherwise has field-name syntax (value=unknown host).
 fillnullOption
-    : IDENTIFIER EQ (QUOTED_STRING | NUMBER)
+    : IDENTIFIER EQ (QUOTED_STRING | NUMBER | fieldName
+      | (PLUS | MINUS) {p.GetTokenStream().LT(-1).GetStop()+1 == p.GetTokenStream().LT(1).GetStart()}? NUMBER)
     ;
 
 // Makemv command
