@@ -1028,6 +1028,13 @@ func (b *splDataflowBuilder) stageEffect(ctx *PipelineStageContext, stage *Dataf
 				joinIndex++
 			}
 		}
+		if joinIndex < len(b.extractor.joins) && b.extractor.joins[joinIndex].Dataset != nil {
+			if alias := b.extractor.joins[joinIndex].Alias; alias != nil && len(stage.Inputs) > 0 {
+				b.budget.reserveOutput(1)
+				alias.LeftInput = stage.Inputs[0]
+				b.diagnostic("join_alias_inputs_unavailable", stage.ID, "named join dataset has no parser-visible right input scope")
+			}
+		}
 		var childCtx *SubsearchContext
 		if ctx.JoinCommand() != nil && ctx.JoinCommand().Subsearch() != nil {
 			childCtx = ctx.JoinCommand().Subsearch().(*SubsearchContext)

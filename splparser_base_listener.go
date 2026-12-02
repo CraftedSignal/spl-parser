@@ -236,6 +236,12 @@ func (s *BaseSPLParserListener) EnterJoinCommand(ctx *JoinCommandContext) {}
 // ExitJoinCommand is called when production joinCommand is exited.
 func (s *BaseSPLParserListener) ExitJoinCommand(ctx *JoinCommandContext) {}
 
+// EnterJoinDataset is called when production joinDataset is entered.
+func (s *BaseSPLParserListener) EnterJoinDataset(ctx *JoinDatasetContext) {}
+
+// ExitJoinDataset is called when production joinDataset is exited.
+func (s *BaseSPLParserListener) ExitJoinDataset(ctx *JoinDatasetContext) {}
+
 // EnterJoinAliasWhere is called when production joinAliasWhere is entered.
 func (s *BaseSPLParserListener) EnterJoinAliasWhere(ctx *JoinAliasWhereContext) {}
 

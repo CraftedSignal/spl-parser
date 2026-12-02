@@ -131,6 +131,7 @@ const (
 
 // JoinInfo captures the structured decomposition of a JOIN or APPEND command
 type JoinInfo struct {
+	Dataset       *JoinDatasetInfo  `json:"dataset,omitempty"`
 	Alias         *JoinAliasInfo    `json:"alias,omitempty"`
 	Type          string            `json:"type"`                     // "inner", "left", "outer" (default: "inner")
 	JoinFields    []string          `json:"join_fields,omitempty"`    // Fields to join ON (from fieldList)
@@ -223,7 +224,8 @@ func IsCommandKeyword(field string) bool {
 
 // conditionExtractor walks the parse tree to extract conditions
 type conditionExtractor struct {
-	budget *parseBudget
+	invalidJoin bool
+	budget      *parseBudget
 	*BaseSPLParserListener
 	conditions                  []Condition
 	fromResourceConditions      []Condition
@@ -2366,7 +2368,7 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		conditions, indexMap = deduplicateConditionsWithIndexMap(combined, budget)
 		expression = remapConditionExpression(expression, indexMap, budget)
 	}
-	if recoveredWithPortableExtraction && !containsScalarExpression(expression) && !extractor.aliasJoinActive && !extractor.invalidStatsOption && !extractor.invalidRex {
+	if recoveredWithPortableExtraction && !containsScalarExpression(expression) && !extractor.aliasJoinActive && !extractor.invalidStatsOption && !extractor.invalidRex && !extractor.invalidJoin {
 		allErrors = nil
 		// The regex recovery cannot vouch for the syntax the grammar rejected.
 		incomplete = true
@@ -2616,6 +2618,12 @@ func (e *conditionExtractor) EnterJoinCommand(ctx *JoinCommandContext) {
 		}
 	}
 
+	if (ctx.Subsearch() == nil && ctx.JoinDataset() == nil) || (ctx.Subsearch() != nil && !e.joinOperandCleanBoundary(ctx.Subsearch())) {
+		e.budget.reserveOutput(1)
+		e.invalidJoin = true
+		e.errors = append(e.errors, "join requires a complete subsearch or named dataset")
+	}
+
 	clause := e.joinAliasClause(ctx)
 	aliasClause := e.hasJoinAliasClause(ctx, clause)
 	info.Alias = e.extractJoinAlias(ctx, clause, aliasClause)
@@ -2638,6 +2646,8 @@ func (e *conditionExtractor) EnterJoinCommand(ctx *JoinCommandContext) {
 			}
 		}
 	}
+
+	info.Dataset = e.extractJoinDataset(ctx)
 
 	// Recursively parse the subsearch
 	if ctx.Subsearch() != nil {
@@ -2793,6 +2803,13 @@ func ClassifyFieldProvenance(result *ParseResult, field string) FieldProvenance 
 			if jf == field {
 				return ProvenanceJoinKey
 			}
+		}
+	}
+
+	// A named resource has no parser-visible output schema or overwrite evidence.
+	for _, j := range result.Joins {
+		if j.Dataset != nil {
+			return ProvenanceAmbiguous
 		}
 	}
 

@@ -406,7 +406,12 @@ lookupOption
 
 // Join command with subsearch
 joinCommand
-    : JOIN joinOption* (joinAliasWhere | fieldList)? subsearch
+    : JOIN joinOption* (joinAliasWhere | fieldList)? (subsearch | joinDataset)
+    ;
+
+// Named right-hand inputs are resources, never implicit event subsearches.
+joinDataset
+    : (IDENTIFIER | INPUTLOOKUP) COLON fromDatasetName
     ;
 
 joinAliasWhere

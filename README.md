@@ -439,6 +439,19 @@ inventories, predicates, computed names, and join keys; that fallback is not an
 exact output schema.
 
 
+### Named join inputs
+
+The SPL1 [`join` reference](https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference/10.4/search-commands/join)
+also permits a named right input instead of a subsearch, for example
+`join max=0 left=L right=R where L.vendor_id=R.vid savedsearch:products`.
+`datamodel:name`, `savedsearch:name`, and `inputlookup:name` are retained in
+`JoinInfo.Dataset` and `SemanticJoin.Dataset` as type, decoded name, and authored
+source. The parser does not resolve the resource or create a subquery, exposed
+field inventory, or right-side scope for it. The join remains an opaque dataflow
+stage. Alias pairs retain their declared identities and actual left scope; their
+right scope is unavailable. Common join keys remain authored key metadata;
+other field provenance is ambiguous without the named input's schema.
+
 ### Computed-field join provenance
 
 `ClassifyFieldProvenance` classifies relative to the first join/append, rather
