@@ -54,7 +54,7 @@ func TestTopAndRareAggregationMetadataFollowsOutputOptions(t *testing.T) {
 	}
 }
 
-func TestTopOutputMetadataFlowsThroughSemanticAnalysisWithoutInventingBindings(t *testing.T) {
+func TestTopOutputMetadataFlowsThroughSemanticAnalysisAndBindings(t *testing.T) {
 	query := `search index=main | top countfield=total percentfield=share uri | where share>1`
 	parsed, semantic := ExtractConditions(query), AnalyzeQuery(query)
 	for api, result := range map[string]struct {
@@ -66,8 +66,8 @@ func TestTopOutputMetadataFlowsThroughSemanticAnalysisWithoutInventingBindings(t
 		"extract": {parsed.Errors, parsed.Aggregations, parsed.Conditions, parsed.Dataflow},
 		"analyze": {semantic.Errors, semantic.Aggregations, semantic.Conditions, semantic.Dataflow},
 	} {
-		if len(result.errors) != 0 || result.flow == nil || result.flow.Complete {
-			t.Fatalf("%s lost opaque top-stage state: errors=%v flow=%+v", api, result.errors, result.flow)
+		if len(result.errors) != 0 || result.flow == nil || !result.flow.Complete {
+			t.Fatalf("%s did not resolve top-stage outputs: errors=%v flow=%+v", api, result.errors, result.flow)
 		}
 		if len(result.aggregations) != 2 || result.aggregations[0].Column != "total" || result.aggregations[1].Column != "share" {
 			t.Fatalf("%s aggregation aliases changed: %+v", api, result.aggregations)
@@ -79,8 +79,18 @@ func TestTopOutputMetadataFlowsThroughSemanticAnalysisWithoutInventingBindings(t
 				break
 			}
 		}
-		if condition == nil || condition.FieldBinding == nil || condition.FieldBinding.Kind != "unknown" {
-			t.Fatalf("%s invented a downstream field binding through top: %+v", api, result.conditions)
+		if condition == nil || condition.FieldBinding == nil || condition.FieldBinding.Kind != "binding" {
+			t.Fatalf("%s failed to bind the renamed top percent output: %+v", api, result.conditions)
+		}
+		foundOutput := false
+		for _, binding := range result.flow.Bindings {
+			if binding.ID == condition.FieldBinding.BindingID && binding.Field == "share" && binding.Kind == "aggregate" {
+				foundOutput = true
+				break
+			}
+		}
+		if !foundOutput {
+			t.Fatalf("%s share reference did not point to the top percentage binding: %+v", api, condition.FieldBinding)
 		}
 	}
 }

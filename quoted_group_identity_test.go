@@ -80,8 +80,8 @@ func TestQuotedGroupIdentitySharedCallers(t *testing.T) {
 		{`dedup "a\\b"`, true, ""},
 		{`fields "a\\b"`, false, ""},
 		{`table "a\\b"`, true, "passthrough"},
-		{`top "a\\b"`, false, ""},
-		{`rare "a\\b"`, false, ""},
+		{`top "a\\b"`, true, "group"},
+		{`rare "a\\b"`, true, "group"},
 		{`transaction "a\\b"`, false, ""},
 	} {
 		t.Run(tc.command, func(t *testing.T) {
