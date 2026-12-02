@@ -61,7 +61,12 @@ func (e *conditionExtractor) validateStatsOptions(command string, options []IStr
 		}
 		seen |= optionBit
 		if !valid {
-			e.errors = append(e.errors, "invalid or unsupported "+command+" option")
+			// eventstats reports this diagnostic in the native parser as well,
+			// so classifiers and extraction share syntax validation. Retain
+			// the incompleteness flag without repeating that diagnostic.
+			if command != "eventstats" {
+				e.errors = append(e.errors, "invalid or unsupported "+command+" option")
+			}
 			e.invalidStatsOption = true
 			return
 		}
