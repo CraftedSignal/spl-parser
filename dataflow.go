@@ -428,7 +428,30 @@ func firstSPLFieldHint(text string, budget *parseBudget) string {
 			}
 			continue
 		}
-		if ch == '\'' || ch == '"' {
+		if ch == '\'' {
+			// In eval expressions, single quotes delimit field names with
+			// special characters; double quotes delimit string literals.
+			// Preserve that distinction when producing the legacy source hint.
+			start := i + 1
+			escapedQuote := false
+			for j := start; j < len(text); j++ {
+				budget.step()
+				if text[j] == '\'' && !escapedQuote {
+					if field := decodeSPLQuotedOperand(text[start:j]); field != "" {
+						return field
+					}
+					i = j
+					break
+				}
+				if text[j] == '\\' {
+					escapedQuote = !escapedQuote
+				} else {
+					escapedQuote = false
+				}
+			}
+			continue
+		}
+		if ch == '"' {
 			quote = ch
 			escaped = false
 			continue

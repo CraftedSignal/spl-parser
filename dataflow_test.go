@@ -885,6 +885,40 @@ func TestComputedProvenanceSurvivesProjectionAndFunctionPredicate(t *testing.T) 
 	}
 }
 
+func TestQuotedEvalFieldReferenceRetainsSourceProvenance(t *testing.T) {
+	for _, fixture := range []struct {
+		query, source string
+	}{
+		{`search index=main | eval y='price$' | where y="a"`, "price$"},
+		{`search index=main | eval y='foo bar' . " literal " . tail | where y="a"`, "foo bar"},
+		{`search index=main | eval y="string field" . 'foo bar' | where y="a"`, "foo bar"},
+		{`search index=main | eval y=tail . 'foo bar' | where y="a"`, "tail"},
+		{`search index=main | eval y='a\'b' | where y="a"`, `a'b`},
+		{`search index=main | eval y='a\\' . tail | where y="a"`, `a\`},
+		{`search index=main | eval y='a\\\'b' | where y="a"`, `a\'b`},
+	} {
+		parsed, semantic := ExtractConditions(fixture.query), AnalyzeQuery(fixture.query)
+		for _, result := range []struct {
+			flow       *QueryDataflow
+			conditions []Condition
+			computed   map[string]string
+			errors     []string
+		}{
+			{parsed.Dataflow, parsed.Conditions, parsed.ComputedFields, parsed.Errors},
+			{semantic.Dataflow, semantic.Conditions, semantic.ComputedFields, semantic.Errors},
+		} {
+			if len(result.errors) != 0 || result.flow == nil || !result.flow.Complete || result.computed["y"] != fixture.source {
+				t.Fatalf("quoted source field query lost consistent metadata: %q: %#v", fixture.query, result)
+			}
+			condition := result.conditions[len(result.conditions)-1]
+			if !condition.IsComputed || condition.SourceField != fixture.source || condition.FieldBinding == nil ||
+				condition.FieldBinding.BindingID != result.flow.Bindings[0].ID {
+				t.Fatalf("quoted source field lost in downstream provenance: %q: %#v", fixture.query, condition)
+			}
+		}
+	}
+}
+
 func TestAuthoredEvalCommentDoesNotBecomeSourceField(t *testing.T) {
 	query := "search index=main | eval y=coalesce(``` commentword ``` x,z) | where y=\"a\""
 	parsed, semantic := ExtractConditions(query), AnalyzeQuery(query)

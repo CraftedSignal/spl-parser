@@ -2982,7 +2982,7 @@ func (e *conditionExtractor) ExitStatsFunction(ctx *StatsFunctionContext) {
 		// The source is the expression inside the function, or the function name itself
 		sourceField := ""
 		if ctx.Expression() != nil {
-			sourceField = extractFirstFieldFromExpression(ctx.Expression())
+			sourceField = extractFirstFieldFromExpression(ctx.Expression(), e.budget)
 		}
 		if sourceField == "" {
 			// For functions like count (no expression), use the function name as source marker
@@ -3448,7 +3448,7 @@ func newAggregation(ctx *StatsFunctionContext, stage int, outputNameUnknown bool
 			argument = ctx.Expression().GetText()
 			if field, ok := singleQuotedFieldReference(ctx.Expression(), budget); ok {
 				aggregation.Field = field
-			} else if extractFirstFieldFromExpression(ctx.Expression()) == argument {
+			} else if extractFirstFieldFromExpression(ctx.Expression(), budget) == argument {
 				aggregation.Field = argument
 			}
 		}
@@ -4576,7 +4576,7 @@ func (e *conditionExtractor) EnterEvalAssignment(ctx *EvalAssignmentContext) {
 		// Try to extract the source field from the expression
 		// Expression is typically: function(sourceField) or function(sourceField, ...)
 		if ctx.Expression() != nil {
-			sourceField = extractFirstFieldFromExpression(ctx.Expression())
+			sourceField = extractFirstFieldFromExpression(ctx.Expression(), e.budget)
 		}
 
 		e.setComputedField(computedField, sourceField)
@@ -4588,95 +4588,22 @@ func (e *conditionExtractor) EnterEvalAssignment(ctx *EvalAssignmentContext) {
 // - Function calls: lower(CommandLine), coalesce(field1, field2)
 // - String concatenation: Process."-".CommandLine (SPL uses . for concat)
 // - Simple identifiers: fieldName
-func extractFirstFieldFromExpression(ctx IExpressionContext) string {
+func extractFirstFieldFromExpression(ctx IExpressionContext, budgets ...*parseBudget) string {
 	if ctx == nil {
 		return ""
 	}
-
 	text := ctx.GetText()
 	if text == "" {
 		return ""
 	}
-
-	// Extract all potential field names from the expression
-	fields := extractFieldNamesFromText(text)
-	if len(fields) > 0 {
-		return fields[0]
+	var budget *parseBudget
+	if len(budgets) > 0 {
+		budget = budgets[0]
 	}
-	return ""
-}
-
-// extractFieldNamesFromText extracts all field name identifiers from expression text
-// Returns field names in order of appearance, filtering out SPL keywords and literals
-func extractFieldNamesFromText(text string) []string {
-	var fields []string
-	var current strings.Builder
-	inQuote := false
-	quoteChar := rune(0)
-
-	// Track if we're inside a function name (before the opening paren)
-	// We want to skip function names but include their arguments
-
-	for i, ch := range text {
-		// Handle quoted strings - skip their contents
-		if (ch == '"' || ch == '\'') && (i == 0 || text[i-1] != '\\') {
-			if !inQuote {
-				inQuote = true
-				quoteChar = ch
-			} else if ch == quoteChar {
-				inQuote = false
-				quoteChar = 0
-			}
-			continue
-		}
-
-		if inQuote {
-			continue
-		}
-
-		// Check if this is a valid identifier character
-		isIdentChar := (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
-			(ch >= '0' && ch <= '9') || ch == '_'
-
-		if isIdentChar {
-			current.WriteRune(ch)
-		} else {
-			// End of identifier
-			if current.Len() > 0 {
-				identifier := current.String()
-				current.Reset()
-
-				// Skip if it's a keyword, function name, or starts with digit
-				if !isReservedWord(identifier) && !startsWithDigit(identifier) {
-					// Check if this is followed by '(' - that means it's a function name
-					isFunction := false
-					for j := i; j < len(text); j++ {
-						if text[j] == ' ' || text[j] == '\t' {
-							continue
-						}
-						if text[j] == '(' {
-							isFunction = true
-						}
-						break
-					}
-
-					if !isFunction {
-						fields = append(fields, identifier)
-					}
-				}
-			}
-		}
+	if budget == nil {
+		budget = &parseBudget{ctx: context.Background(), limits: defaultParseLimits()}
 	}
-
-	// Don't forget the last identifier
-	if current.Len() > 0 {
-		identifier := current.String()
-		if !isReservedWord(identifier) && !startsWithDigit(identifier) {
-			fields = append(fields, identifier)
-		}
-	}
-
-	return fields
+	return firstSPLFieldHint(text, budget)
 }
 
 // isReservedWord checks if an identifier is an SPL reserved word or function name
