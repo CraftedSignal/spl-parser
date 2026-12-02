@@ -115,6 +115,9 @@ type SPLParserVisitor interface {
 	// Visit a parse tree produced by SPLParser#joinCommand.
 	VisitJoinCommand(ctx *JoinCommandContext) interface{}
 
+	// Visit a parse tree produced by SPLParser#joinDataset.
+	VisitJoinDataset(ctx *JoinDatasetContext) interface{}
+
 	// Visit a parse tree produced by SPLParser#joinAliasWhere.
 	VisitJoinAliasWhere(ctx *JoinAliasWhereContext) interface{}
 

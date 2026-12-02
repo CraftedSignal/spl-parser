@@ -151,6 +151,10 @@ func (v *BaseSPLParserVisitor) VisitJoinCommand(ctx *JoinCommandContext) interfa
 	return v.VisitChildren(ctx)
 }
 
+func (v *BaseSPLParserVisitor) VisitJoinDataset(ctx *JoinDatasetContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
 func (v *BaseSPLParserVisitor) VisitJoinAliasWhere(ctx *JoinAliasWhereContext) interface{} {
 	return v.VisitChildren(ctx)
 }

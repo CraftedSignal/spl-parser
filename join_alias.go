@@ -44,7 +44,8 @@ func (e *conditionExtractor) joinAliasOperand(ctx antlr.ParserRuleContext) strin
 }
 
 // Detect the active clause even when parser recovery retained only its prefix.
-// The canonical subsearch boundary keeps child WHERE commands out of this scan.
+// The canonical operand boundary keeps child WHERE commands and named resource
+// names out of this scan.
 func (e *conditionExtractor) joinAliasClause(ctx *JoinCommandContext) IJoinAliasWhereContext {
 	for _, child := range ctx.GetChildren() {
 		e.budget.step()
@@ -65,7 +66,7 @@ func (e *conditionExtractor) hasJoinAliasClause(ctx *JoinCommandContext, clause 
 	end := len(e.tokenStream.GetAllTokens())
 	for _, node := range ctx.GetChildren() {
 		e.budget.step()
-		if child, ok := node.(ISubsearchContext); ok && child.GetStart() != nil {
+		if child, ok := node.(antlr.ParserRuleContext); ok && isJoinOperand(child) && child.GetStart() != nil {
 			end = child.GetStart().GetTokenIndex()
 			break
 		}
@@ -111,13 +112,13 @@ func (e *conditionExtractor) hasJoinAliasClause(ctx *JoinCommandContext, clause 
 }
 
 // A legacy header is complete only when clean typed options/fields cover all
-// header tokens up to the actual subsearch. A valid field-list prefix followed
+// header tokens up to the actual right-hand operand. A valid field-list prefix followed
 // by an unowned equality/operator is therefore not mistaken for a full header.
 func (e *conditionExtractor) completeJoinLegacyHeader(ctx *JoinCommandContext, tokens []antlr.Token, end int) bool {
 	cursor := ctx.GetStart().GetTokenIndex() + 1
 	for _, child := range ctx.GetChildren() {
 		e.budget.step()
-		if _, ok := child.(ISubsearchContext); ok {
+		if rule, ok := child.(antlr.ParserRuleContext); ok && isJoinOperand(rule) {
 			break
 		}
 		if terminal, ok := child.(antlr.TerminalNode); ok && terminal.GetSymbol().GetTokenIndex() == cursor-1 && terminal.GetSymbol().GetTokenType() == SPLParserJOIN {
@@ -145,7 +146,7 @@ func (e *conditionExtractor) completeJoinLegacyHeader(ctx *JoinCommandContext, t
 		e.budget.step()
 		cursor++
 	}
-	return cursor == end && end < len(tokens) && tokens[end].GetTokenType() == SPLParserLBRACKET
+	return cursor == end && end < len(tokens) && (tokens[end].GetTokenType() == SPLParserLBRACKET || ctx.JoinDataset() != nil)
 }
 
 func joinAliasRuleComplete(node antlr.Tree, budget *parseBudget) bool {

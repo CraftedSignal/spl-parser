@@ -115,6 +115,9 @@ type SPLParserListener interface {
 	// EnterJoinCommand is called when entering the joinCommand production.
 	EnterJoinCommand(c *JoinCommandContext)
 
+	// EnterJoinDataset is called when entering the joinDataset production.
+	EnterJoinDataset(c *JoinDatasetContext)
+
 	// EnterJoinAliasWhere is called when entering the joinAliasWhere production.
 	EnterJoinAliasWhere(c *JoinAliasWhereContext)
 
@@ -537,6 +540,9 @@ type SPLParserListener interface {
 
 	// ExitJoinCommand is called when exiting the joinCommand production.
 	ExitJoinCommand(c *JoinCommandContext)
+
+	// ExitJoinDataset is called when exiting the joinDataset production.
+	ExitJoinDataset(c *JoinDatasetContext)
 
 	// ExitJoinAliasWhere is called when exiting the joinAliasWhere production.
 	ExitJoinAliasWhere(c *JoinAliasWhereContext)
