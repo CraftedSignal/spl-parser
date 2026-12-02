@@ -108,6 +108,31 @@ func TestTopMalformedBooleanDoesNotClaimDefaultOutput(t *testing.T) {
 	}
 }
 
+func TestTopUseotherRequiresDocumentedBooleanValue(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		value   string
+		invalid bool
+	}{
+		{name: "true", value: "true"},
+		{name: "false abbreviation", value: "f"},
+		{name: "malformed", value: "maybe", invalid: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			result := ExtractConditions(`search index=main | top useother=` + tt.value + ` uri`)
+			if tt.invalid {
+				if len(result.Errors) == 0 || !strings.Contains(strings.Join(result.Errors, " "), "invalid or unsupported top option") || !result.ExpressionIncomplete || result.Dataflow != nil {
+					t.Fatalf("malformed useother value was not surfaced: %+v", result)
+				}
+				return
+			}
+			if len(result.Errors) != 0 || result.ExpressionIncomplete || result.Dataflow == nil {
+				t.Fatalf("valid useother value was rejected: %+v", result)
+			}
+		})
+	}
+}
+
 func TestTopEmptyOutputNameDoesNotFallBackToDefault(t *testing.T) {
 	result := ExtractConditions(`search index=main | top countfield="" uri`)
 	if len(result.Errors) != 0 {

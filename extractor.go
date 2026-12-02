@@ -4060,6 +4060,14 @@ func (e *conditionExtractor) addValueCountAggregations(command string, options [
 				percentOutputKnown = false
 				e.invalidateValueCountOption(command)
 			}
+		case "useother":
+			// Splunk documents this boolean option for top. Its availability
+			// for rare is unspecified here, so do not validate it there.
+			if command == "top" {
+				if _, valid := topOptionBool(value); !valid {
+					e.invalidateValueCountOption(command)
+				}
+			}
 		}
 	}
 	if showCount && countOutputKnown {
