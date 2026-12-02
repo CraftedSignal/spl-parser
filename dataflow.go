@@ -793,6 +793,17 @@ func (b *splDataflowBuilder) stageEffect(ctx *PipelineStageContext, stage *Dataf
 		// current schema model cannot name those outputs, so do not claim that
 		// following field references are exact.
 		b.opaque(stage, input)
+	case ctx.TopCommand() != nil || ctx.RareCommand() != nil:
+		command := stage.Command
+		var fieldLists []IFieldListContext
+		var options []ITopOptionContext
+		if top := ctx.TopCommand(); top != nil {
+			fieldLists, options = top.AllFieldList(), top.AllTopOption()
+		} else {
+			rare := ctx.RareCommand()
+			fieldLists, options = rare.AllFieldList(), rare.AllTopOption()
+		}
+		b.valueCountStageEffect(stage, input, command, fieldLists, options)
 	case ctx.SearchCommand() != nil:
 		if splUnmodeledPipelineCommand(ctx, b.budget) != "" || splSearchCommandMacro(ctx, b.budget) {
 			b.opaque(stage, input)
@@ -1081,6 +1092,95 @@ func (b *splDataflowBuilder) stageEffect(ctx *PipelineStageContext, stage *Dataf
 	}
 }
 
+func (b *splDataflowBuilder) valueCountStageEffect(stage *DataflowStage, input, command string, fieldLists []IFieldListContext, options []ITopOptionContext) {
+	useOther, supported := splValueCountStageOptions(command, options, b.budget)
+	// The current field-binding graph cannot express a value that is either an
+	// input tuple member or the synthesized OTHER label. Keep the whole output
+	// opaque instead of assigning the visible columns misleading provenance.
+	if !supported || useOther || len(fieldLists) == 0 || len(fieldLists) > 2 {
+		b.opaque(stage, input)
+		return
+	}
+	valueFields := b.fieldSelectors(fieldLists[0])
+	if len(valueFields) == 0 {
+		b.opaque(stage, input)
+		return
+	}
+	var groupFields []splFieldSelector
+	if len(fieldLists) == 2 {
+		groupFields = b.fieldSelectors(fieldLists[1])
+		if len(groupFields) == 0 {
+			b.opaque(stage, input)
+			return
+		}
+	}
+
+	// Resolve every output name before publishing bindings. Duplicate source
+	// selectors and collisions with count/percent names have command-specific
+	// overwrite behavior, which this field graph does not encode.
+	outputNames := make(map[string]bool, len(valueFields)+len(groupFields)+2)
+	for _, fields := range [][]splFieldSelector{valueFields, groupFields} {
+		for _, field := range fields {
+			b.budget.step()
+			if unresolvedSPLFieldName(field.name) || outputNames[field.name] {
+				b.opaque(stage, input)
+				return
+			}
+			// A closed input scope (or an explicit removal) proves that the
+			// selector cannot be emitted by top/rare. Unknown and open inputs
+			// remain eligible: the graph does not claim that those schemas are
+			// complete, and the output field can still be represented
+			// conservatively relative to that input scope.
+			if b.lookup(input, field.name).Kind == "absent" {
+				b.opaque(stage, input)
+				return
+			}
+			outputNames[field.name] = true
+		}
+	}
+
+	aggregationIndexes := make([]int, 0, 2)
+	aggregationFunctions := make(map[string]bool, 2)
+	for i := range b.extractor.aggregations {
+		b.budget.step()
+		aggregation := &b.extractor.aggregations[i]
+		if aggregation.PipeStage != stage.PipeStage || aggregation.Command != command {
+			continue
+		}
+		if (aggregation.Function != "count" && aggregation.Function != "percent") ||
+			unresolvedSPLFieldName(aggregation.Column) || aggregationFunctions[aggregation.Function] || outputNames[aggregation.Column] {
+			b.opaque(stage, input)
+			return
+		}
+		aggregationFunctions[aggregation.Function] = true
+		outputNames[aggregation.Column] = true
+		aggregationIndexes = append(aggregationIndexes, i)
+	}
+	for _, fields := range [][]splFieldSelector{valueFields, groupFields} {
+		for _, field := range fields {
+			if field.source == "" {
+				b.sourceFailure = true
+				return
+			}
+		}
+	}
+
+	stage.Effect = "aggregate"
+	for _, fields := range [][]splFieldSelector{groupFields, valueFields} {
+		for _, field := range fields {
+			b.binding(stage, field.name, "group", field.source, input)
+		}
+	}
+	for _, index := range aggregationIndexes {
+		aggregation := &b.extractor.aggregations[index]
+		aggregation.StageID = stage.ID
+		// top/rare calculate these columns implicitly; there is no authored
+		// scalar expression to place in the Expression field.
+		aggregation.BindingID = b.binding(stage, aggregation.Column, "aggregate", "", input)
+	}
+	stage.OutputScopeID = b.scope("closed", input, stage.BindingIDs, nil)
+}
+
 // splExtractKVStage identifies the field-generating search commands that the
 // grammar currently accepts through its generic SearchCommand fallback. A
 // comparison operator after the initial word means it is an implicit search
@@ -1294,6 +1394,70 @@ func splReverseStage(ctx IPipelineStageContext, budget *parseBudget) bool {
 	budget.step()
 	command := terms[0].BareWord()
 	return command != nil && strings.EqualFold(command.GetText(), "reverse") && terms[0].NOT() == nil
+}
+
+// splValueCountStageOptions accepts only documented top/rare options whose
+// output shape can be established here. rare shares count/percent/limit options
+// with top, but its documented option set does not include top's OTHER row.
+func splValueCountStageOptions(command string, options []ITopOptionContext, budget *parseBudget) (useOther, supported bool) {
+	seen := make(map[string]bool, len(options))
+	for _, option := range options {
+		budget.step()
+		if option == nil || option.IDENTIFIER() == nil || option.GetStart() == nil || option.GetStop() == nil {
+			return false, false
+		}
+		for i := option.GetStart().GetStart(); i <= option.GetStop().GetStop(); i++ {
+			budget.step()
+		}
+		name := strings.ToLower(option.IDENTIFIER().GetText())
+		if seen[name] {
+			// Documentation does not specify how repeated option keys interact.
+			return false, false
+		}
+		seen[name] = true
+		value := ""
+		switch {
+		case option.QUOTED_STRING() != nil:
+			value = decodeSPLQuotedOperand(trimMatchingQuotes(option.QUOTED_STRING().GetText()))
+		case option.FieldName() != nil:
+			value = option.FieldName().GetText()
+		case option.NUMBER() != nil:
+			value = option.NUMBER().GetText()
+		}
+		switch name {
+		case "countfield", "percentfield", "otherstr":
+			if name == "otherstr" && command != "top" {
+				return false, false
+			}
+		case "limit":
+			if option.NUMBER() == nil {
+				return false, false
+			}
+			for range len(value) {
+				budget.step()
+			}
+			limit, err := strconv.Atoi(value)
+			if err != nil || limit < 0 {
+				return false, false
+			}
+		case "showcount", "showperc":
+			if _, valid := topOptionBool(value); !valid {
+				return false, false
+			}
+		case "useother":
+			if command != "top" {
+				return false, false
+			}
+			enabled, valid := topOptionBool(value)
+			if !valid {
+				return false, false
+			}
+			useOther = enabled
+		default:
+			return false, false
+		}
+	}
+	return useOther, true
 }
 
 // splRegexCommandStage recognizes exact documented regex command forms that
