@@ -29,4 +29,48 @@ func validateTimechartSpan(p *SPLParser, ctx ITimechartOptionContext) {
 	if name != nil && name.GetStop()-name.GetStart()+1 == len("span") && strings.EqualFold(name.GetText(), "span") && ctx.TIME_SPAN() != nil {
 		validateSubsecondSpan(p, ctx.TIME_SPAN().GetSymbol())
 	}
+	if name == nil {
+		return
+	}
+	nameLength := name.GetStop() - name.GetStart() + 1
+	if nameLength != len("usenull") && nameLength != len("useother") {
+		return
+	}
+	nameText := strings.ToLower(name.GetText())
+	if nameText != "usenull" && nameText != "useother" {
+		return
+	}
+	var valueEnd int
+	switch {
+	case ctx.QUOTED_STRING() != nil:
+		valueEnd = ctx.QUOTED_STRING().GetSymbol().GetStop()
+	case ctx.FieldName() != nil && ctx.FieldName().GetStop() != nil:
+		valueEnd = ctx.FieldName().GetStop().GetStop()
+	case ctx.NUMBER() != nil:
+		valueEnd = ctx.NUMBER().GetSymbol().GetStop()
+	case ctx.TIME_SPAN() != nil:
+		valueEnd = ctx.TIME_SPAN().GetSymbol().GetStop()
+	default:
+		p.NotifyErrorListeners("invalid timechart boolean option", name, nil)
+		return
+	}
+	if bounded, ok := p.GetTokenStream().(*budgetTokenStream); ok {
+		for i := name.GetStart(); i <= valueEnd; i++ {
+			bounded.budget.step()
+		}
+	}
+	value := ""
+	switch {
+	case ctx.QUOTED_STRING() != nil:
+		value = decodeSPLQuotedOperand(trimMatchingQuotes(ctx.QUOTED_STRING().GetText()))
+	case ctx.FieldName() != nil:
+		value = ctx.FieldName().GetText()
+	case ctx.NUMBER() != nil:
+		value = ctx.NUMBER().GetText()
+	case ctx.TIME_SPAN() != nil:
+		value = ctx.TIME_SPAN().GetText()
+	}
+	if !statsOptionBool(value) {
+		p.NotifyErrorListeners("invalid timechart boolean option", name, nil)
+	}
 }
