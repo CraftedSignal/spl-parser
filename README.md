@@ -418,6 +418,13 @@ Contributions are welcome! Please ensure:
 2. Code is formatted: `make fmt`
 3. Linter passes: `make lint`
 
+`make test` runs the full 100,000-query randomized stress test without race
+instrumentation and then the short suite with race detection, matching CI's
+test selection. `make test-full` and `make test-race` run each part separately.
+The stress test logs its seed; reproduce a failure with, for example,
+`SPL_STRESS_SEED=123 go test -run '^TestParserStress$' -v` (replace `123` with
+the logged seed). Add `-short` to replay the first 1,000 queries.
+
 ## License
 
 AGPL-3.0 - see [LICENSE](LICENSE) for details.

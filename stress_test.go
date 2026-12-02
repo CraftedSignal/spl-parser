@@ -3,6 +3,8 @@ package spl
 import (
 	"fmt"
 	"math/rand"
+	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -11,6 +13,13 @@ import (
 // TestParserStress generates 100k random queries to find edge cases
 func TestParserStress(t *testing.T) {
 	seed := time.Now().UnixNano()
+	if text, set := os.LookupEnv("SPL_STRESS_SEED"); set {
+		var err error
+		seed, err = strconv.ParseInt(text, 10, 64)
+		if err != nil {
+			t.Fatalf("invalid SPL_STRESS_SEED %q: %v", text, err)
+		}
+	}
 	rng := rand.New(rand.NewSource(seed))
 	t.Logf("Seed: %d", seed)
 
