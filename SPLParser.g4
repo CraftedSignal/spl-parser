@@ -3,6 +3,9 @@ parser grammar SPLParser;
 options { tokenVocab=SPLLexer; }
 
 @members {
+func (p *SPLParser) validateEventstatsOptions(ctx IEventstatsCommandContext) {
+    validateEventstatsOptions(p, ctx)
+}
 func (p *SPLParser) isLookupOutput() bool {
     token := p.GetTokenStream().LT(1)
     text := token.GetText()
@@ -512,7 +515,7 @@ spathPathSuffix
 
 // Eventstats command
 eventstatsCommand
-    : EVENTSTATS streamstatsOption* statsFunction (COMMA? statsFunction)* (BY fieldList)?
+    : EVENTSTATS streamstatsOption* statsFunction (COMMA? statsFunction)* (BY fieldList)? {p.validateEventstatsOptions($ctx)}
     ;
 
 // Streamstats command: options such as window=10 or current=f come before the
