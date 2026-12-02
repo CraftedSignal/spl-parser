@@ -3,6 +3,7 @@ parser grammar SPLParser;
 options { tokenVocab=SPLLexer; }
 
 @members {
+func (p *SPLParser) validateDedupCount(ctx IDedupCommandContext) { validateDedupCount(p, ctx) }
 func (p *SPLParser) validateSortCount(ctx ISortCommandContext) { validateSortCount(p, ctx) }
 func (p *SPLParser) validateEventstatsOptions(ctx IEventstatsCommandContext) {
     validateEventstatsOptions(p, ctx)
@@ -345,6 +346,7 @@ rexOption
 
 // Dedup command
 dedupCommand
+@after {p.validateDedupCount($ctx)}
     : DEDUP NUMBER? dedupOption* fieldList dedupOption* dedupSortby?
     ;
 
