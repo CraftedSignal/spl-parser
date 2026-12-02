@@ -1171,6 +1171,7 @@ func NewSPLParser(input antlr.TokenStream) *SPLParser {
 // Note that '@members' cannot be changed now, but this should have been 'globals'
 // If you are looking to have variables for each instance, use '@structmembers'
 
+func (p *SPLParser) validateSortCount(ctx ISortCommandContext) { validateSortCount(p, ctx) }
 func (p *SPLParser) validateEventstatsOptions(ctx IEventstatsCommandContext) {
 	validateEventstatsOptions(p, ctx)
 }
@@ -7204,6 +7205,10 @@ func (p *SPLParser) SortCommand() (localctx ISortCommandContext) {
 	} else if p.HasError() { // JIM
 		goto errorExit
 	}
+
+	p.GetParserRuleContext().SetStop(p.GetTokenStream().LT(-1))
+
+	p.validateSortCount(localctx.(*SortCommandContext))
 
 errorExit:
 	if p.HasError() {

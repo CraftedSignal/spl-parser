@@ -3,6 +3,7 @@ parser grammar SPLParser;
 options { tokenVocab=SPLLexer; }
 
 @members {
+func (p *SPLParser) validateSortCount(ctx ISortCommandContext) { validateSortCount(p, ctx) }
 func (p *SPLParser) validateEventstatsOptions(ctx IEventstatsCommandContext) {
     validateEventstatsOptions(p, ctx)
 }
@@ -361,6 +362,7 @@ dedupSortField
 
 // Sort command: sort [<count> | limit=<int>] <sort-by-clause>, ...
 sortCommand
+@after {p.validateSortCount($ctx)}
     : SORT (NUMBER | IDENTIFIER EQ NUMBER)? sortField (COMMA sortField)* sortDirection?
     ;
 
