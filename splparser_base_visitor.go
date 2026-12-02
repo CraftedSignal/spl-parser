@@ -139,6 +139,10 @@ func (v *BaseSPLParserVisitor) VisitLookupCommand(ctx *LookupCommandContext) int
 	return v.VisitChildren(ctx)
 }
 
+func (v *BaseSPLParserVisitor) VisitLookupOutput(ctx *LookupOutputContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
 func (v *BaseSPLParserVisitor) VisitLookupField(ctx *LookupFieldContext) interface{} {
 	return v.VisitChildren(ctx)
 }

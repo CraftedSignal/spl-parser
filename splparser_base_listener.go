@@ -218,6 +218,12 @@ func (s *BaseSPLParserListener) EnterLookupCommand(ctx *LookupCommandContext) {}
 // ExitLookupCommand is called when production lookupCommand is exited.
 func (s *BaseSPLParserListener) ExitLookupCommand(ctx *LookupCommandContext) {}
 
+// EnterLookupOutput is called when production lookupOutput is entered.
+func (s *BaseSPLParserListener) EnterLookupOutput(ctx *LookupOutputContext) {}
+
+// ExitLookupOutput is called when production lookupOutput is exited.
+func (s *BaseSPLParserListener) ExitLookupOutput(ctx *LookupOutputContext) {}
+
 // EnterLookupField is called when production lookupField is entered.
 func (s *BaseSPLParserListener) EnterLookupField(ctx *LookupFieldContext) {}
 

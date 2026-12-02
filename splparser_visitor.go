@@ -106,6 +106,9 @@ type SPLParserVisitor interface {
 	// Visit a parse tree produced by SPLParser#lookupCommand.
 	VisitLookupCommand(ctx *LookupCommandContext) interface{}
 
+	// Visit a parse tree produced by SPLParser#lookupOutput.
+	VisitLookupOutput(ctx *LookupOutputContext) interface{}
+
 	// Visit a parse tree produced by SPLParser#lookupField.
 	VisitLookupField(ctx *LookupFieldContext) interface{}
 
