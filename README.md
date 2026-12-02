@@ -239,6 +239,16 @@ split-quoted reset expressions shown in Splunk's documentation remain
 unsupported and report an incomplete expression. Option validation checks
 recognized syntax and types; it does not enforce deployment-specific limits.
 
+`fillnull` accepts SPL1's bare replacement strings, including `value=NULL` and
+`value=unknown host kbps`, alongside quoted and numeric replacements. Contiguous
+signed numeric literals such as `value=-1` and `value=+.5` stay literal replacements;
+this does not accept arithmetic expressions as replacements. Signed support follows
+the [documented string-valued option](https://help.splunk.com/en/splunk-enterprise/spl-search-reference/10.6/search-commands/fillnull)
+and [reported SPL1 usage](https://community.splunk.com/t5/Splunk-Search/How-to-use-Stats-command/td-p/375599),
+rather than a runtime coercion claim. Replacement text remains a command literal and never becomes a predicate or field reference.
+The stage retains its authored source and opaque dataflow because filling null
+values changes event values.
+
 `rex` accepts `field`, `max_match`, and `offset_field` options before or after
 the required quoted expression, and accepts `mode=sed` for sed expressions.
 `max_match` supports nonnegative decimal integers, including zero. Unknown or
