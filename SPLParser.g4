@@ -3,6 +3,18 @@ parser grammar SPLParser;
 options { tokenVocab=SPLLexer; }
 
 @members {
+func (p *SPLParser) isLookupOutput() bool {
+    token := p.GetTokenStream().LT(1)
+    text := token.GetText()
+    if text != "OUTPUT" && text != "OUTPUTNEW" { return false }
+    // Reserve only the standalone marker, not a supported field-name prefix.
+    switch p.GetTokenStream().LT(2).GetTokenType() {
+    case SPLParserMINUS, SPLParserCOLON, SPLParserLBRACE, SPLParserLBRACKET, SPLParserWILDCARD:
+        return false
+    }
+    return true
+}
+
 func (p *SPLParser) validateArithmeticBoundaries(ctx IQueryContext) {
     validateArithmeticExpressionBoundaries(p, ctx)
 }
@@ -390,14 +402,19 @@ rareCommand
     : RARE NUMBER? topOption* fieldList (BY fieldList)? topOption*
     ;
 
-// Lookup command: lookup <table> (<field> [AS <field>])... [OUTPUT | OUTPUTNEW
-// (<field> [AS <field>])...]. OUTPUT and OUTPUTNEW parse as list entries.
+// Match and output mappings accept whitespace or comma separators. Preserve
+// direct lookupField children/getters while giving the output marker its own role.
 lookupCommand
-    : LOOKUP lookupOption* IDENTIFIER lookupField+
+    : LOOKUP lookupOption* IDENTIFIER lookupField (COMMA? lookupField)*
+      (lookupOutput lookupField (COMMA? lookupField)*)?
+    ;
+
+lookupOutput
+    : {p.isLookupOutput()}? IDENTIFIER
     ;
 
 lookupField
-    : fieldOrQuoted (AS fieldOrQuoted)?
+    : {!p.isLookupOutput()}? fieldOrQuoted (AS fieldOrQuoted)?
     ;
 
 lookupOption

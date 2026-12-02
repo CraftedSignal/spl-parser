@@ -106,6 +106,9 @@ type SPLParserListener interface {
 	// EnterLookupCommand is called when entering the lookupCommand production.
 	EnterLookupCommand(c *LookupCommandContext)
 
+	// EnterLookupOutput is called when entering the lookupOutput production.
+	EnterLookupOutput(c *LookupOutputContext)
+
 	// EnterLookupField is called when entering the lookupField production.
 	EnterLookupField(c *LookupFieldContext)
 
@@ -531,6 +534,9 @@ type SPLParserListener interface {
 
 	// ExitLookupCommand is called when exiting the lookupCommand production.
 	ExitLookupCommand(c *LookupCommandContext)
+
+	// ExitLookupOutput is called when exiting the lookupOutput production.
+	ExitLookupOutput(c *LookupOutputContext)
 
 	// ExitLookupField is called when exiting the lookupField production.
 	ExitLookupField(c *LookupFieldContext)

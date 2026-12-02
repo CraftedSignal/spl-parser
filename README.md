@@ -439,6 +439,16 @@ inventories, predicates, computed names, and join keys; that fallback is not an
 exact output schema.
 
 
+### Lookup field mappings
+
+The SPL1 [`lookup` reference](https://help.splunk.com/en/splunk-enterprise/spl-search-reference/10.2/search-commands/lookup)
+permits whitespace or comma separators between field mappings, both before and
+after `OUTPUT` or `OUTPUTNEW`. The native grammar distinguishes the uppercase
+output marker from actual field mappings; quoted marker names remain fields.
+The lookup stage retains its authored source and remains opaque in dataflow:
+this parser does not resolve lookup contents or certify output-field bindings.
+Predicates following the lookup retain their stage and unknown field scope.
+
 ### Named join inputs
 
 The SPL1 [`join` reference](https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference/10.4/search-commands/join)
