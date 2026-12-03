@@ -2325,6 +2325,9 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		rawExpression, missingAtom = buildConditionExpressionWithCompleteness(tree, rawConditions, budget, extractor.conditionSources)
 		incomplete = missingAtom
 	}
+	if !incomplete {
+		projectFlatLogicalOps(rawConditions, rawExpression, budget)
+	}
 	conditions, conditionIndexMap := groupORConditionsByExpression(rawConditions, rawExpression, budget)
 	expression := remapConditionExpression(rawExpression, conditionIndexMap, budget)
 	recoveredWithPortableExtraction := false

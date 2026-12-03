@@ -144,6 +144,13 @@ projection when scalars occur. Malformed or unresolved syntax still reports
 `ExpressionIncomplete`; resource entries such as `_spl.outputlookup` do not
 become expression leaves.
 
+Each flat `Condition.LogicalOp` records the effective connector to the previous
+condition when the expression is a complete one-to-one field projection,
+including connectors normalized through negation. The flat list does not
+preserve arbitrary Boolean grouping; use `Expression` for grouping. When scalar
+leaves make a one-to-one projection impossible, the original flat connectors
+are retained and may not reflect normalized negation semantics.
+
 Where predicates containing `XOR` are retained as one `BooleanScalar` leaf
 for the XOR-bearing expression span because the expression model has no XOR
 operator. Its nested field predicates are omitted from `Conditions`, so callers
