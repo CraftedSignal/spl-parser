@@ -559,6 +559,71 @@ func containsScalarExpression(expression *ConditionExpression) bool {
 	return false
 }
 
+// projectFlatLogicalOps updates the legacy flat connector view only when the
+// expression is a complete, one-to-one projection of its condition leaves.
+// Scalar operands and malformed/duplicate indexes make that projection
+// ambiguous, so in those cases the existing flat connectors are retained.
+func projectFlatLogicalOps(conditions []Condition, expression *ConditionExpression, budget *parseBudget) {
+	if expression == nil || len(conditions) == 0 {
+		return
+	}
+	budget.step() // projected connector scratch space
+	logicalOps := make([]string, len(conditions))
+	budget.step() // projected condition index set
+	seen := make([]bool, len(conditions))
+	count := 0
+	lastIndex := -1
+	var visit func(*ConditionExpression, string) bool
+	visit = func(node *ConditionExpression, incoming string) bool {
+		budget.step()
+		if node == nil {
+			return false
+		}
+		switch node.Operator {
+		case BooleanScalar:
+			return false
+		case BooleanCondition:
+			if node.ConditionIndex < 0 || node.ConditionIndex >= len(conditions) || seen[node.ConditionIndex] || node.ConditionIndex <= lastIndex {
+				return false
+			}
+			seen[node.ConditionIndex] = true
+			lastIndex = node.ConditionIndex
+			logicalOps[node.ConditionIndex] = incoming
+			count++
+			return true
+		case BooleanAnd, BooleanOr:
+			if len(node.Children) == 0 {
+				return false
+			}
+			for i, child := range node.Children {
+				connector := incoming
+				if i > 0 {
+					connector = strings.ToUpper(string(node.Operator))
+				}
+				if !visit(child, connector) {
+					return false
+				}
+			}
+			return true
+		default:
+			return false
+		}
+	}
+	if !visit(expression, "AND") || count != len(conditions) {
+		return
+	}
+	for i := range conditions {
+		budget.step()
+		if !seen[i] {
+			return
+		}
+	}
+	for i := range conditions {
+		budget.step()
+		conditions[i].LogicalOp = logicalOps[i]
+	}
+}
+
 type predicateShapeKind uint8
 
 const (
