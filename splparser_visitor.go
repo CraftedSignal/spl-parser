@@ -394,6 +394,12 @@ type SPLParserVisitor interface {
 	// Visit a parse tree produced by SPLParser#value.
 	VisitValue(ctx *ValueContext) interface{}
 
+	// Visit a parse tree produced by SPLParser#searchListPattern.
+	VisitSearchListPattern(ctx *SearchListPatternContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#searchListPatternPart.
+	VisitSearchListPatternPart(ctx *SearchListPatternPartContext) interface{}
+
 	// Visit a parse tree produced by SPLParser#bareValue.
 	VisitBareValue(ctx *BareValueContext) interface{}
 

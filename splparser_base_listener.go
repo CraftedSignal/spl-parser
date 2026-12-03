@@ -798,6 +798,18 @@ func (s *BaseSPLParserListener) EnterValue(ctx *ValueContext) {}
 // ExitValue is called when production value is exited.
 func (s *BaseSPLParserListener) ExitValue(ctx *ValueContext) {}
 
+// EnterSearchListPattern is called when production searchListPattern is entered.
+func (s *BaseSPLParserListener) EnterSearchListPattern(ctx *SearchListPatternContext) {}
+
+// ExitSearchListPattern is called when production searchListPattern is exited.
+func (s *BaseSPLParserListener) ExitSearchListPattern(ctx *SearchListPatternContext) {}
+
+// EnterSearchListPatternPart is called when production searchListPatternPart is entered.
+func (s *BaseSPLParserListener) EnterSearchListPatternPart(ctx *SearchListPatternPartContext) {}
+
+// ExitSearchListPatternPart is called when production searchListPatternPart is exited.
+func (s *BaseSPLParserListener) ExitSearchListPatternPart(ctx *SearchListPatternPartContext) {}
+
 // EnterBareValue is called when production bareValue is entered.
 func (s *BaseSPLParserListener) EnterBareValue(ctx *BareValueContext) {}
 

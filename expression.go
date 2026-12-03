@@ -699,9 +699,9 @@ func evalWildcardInCondition(ctx IConditionContext, budget *parseBudget) bool {
 		return true
 	}
 	if ctx.ValueList() != nil {
-		for _, value := range ctx.ValueList().AllValue() {
+		for _, item := range valueListEntries(ctx.ValueList()) {
 			budget.step()
-			if value.WildcardValue() != nil {
+			if value, ok := item.(IValueContext); ok && value.WildcardValue() != nil {
 				return true
 			}
 		}

@@ -121,12 +121,32 @@ func TestSearchNumericWildcardListPreservesEvalAndBoundaries(t *testing.T) {
 
 func TestSearchNumericWildcardListLimits(t *testing.T) {
 	q := `search NOT code IN (40*,*50*,500) AND host=web`
+	longPattern := strings.Repeat("x*", 400) + "x"
+	longQuery := `search code IN (` + longPattern + `,500)`
+	p, s := ExtractConditions(longQuery), AnalyzeQuery(longQuery)
+	pc, sc := ExtractConditionsContext(context.Background(), longQuery), AnalyzeQueryContext(context.Background(), longQuery)
+	for _, result := range []struct {
+		name       string
+		errors     []string
+		warnings   []string
+		incomplete bool
+		conditions []Condition
+	}{
+		{name: "extract", errors: p.Errors, warnings: p.Warnings, incomplete: p.ExpressionIncomplete, conditions: p.Conditions},
+		{name: "analyze", errors: s.Errors, warnings: s.Warnings, incomplete: s.ExpressionIncomplete, conditions: s.Conditions},
+		{name: "extract context", errors: pc.Errors, warnings: pc.Warnings, incomplete: pc.ExpressionIncomplete, conditions: pc.Conditions},
+		{name: "analyze context", errors: sc.Errors, warnings: sc.Warnings, incomplete: sc.ExpressionIncomplete, conditions: sc.Conditions},
+	} {
+		if len(result.errors)+len(result.warnings) != 0 || result.incomplete || len(result.conditions) != 1 || len(result.conditions[0].RHS.Items) != 2 || result.conditions[0].RHS.Items[0].Source != longPattern {
+			t.Fatalf("long contiguous pattern failed (%s): %+v", result.name, result)
+		}
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if r := ExtractConditionsContext(ctx, q); len(r.Errors) != 1 || r.Dataflow != nil || len(r.Conditions) != 0 {
+	if r := ExtractConditionsContext(ctx, longQuery); len(r.Errors) != 1 || r.Dataflow != nil || len(r.Conditions) != 0 {
 		t.Fatalf("canceled extraction: %+v", r)
 	}
-	if r := AnalyzeQueryContext(ctx, q); len(r.Errors) != 1 || r.Dataflow != nil || len(r.Conditions) != 0 {
+	if r := AnalyzeQueryContext(ctx, longQuery); len(r.Errors) != 1 || r.Dataflow != nil || len(r.Conditions) != 0 {
 		t.Fatalf("canceled analysis: %+v", r)
 	}
 	for _, kind := range []string{"token", "work", "output"} {
@@ -162,5 +182,102 @@ func TestSearchNumericWildcardListScopesAndSource(t *testing.T) {
 	opaque := AnalyzeQuery(`index=main | rex "(?<code>.)" | search code IN (40*,500)`)
 	if len(opaque.Errors) != 0 || opaque.ExpressionIncomplete || opaque.Dataflow == nil || opaque.Dataflow.Complete || len(opaque.Conditions) != 2 || opaque.Conditions[1].FieldBinding == nil || opaque.Conditions[1].FieldBinding.Kind != "unknown" {
 		t.Fatalf("opaque source promoted: %+v", opaque)
+	}
+}
+
+func TestSearchINListScansContiguousValues(t *testing.T) {
+	for _, tc := range []struct {
+		query  string
+		source string
+		value  string
+		kind   OperandKind
+	}{
+		{`search status IN (4*5,500)`, `4*5,500`, `4*5`, OperandBare},
+		{`search status IN (7z*,500)`, `7z*,500`, `7z*`, OperandBare},
+		{`search status IN (1h*,500)`, `1h*,500`, `1h*`, OperandBare},
+		{`search status IN (*1h*,500)`, `*1h*,500`, `*1h*`, OperandBare},
+		{`search status IN (search*,500)`, `search*,500`, `search*`, OperandBare},
+		{`search status IN (-1,500)`, `-1,500`, `-1`, OperandNumber},
+		{`search status IN (-1h*,500)`, `-1h*,500`, `-1h*`, OperandBare},
+		{`search x IN (4*5 , 7z* )`, `4*5 , 7z*`, `4*5`, OperandBare},
+		{`search x IN (4*5, 1.2.3.4/24, 7z*, "a,b", 500)`, `4*5, 1.2.3.4/24, 7z*, "a,b", 500`, `4*5`, OperandBare},
+		{"search tag=\"münchen\" x IN (4*5, ```note``` 500)", "4*5, ```note``` 500", `4*5`, OperandBare},
+	} {
+		check := func(errors, warnings []string, incomplete bool, conditions []Condition) {
+			if len(errors)+len(warnings) != 0 || incomplete {
+				t.Fatalf("search IN value was incomplete for %q: errors=%v warnings=%v incomplete=%v conditions=%+v", tc.query, errors, warnings, incomplete, conditions)
+			}
+			var condition *Condition
+			for i := range conditions {
+				if conditions[i].Operator == "in" {
+					if condition != nil {
+						t.Fatalf("multiple IN conditions for %q: %+v", tc.query, conditions)
+					}
+					condition = &conditions[i]
+				}
+			}
+			if condition == nil {
+				t.Fatalf("missing IN condition for %q: %+v", tc.query, conditions)
+			}
+			if condition.RHS == nil || condition.RHS.Kind != OperandList || condition.RHS.Source != tc.source || len(condition.RHS.Items) < 2 || condition.RHS.Items[0].Source != tc.value || condition.RHS.Items[0].Value != tc.value || condition.RHS.Items[0].Kind != tc.kind {
+				t.Fatalf("search IN value lost authored text or type for %q: condition=%+v rhs=%+v", tc.query, condition, condition.RHS)
+			}
+			for i, item := range condition.RHS.Items {
+				if item.Source == "" || item.Value == "" {
+					t.Fatalf("search IN item %d lost source or value for %q: %+v", i, tc.query, item)
+				}
+			}
+		}
+		p, s := ExtractConditions(tc.query), AnalyzeQuery(tc.query)
+		check(p.Errors, p.Warnings, p.ExpressionIncomplete, p.Conditions)
+		check(s.Errors, s.Warnings, s.ExpressionIncomplete, s.Conditions)
+		pc, sc := ExtractConditionsContext(context.Background(), tc.query), AnalyzeQueryContext(context.Background(), tc.query)
+		check(pc.Errors, pc.Warnings, pc.ExpressionIncomplete, pc.Conditions)
+		check(sc.Errors, sc.Warnings, sc.ExpressionIncomplete, sc.Conditions)
+	}
+	result := AnalyzeQuery(`search x IN (4*5, 1.2.3.4/24, 7z*, "a,b", 500)`)
+	wantKinds := []OperandKind{OperandBare, OperandBare, OperandBare, OperandString, OperandNumber}
+	wantSources := []string{`4*5`, `1.2.3.4/24`, `7z*`, `"a,b"`, `500`}
+	wantValues := []string{`4*5`, `1.2.3.4/24`, `7z*`, `a,b`, `500`}
+	if len(result.Errors)+len(result.Warnings) != 0 || result.ExpressionIncomplete || len(result.Conditions) != 1 || result.Conditions[0].RHS.Source != `4*5, 1.2.3.4/24, 7z*, "a,b", 500` || len(result.Conditions[0].RHS.Items) != len(wantKinds) {
+		t.Fatalf("mixed typed search IN list failed: %+v", result)
+	}
+	for i, item := range result.Conditions[0].RHS.Items {
+		if item.Kind != wantKinds[i] || item.Source != wantSources[i] || item.Value != wantValues[i] {
+			t.Fatalf("mixed list item %d lost typed/source semantics: %+v", i, item)
+		}
+	}
+}
+
+func TestSearchINListPatternRejectsSplitAndBooleanValues(t *testing.T) {
+	for _, query := range []string{
+		`search status IN (4* 5,500)`,
+		"search status IN (4*```gap```5,500)",
+		`search status IN (4*5 OR 500)`,
+		`search status IN (4*5 AND 500)`,
+		`search status IN (4*5 | stats count)`,
+		`search status IN (4*5 500)`,
+		`search status IN (4*5 foo)`,
+		`search status IN (4* 5)`,
+		`search status IN (4 *5)`,
+		`search status IN (4*5 - 500)`,
+		"search status IN (4*5,`macro`)",
+	} {
+		p, s := ExtractConditions(query), AnalyzeQuery(query)
+		pc, sc := ExtractConditionsContext(context.Background(), query), AnalyzeQueryContext(context.Background(), query)
+		for _, result := range []struct {
+			name       string
+			errors     []string
+			incomplete bool
+		}{
+			{"extract", p.Errors, p.ExpressionIncomplete},
+			{"semantic", s.Errors, s.ExpressionIncomplete},
+			{"extract context", pc.Errors, pc.ExpressionIncomplete},
+			{"semantic context", sc.Errors, sc.ExpressionIncomplete},
+		} {
+			if len(result.errors) == 0 && !result.incomplete {
+				t.Fatalf("malformed/split list became complete (%s): %q", result.name, query)
+			}
+		}
 	}
 }

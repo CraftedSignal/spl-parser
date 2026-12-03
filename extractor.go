@@ -4819,10 +4819,14 @@ func (e *conditionExtractor) EnterCondition(ctx *ConditionContext) {
 		sourceField, isComputed := e.computedFieldSource(field)
 
 		values := extractValueList(ctx.ValueList())
-		items := make([]Operand, 0, len(ctx.ValueList().AllValue()))
-		for _, item := range ctx.ValueList().AllValue() {
+		if len(values) == 0 {
+			return
+		}
+		entries := valueListEntries(ctx.ValueList())
+		items := make([]Operand, 0, len(entries))
+		for _, item := range entries {
 			e.budget.step()
-			operand := operandFromValue(item, syntax)
+			operand := operandFromValueListItem(item, syntax)
 			if operand == nil {
 				return
 			}
@@ -5078,8 +5082,12 @@ func extractValueList(ctx IValueListContext) []string {
 	}
 
 	var values []string
-	for _, v := range ctx.AllValue() {
-		values = append(values, extractValue(v))
+	for _, item := range valueListEntries(ctx) {
+		if value, ok := item.(IValueContext); ok {
+			values = append(values, extractValue(value))
+		} else {
+			values = append(values, item.GetText())
+		}
 	}
 	return values
 }
