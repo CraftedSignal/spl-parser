@@ -7,7 +7,7 @@ import (
 )
 
 func TestMalformedNOTRecoveryAcrossAPIs(t *testing.T) {
-	for _, query := range []string{`search status=200 OR NOT`, `search status=200 NOT`, `index=main | search NOT`, `search NOT`, `search status=200 OR NOT NOT NOT`, `search status=200 OR (NOT NOT)`, `index=main | where status=200 OR NOT`, `index=main | where NOT NOT`} {
+	for _, query := range []string{`search NOT (`, `search NOT ()`, `search status=200 OR NOT (`, `search status=200 OR NOT ()`, `search NOT OR`, `search NOT AND`, `search status=200 OR NOT OR`, `search status=200 OR NOT AND`, `search status=200 OR NOT`, `search status=200 NOT`, `index=main | search NOT`, `search NOT`, `search status=200 OR NOT NOT NOT`, `search status=200 OR (NOT NOT)`, `index=main | where status=200 OR NOT`, `index=main | where NOT NOT`} {
 		t.Run(query, func(t *testing.T) {
 			a, b := ExtractConditions(query), AnalyzeQuery(query)
 			c, d := ExtractConditionsContext(context.Background(), query), AnalyzeQueryContext(context.Background(), query)
@@ -32,7 +32,7 @@ func TestMalformedNOTRecoveryAcrossAPIs(t *testing.T) {
 }
 
 func TestMalformedNOTSubsearchRecovery(t *testing.T) {
-	for _, query := range []string{`status=ok | join host [search host=x OR NOT]`, `status=ok | join host [search NOT NOT]`, `status=ok | join host [search host=x | where NOT]`} {
+	for _, query := range []string{`status=ok | join host [search host=x OR NOT (]`, `status=ok | join host [search host=x OR NOT ()]`, `status=ok | join host [search NOT OR]`, `status=ok | join host [search NOT AND]`, `status=ok | join host [search host=x OR NOT]`, `status=ok | join host [search NOT NOT]`, `status=ok | join host [search host=x | where NOT]`} {
 		for _, r := range []*ParseResult{ExtractConditions(query), ExtractConditionsContext(context.Background(), query)} {
 			if len(r.Subsearches) != 1 {
 				t.Fatalf("missing child: %+v", r)

@@ -360,8 +360,16 @@ func splitBareSearchParts(value string, start int, budget *parseBudget) []bareSe
 	return parts
 }
 
+// Recovery may create an empty rule whose stop precedes its start token.
+func validSearchSourceSpan(ctx antlr.ParserRuleContext) bool {
+	return ctx != nil && ctx.GetStart() != nil && ctx.GetStop() != nil && ctx.GetStart().GetInputStream() != nil && ctx.GetStart().GetStart() >= 0 && ctx.GetStop().GetStop() >= ctx.GetStart().GetStart()
+}
+
 func searchBareWordParts(ctx IBareWordContext, budget *parseBudget) []bareSearchPart {
 	budget.step()
+	if !validSearchSourceSpan(ctx) {
+		return nil
+	}
 	start := ctx.GetStart().GetStart()
 	stop := ctx.GetStop().GetStop()
 	value := ctx.GetStart().GetInputStream().GetText(start, stop)
@@ -411,11 +419,11 @@ func searchBareWordParts(ctx IBareWordContext, budget *parseBudget) []bareSearch
 
 func adjacentBareSearchTerms(left, right ISearchTermContext, budget *parseBudget) bool {
 	budget.step()
-	for left.NOT() != nil {
+	for left != nil && left.NOT() != nil {
 		budget.step()
 		left = left.SearchTerm()
 	}
-	return left.BareWord() != nil && right.BareWord() != nil &&
+	return validSearchSourceSpan(left) && validSearchSourceSpan(right) && left.BareWord() != nil && right.BareWord() != nil &&
 		left.BareWord().QUOTED_STRING() == nil && right.BareWord().QUOTED_STRING() == nil &&
 		left.GetStop().GetStop()+1 == right.GetStart().GetStart()
 }

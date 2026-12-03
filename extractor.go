@@ -4761,6 +4761,10 @@ func (e *conditionExtractor) EnterBareWord(ctx *BareWordContext) {
 			directNot = !directNot
 		}
 	}
+	if !validSearchSourceSpan(ctx) {
+		e.incompleteSearchTerm = true
+		return
+	}
 	parts := searchBareWordParts(ctx, e.budget)
 	for i, part := range parts {
 		negated := e.negated

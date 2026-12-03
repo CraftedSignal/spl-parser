@@ -18,7 +18,7 @@ func (e *conditionExtractor) EnterSearchExpression(ctx *SearchExpressionContext)
 			e.budget.step()
 			term = term.SearchTerm()
 		}
-		if term == nil {
+		if !validSearchSourceSpan(term) {
 			e.incompleteSearchTerm = true
 			continue
 		}
