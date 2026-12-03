@@ -56,6 +56,27 @@ func (p *SPLParser) isQuotedSearchField() bool {
     return token.GetTokenType() == SPLParserQUOTED_STRING && len(text) > 0 && text[0] == '"'
 }
 
+func (p *SPLParser) isUppercaseBooleanOperator() bool {
+    text := p.GetTokenStream().LT(1).GetText()
+    return text == "AND" || text == "OR" || text == "NOT"
+}
+
+// SPL boolean operators are case-sensitive. Lowercase and mixed-case spellings
+// remain search words in a search expression, where adjacent terms are ANDed.
+func (p *SPLParser) isSearchBooleanWord() bool {
+    token := p.GetTokenStream().LT(1)
+    switch token.GetTokenType() {
+    case SPLParserAND:
+        return token.GetText() != "AND"
+    case SPLParserOR:
+        return token.GetText() != "OR"
+    case SPLParserNOT:
+        return token.GetText() != "NOT"
+    default:
+        return false
+    }
+}
+
 func (p *SPLParser) chartValidAggregator(ctx IChartAggregatorContext) { chartValidAggregator(p, ctx) }
 func (p *SPLParser) validateTimechartSpan(ctx ITimechartOptionContext) { validateTimechartSpan(p, ctx) }
 func (p *SPLParser) chartValidEvaluations(ctx IChartCommandContext) { chartValidEvaluations(p, ctx) }
@@ -853,7 +874,7 @@ searchExpression
     ;
 
 searchTerm
-    : NOT searchTerm
+    : {p.isUppercaseBooleanOperator()}? NOT searchTerm
     | LPAREN searchExpression RPAREN
     | condition
     | subsearch
@@ -883,8 +904,8 @@ comparisonOp
 
 // Logical operators (AND is implicit between terms)
 logicalOp
-    : AND
-    | OR
+    : {p.isUppercaseBooleanOperator()}? AND
+    | {p.isUppercaseBooleanOperator()}? OR
     ;
 
 // Expression (for where clause and eval); eval applies XOR after OR
@@ -893,17 +914,17 @@ expression
     ;
 
 orExpression
-    : andExpression (OR andExpression)*
+    : andExpression ({p.isUppercaseBooleanOperator()}? OR andExpression)*
     ;
 
 // LIKE after an operand is an infix operator, never a standalone implicit
 // conjunction operand (including when its pattern is missing).
 andExpression
-    : notExpression ({!p.isHeadOptionBoundary() && p.GetTokenStream().LA(1) != SPLParserLIKE}? AND? notExpression)*
+    : notExpression ({!p.isHeadOptionBoundary() && p.GetTokenStream().LA(1) != SPLParserLIKE}? ({p.isUppercaseBooleanOperator()}? AND)? notExpression)*
     ;
 
 notExpression
-    : NOT notExpression
+    : {p.isUppercaseBooleanOperator()}? NOT notExpression
     | comparisonExpression
     ;
 
@@ -1006,6 +1027,7 @@ value
     | colonValue      // Handle colon-separated values like o365:management:activity
     | IDENTIFIER
     | keywordName     // action=search
+    | {p.isSearchTermContext() && p.isSearchBooleanWord()}? (AND | OR | NOT)
     | bareValue       // Must stay last: os-linux, web-01, admin$
     ;
 
@@ -1083,6 +1105,7 @@ bareWord
     | DOTTED_NUMBER
     | DIGIT_WORD
     | QUOTED_STRING
+    | {p.isSearchBooleanWord()}? (AND | OR | NOT)
     | REST_PATH      // Unquoted fulltext path/glob, e.g. /var/log/*
     | wildcardValue  // Allows bare * or *value patterns as search terms
     ;

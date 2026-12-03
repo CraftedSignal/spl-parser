@@ -290,7 +290,7 @@ func TestKnownStatsAggregationOutputsRemainBound(t *testing.T) {
 func TestImplicitWildcardStatsStageBlocksPriorBindingsAndAllowsLaterDefinitions(t *testing.T) {
 	for _, command := range []string{"stats", "eventstats", "streamstats"} {
 		t.Run(command, func(t *testing.T) {
-			query := "index=main | eval prior=bytes | " + command + " avg as mean by host | where prior > 3 and mean > 1 | eval fresh=other | where fresh > 2"
+			query := "index=main | eval prior=bytes | " + command + " avg as mean by host | where prior > 3 AND mean > 1 | eval fresh=other | where fresh > 2"
 			result := ExtractConditions(query)
 			if len(result.Errors) != 0 {
 				t.Fatalf("unexpected extraction errors: %+v", result.Errors)
@@ -389,7 +389,7 @@ func TestMixedImplicitAndKnownStatsOutputsKeepKnownAlias(t *testing.T) {
 func TestImplicitWildcardGeneratedNamesInvalidateOnlyCollidingBindings(t *testing.T) {
 	for _, command := range []string{"eventstats avg", "streamstats avg"} {
 		t.Run(command, func(t *testing.T) {
-			query := `index=main | eval "avg(bytes)"=user | eval x=owner | ` + command + ` | where 'avg(bytes)'="alice" and x="bob"`
+			query := `index=main | eval "avg(bytes)"=user | eval x=owner | ` + command + ` | where 'avg(bytes)'="alice" AND x="bob"`
 			result := ExtractConditions(query)
 			if len(result.Errors) != 0 {
 				t.Fatalf("unexpected extraction: %+v", result.Errors)
@@ -474,7 +474,7 @@ func TestImplicitWildcardAuthoredAliasPatternsInvalidateMatchingBindings(t *test
 		name, query, field string
 	}{
 		{name: "all names", query: `index=main | eval bytes=user | eventstats avg as "*" | where bytes=1`, field: "bytes"},
-		{name: "prefix wildcard", query: `index=main | eval value_bytes=user | eval x=owner | streamstats avg as value_* | where value_bytes=1 and x=1`, field: "value_bytes"},
+		{name: "prefix wildcard", query: `index=main | eval value_bytes=user | eval x=owner | streamstats avg as value_* | where value_bytes=1 AND x=1`, field: "value_bytes"},
 		{name: "unquoted prefix wildcard", query: `index=main | eval value_bytes=user | eventstats avg as value_* | where value_bytes=1`, field: "value_bytes"},
 	}
 	for _, tt := range tests {
