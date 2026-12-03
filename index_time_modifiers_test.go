@@ -116,8 +116,11 @@ func TestIndexTimeModifierContextControls(t *testing.T) {
 		})
 	}
 	p, s := ExtractConditions(`search index=main "_index_earliest"="x"`), AnalyzeQuery(`search index=main "_index_earliest"="x"`)
-	if len(p.Errors)+len(s.Errors) != 0 || !p.ExpressionIncomplete || !s.ExpressionIncomplete || p.Dataflow != nil || s.Dataflow != nil || p.Expression != nil || s.Expression != nil {
-		t.Fatalf("quoted search LHS boundary changed: %+v / %+v", p, s)
+	if len(p.Errors)+len(s.Errors) != 0 || p.ExpressionIncomplete || s.ExpressionIncomplete || p.Dataflow == nil || s.Dataflow == nil || p.Expression == nil || s.Expression == nil {
+		t.Fatalf("quoted index-time field should remain a field comparison: %+v / %+v", p, s)
+	}
+	if len(p.Conditions) != 2 || p.Conditions[1].Field != "_index_earliest" || p.Conditions[1].Context != PredicateSearch || len(s.Conditions) != 2 || s.Conditions[1].Field != "_index_earliest" || s.Conditions[1].Context != PredicateSearch {
+		t.Fatalf("quoted index-time field was not extracted as a search field: %+v / %+v", p.Conditions, s.Conditions)
 	}
 	// The existing name-only compatibility classifier is intentionally unchanged.
 	if IsSearchScopeMetadata("_index_earliest") || IsSearchScopeMetadata("_index_latest") || !IsSearchScopeMetadata("earliest") {

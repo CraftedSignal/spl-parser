@@ -107,7 +107,21 @@ func implicitSearchCommandOnlyHasFieldConditions(owner ISearchCommandContext, bu
 // operands are excluded separately for recognized opaque extract/kv stages.
 func implicitPipelineFieldCondition(node antlr.Tree) bool {
 	condition, ok := node.(IConditionContext)
-	return ok && condition.FieldName() != nil && (condition.ComparisonOp() != nil || condition.IN() != nil)
+	return ok && conditionHasField(condition) && (condition.ComparisonOp() != nil || condition.IN() != nil)
+}
+
+func conditionHasField(ctx IConditionContext) bool {
+	return ctx != nil && (ctx.FieldName() != nil || ctx.QUOTED_STRING() != nil)
+}
+
+func conditionFieldNode(ctx IConditionContext) antlr.Tree {
+	if ctx == nil {
+		return nil
+	}
+	if field := ctx.FieldName(); field != nil {
+		return field
+	}
+	return ctx.QUOTED_STRING()
 }
 
 // SearchCommand is also a grammar fallback for otherwise unsupported stages.
@@ -138,7 +152,7 @@ func searchTermIsFieldCondition(term ISearchTermContext, budget *parseBudget) bo
 	}
 	budget.step()
 	if condition := term.Condition(); condition != nil {
-		return condition.FieldName() != nil && (condition.ComparisonOp() != nil || condition.IN() != nil)
+		return conditionHasField(condition) && (condition.ComparisonOp() != nil || condition.IN() != nil)
 	}
 	if nested := term.SearchTerm(); nested != nil {
 		return searchTermIsFieldCondition(nested, budget)
@@ -304,10 +318,15 @@ func invertComparison(op string) string {
 }
 
 func directConditionOperands(ctx IConditionContext, syntax PredicateContext, budget *parseBudget) (lhs, rhs *Operand, scalar bool) {
-	if ctx == nil || ctx.FieldName() == nil {
+	if ctx == nil || !conditionHasField(ctx) {
 		return nil, nil, false
 	}
-	lhs = operandFromField(ctx.FieldName(), syntax)
+	if field := ctx.FieldName(); field != nil {
+		lhs = operandFromField(field, syntax)
+	} else if quoted := ctx.QUOTED_STRING(); quoted != nil {
+		source := quoted.GetText()
+		lhs = &Operand{Kind: OperandField, Source: source, Value: decodeSPLQuotedOperand(trimMatchingQuotes(source))}
+	}
 	if ctx.Value() != nil {
 		rhs = operandFromValue(ctx.Value(), syntax)
 	}

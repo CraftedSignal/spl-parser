@@ -127,6 +127,12 @@ postfix operands retain the whole authored scalar predicate.
 This does not evaluate membership or change search IN.
 See [Splunk's in function reference](https://help.splunk.com/en/splunk-enterprise/spl-search-reference/9.1/evaluation-functions/comparison-and-conditional-functions).
 
+SPL1 search conditions accept double-quoted field names, such as
+`search "my field"=10` or `search "my field" IN (1, 2)`. The field operand
+retains its authored quoting; standalone quoted search terms remain text.
+Single-quoted names use different dialect rules and are not treated as SPL1
+search field predicates.
+
 Direct OR siblings on the same field may be stored as one condition with
 ordered `Alternatives` and matching typed `RHS.Items`. A complete predicate
 that cannot be represented as a field condition, such as `5<10` or
