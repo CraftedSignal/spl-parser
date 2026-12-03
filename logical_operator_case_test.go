@@ -103,6 +103,9 @@ func TestLowercaseAndMixedCaseBooleanWordsRemainSearchTerms(t *testing.T) {
 		{`search index=x and host=y`, []ExpectedCondition{{"index", "=", "x"}, {"_raw", "contains", "and"}, {"host", "=", "y"}}},
 		{`search index=x or host=y`, []ExpectedCondition{{"index", "=", "x"}, {"_raw", "contains", "or"}, {"host", "=", "y"}}},
 		{`search index=x not host=y`, []ExpectedCondition{{"index", "=", "x"}, {"_raw", "contains", "not"}, {"host", "=", "y"}}},
+		{`search status=xor`, []ExpectedCondition{{"status", "=", "xor"}}},
+		{`search status=XoR`, []ExpectedCondition{{"status", "=", "XoR"}}},
+		{`search status="XOR"`, []ExpectedCondition{{"status", "=", "XOR"}}},
 		{`search index=x AnD host=y`, []ExpectedCondition{{"index", "=", "x"}, {"_raw", "contains", "AnD"}, {"host", "=", "y"}}},
 		{`search index=x Or host=y`, []ExpectedCondition{{"index", "=", "x"}, {"_raw", "contains", "Or"}, {"host", "=", "y"}}},
 		{`search index=x nOt host=y`, []ExpectedCondition{{"index", "=", "x"}, {"_raw", "contains", "nOt"}, {"host", "=", "y"}}},
@@ -119,13 +122,13 @@ func TestLowercaseAndMixedCaseBooleanWordsRemainSearchTerms(t *testing.T) {
 }
 
 func TestBooleanWordsInsideMacrosRemainOpaque(t *testing.T) {
-	query := "search index=x `my_macro(and OR not)`"
+	query := "search index=x `my_macro(and OR not xor XOR XoR)`"
 	for api, result := range booleanAPIs(query) {
 		if !result.incomplete {
 			t.Errorf("%s %q should preserve the macro as opaque/incomplete, got %+v", api, query, result)
 		}
 		for _, condition := range result.conditions {
-			if condition.Value == "and" || condition.Value == "OR" || condition.Value == "not" {
+			if condition.Value == "and" || condition.Value == "OR" || condition.Value == "not" || condition.Value == "xor" || condition.Value == "XOR" || condition.Value == "XoR" {
 				t.Errorf("%s %q interpreted macro contents as search terms: %+v", api, query, condition)
 			}
 		}
@@ -190,6 +193,49 @@ func TestLowercaseAndUppercaseBooleanPrecedence(t *testing.T) {
 		if first.condition == nil || first.condition.Field != "index" || second.condition == nil || second.condition.Field != "_raw" || second.condition.Value != "or" || third.operator != BooleanOr || len(third.children) != 2 || third.children[0].condition == nil || third.children[0].condition.Field != "host" || third.children[1].condition == nil || third.children[1].condition.Field != "source" {
 			t.Errorf("%s %q has wrong grouping: %s", api, query, describeBooleanTestExpression(result.expression))
 			continue
+		}
+	}
+}
+
+func TestLowercaseXORIsASearchTermButUppercaseXORIsNotASearchOperator(t *testing.T) {
+	for _, query := range []string{`search error xor failed`, `search error XoR failed`} {
+		word := "xor"
+		if strings.Contains(query, "XoR") {
+			word = "XoR"
+		}
+		want := []ExpectedCondition{{"_raw", "contains", "error"}, {"_raw", "contains", word}, {"_raw", "contains", "failed"}}
+		assertCompleteBooleanResult(t, query, want, BooleanAnd)
+	}
+
+	query := `search error XOR failed`
+	for api, result := range booleanAPIs(query) {
+		if len(result.errors) == 0 && !result.incomplete {
+			t.Errorf("%s %q accepted unsupported search XOR: %+v", api, query, result)
+		}
+	}
+	assertCompleteBooleanResult(t, `search error "XOR" failed`, []ExpectedCondition{{"_raw", "contains", "error"}, {"_raw", "contains", "XOR"}, {"_raw", "contains", "failed"}}, BooleanAnd)
+}
+
+func TestXORCaseIsContextSensitive(t *testing.T) {
+	const validEval = `| eval z=if(a XOR b, 1, 0) | where z=1`
+	assertCompleteBooleanResult(t, validEval, []ExpectedCondition{{"z", "=", "1"}}, BooleanCondition)
+
+	for _, query := range []string{
+		`| eval z=if(a xor b, 1, 0) | where z=1`,
+		`| eval z=if(a XoR b, 1, 0) | where z=1`,
+	} {
+		for api, result := range booleanAPIs(query) {
+			if len(result.errors) == 0 && !result.incomplete {
+				t.Errorf("%s %q accepted non-uppercase eval XOR: %+v", api, query, result)
+			}
+		}
+	}
+
+	for _, query := range []string{`| where a=1 xor b=2`, `| where a=1 XoR b=2`} {
+		for api, result := range booleanAPIs(query) {
+			if len(result.errors) == 0 && !result.incomplete || result.expression != nil {
+				t.Errorf("%s %q did not fail closed for non-uppercase where XOR: errors=%q incomplete=%v expression=%+v", api, query, result.errors, result.incomplete, result.expression)
+			}
 		}
 	}
 }

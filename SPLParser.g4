@@ -58,7 +58,7 @@ func (p *SPLParser) isQuotedSearchField() bool {
 
 func (p *SPLParser) isUppercaseBooleanOperator() bool {
     text := p.GetTokenStream().LT(1).GetText()
-    return text == "AND" || text == "OR" || text == "NOT"
+    return text == "AND" || text == "OR" || text == "NOT" || text == "XOR"
 }
 
 // SPL boolean operators are case-sensitive. Lowercase and mixed-case spellings
@@ -72,6 +72,8 @@ func (p *SPLParser) isSearchBooleanWord() bool {
         return token.GetText() != "OR"
     case SPLParserNOT:
         return token.GetText() != "NOT"
+    case SPLParserXOR:
+        return token.GetText() != "XOR"
     default:
         return false
     }
@@ -910,7 +912,7 @@ logicalOp
 
 // Expression (for where clause and eval); eval applies XOR after OR
 expression
-    : orExpression (XOR expression)?
+    : orExpression ({p.isUppercaseBooleanOperator()}? XOR expression)?
     ;
 
 orExpression
@@ -1028,6 +1030,7 @@ value
     | IDENTIFIER
     | keywordName     // action=search
     | {p.isSearchTermContext() && p.isSearchBooleanWord()}? (AND | OR | NOT)
+    | {p.isSearchTermContext() && p.isSearchBooleanWord()}? XOR
     | bareValue       // Must stay last: os-linux, web-01, admin$
     ;
 
@@ -1106,6 +1109,7 @@ bareWord
     | DIGIT_WORD
     | QUOTED_STRING
     | {p.isSearchBooleanWord()}? (AND | OR | NOT)
+    | {p.isSearchBooleanWord()}? XOR
     | REST_PATH      // Unquoted fulltext path/glob, e.g. /var/log/*
     | wildcardValue  // Allows bare * or *value patterns as search terms
     ;
