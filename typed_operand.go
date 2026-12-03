@@ -192,6 +192,46 @@ func operandFromValue(ctx IValueContext, syntax PredicateContext) *Operand {
 	return &Operand{Kind: OperandBare, Source: source, Value: value}
 }
 
+func operandFromValueListItem(ctx antlr.ParserRuleContext, syntax PredicateContext) *Operand {
+	if ctx == nil {
+		return nil
+	}
+	if patternCtx, ok := ctx.(ISearchListPatternContext); ok {
+		pattern := patternCtx
+		if syntax == PredicateEval {
+			return nil
+		}
+		source := pattern.GetText()
+		parts := pattern.AllSearchListPatternPart()
+		if len(parts) == 2 && parts[0].GetStart().GetTokenType() == SPLParserMINUS && parts[1].GetStart().GetTokenType() == SPLParserNUMBER {
+			return &Operand{Kind: OperandNumber, Source: source, Value: source}
+		}
+		return &Operand{Kind: OperandBare, Source: source, Value: source}
+	}
+	if valueCtx, ok := ctx.(IValueContext); ok {
+		return operandFromValue(valueCtx, syntax)
+	}
+	return nil
+}
+
+func valueListEntries(ctx IValueListContext) []antlr.ParserRuleContext {
+	if ctx == nil {
+		return nil
+	}
+	entries := make([]antlr.ParserRuleContext, 0, ctx.GetChildCount()/2+1)
+	for i := 0; i < ctx.GetChildCount(); i++ {
+		child := ctx.GetChild(i)
+		if value, ok := child.(IValueContext); ok {
+			entries = append(entries, value)
+			continue
+		}
+		if pattern, ok := child.(ISearchListPatternContext); ok {
+			entries = append(entries, pattern)
+		}
+	}
+	return entries
+}
+
 // Decode one authored escape layer. Unknown escapes remain literal so a path
 // cannot silently lose a backslash; legacy Condition.Value stays separate.
 func decodeSPLQuotedOperand(source string) string {
@@ -272,9 +312,9 @@ func directConditionOperands(ctx IConditionContext, syntax PredicateContext, bud
 		rhs = operandFromValue(ctx.Value(), syntax)
 	}
 	if ctx.IN() != nil && ctx.ValueList() != nil {
-		for _, item := range ctx.ValueList().AllValue() {
+		for _, item := range valueListEntries(ctx.ValueList()) {
 			budget.step()
-			if operandFromValue(item, syntax) == nil {
+			if operandFromValueListItem(item, syntax) == nil {
 				return lhs, nil, true
 			}
 		}

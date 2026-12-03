@@ -523,6 +523,14 @@ func (v *BaseSPLParserVisitor) VisitValue(ctx *ValueContext) interface{} {
 	return v.VisitChildren(ctx)
 }
 
+func (v *BaseSPLParserVisitor) VisitSearchListPattern(ctx *SearchListPatternContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitSearchListPatternPart(ctx *SearchListPatternPartContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
 func (v *BaseSPLParserVisitor) VisitBareValue(ctx *BareValueContext) interface{} {
 	return v.VisitChildren(ctx)
 }

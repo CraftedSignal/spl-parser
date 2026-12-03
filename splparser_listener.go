@@ -394,6 +394,12 @@ type SPLParserListener interface {
 	// EnterValue is called when entering the value production.
 	EnterValue(c *ValueContext)
 
+	// EnterSearchListPattern is called when entering the searchListPattern production.
+	EnterSearchListPattern(c *SearchListPatternContext)
+
+	// EnterSearchListPatternPart is called when entering the searchListPatternPart production.
+	EnterSearchListPatternPart(c *SearchListPatternPartContext)
+
 	// EnterBareValue is called when entering the bareValue production.
 	EnterBareValue(c *BareValueContext)
 
@@ -822,6 +828,12 @@ type SPLParserListener interface {
 
 	// ExitValue is called when exiting the value production.
 	ExitValue(c *ValueContext)
+
+	// ExitSearchListPattern is called when exiting the searchListPattern production.
+	ExitSearchListPattern(c *SearchListPatternContext)
+
+	// ExitSearchListPatternPart is called when exiting the searchListPatternPart production.
+	ExitSearchListPatternPart(c *SearchListPatternPartContext)
 
 	// ExitBareValue is called when exiting the bareValue production.
 	ExitBareValue(c *BareValueContext)

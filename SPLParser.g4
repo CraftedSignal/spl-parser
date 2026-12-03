@@ -33,6 +33,8 @@ func (p *SPLParser) isFromStagePiped() bool {
 func (p *SPLParser) isSearchListNumericWildcard() bool {
     return searchListNumericWildcard(p)
 }
+func (p *SPLParser) isSearchListPattern() bool { return searchListPattern(p) }
+func (p *SPLParser) isSearchListPatternPartAdjacent() bool { return isSearchListPatternPartAdjacent(p) }
 
 func (p *SPLParser) chartValidAggregator(ctx IChartAggregatorContext) { chartValidAggregator(p, ctx) }
 func (p *SPLParser) validateTimechartSpan(ctx ITimechartOptionContext) { validateTimechartSpan(p, ctx) }
@@ -985,6 +987,18 @@ value
     | bareValue       // Must stay last: os-linux, web-01, admin$
     ;
 
+// Some SPL1 search IN list values are contiguous strings whose punctuation
+// would otherwise be parsed as arithmetic (4*5) or split at a digit-leading
+// token (7z*). The predicate confines this scanner to search IN lists.
+searchListPattern
+    : searchListPatternPart ({p.isSearchListPatternPartAdjacent()}? searchListPatternPart)*
+    ;
+
+searchListPatternPart
+    : IDENTIFIER | NUMBER | DOTTED_NUMBER | DIGIT_WORD | TIME_SPAN | WILDCARD | MINUS
+    | DOT | SLASH | COLON | DOLLAR | TIME_MODIFIER | REST_PATH | keywordName
+    ;
+
 // Unquoted search value that runs on through - . $ and @, e.g. os-linux, web-01,
 // john.doe@example.com, admin$, prod-*. The parser skips whitespace, so these
 // parts also join across it. Being the last value alternative, it applies only
@@ -1089,7 +1103,7 @@ fieldOrQuoted
 
 // Value list (for IN operator)
 valueList
-    : value (COMMA value)*
+    : (value | {p.isSearchListPattern()}? searchListPattern) (COMMA (value | {p.isSearchListPattern()}? searchListPattern))*
     ;
 
 // The lexer retains legacy REST path tokens. Only an eval operand may use a
