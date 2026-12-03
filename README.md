@@ -144,6 +144,12 @@ projection when scalars occur. Malformed or unresolved syntax still reports
 `ExpressionIncomplete`; resource entries such as `_spl.outputlookup` do not
 become expression leaves.
 
+Where predicates containing `XOR` are retained as one `BooleanScalar` leaf
+for the XOR-bearing expression span because the expression model has no XOR
+operator. Its nested field predicates are omitted from `Conditions`, so callers
+must evaluate the scalar source or reject it; they must not infer executable
+Boolean logic from a flat condition list.
+
 `Expression` composes modeled search and where predicates within their query
 scope. `ExpressionIncomplete` measures that predicate coverage; it does not
 promise to include every Boolean subexpression inside command arguments (such
