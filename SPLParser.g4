@@ -36,6 +36,26 @@ func (p *SPLParser) isSearchListNumericWildcard() bool {
 func (p *SPLParser) isSearchListPattern() bool { return searchListPattern(p) }
 func (p *SPLParser) isSearchListPatternPartAdjacent() bool { return isSearchListPatternPartAdjacent(p) }
 
+func (p *SPLParser) isSearchTermContext() bool {
+    for ctx := p.GetParserRuleContext(); ctx != nil; {
+        if ctx.GetRuleIndex() == SPLParserRULE_searchTerm {
+            return true
+        }
+        parent, ok := ctx.GetParent().(antlr.ParserRuleContext)
+        if !ok {
+            return false
+        }
+        ctx = parent
+    }
+    return false
+}
+
+func (p *SPLParser) isQuotedSearchField() bool {
+    token := p.GetTokenStream().LT(1)
+    text := token.GetText()
+    return token.GetTokenType() == SPLParserQUOTED_STRING && len(text) > 0 && text[0] == '"'
+}
+
 func (p *SPLParser) chartValidAggregator(ctx IChartAggregatorContext) { chartValidAggregator(p, ctx) }
 func (p *SPLParser) validateTimechartSpan(ctx ITimechartOptionContext) { validateTimechartSpan(p, ctx) }
 func (p *SPLParser) chartValidEvaluations(ctx IChartCommandContext) { chartValidEvaluations(p, ctx) }
@@ -844,7 +864,9 @@ searchTerm
 // Field conditions
 condition
     : fieldName comparisonOp value
+    | {p.isSearchTermContext() && p.isQuotedSearchField()}? QUOTED_STRING comparisonOp value
     | fieldName IN LPAREN valueList RPAREN      // field IN ("val1", "val2")
+    | {p.isSearchTermContext() && p.isQuotedSearchField()}? QUOTED_STRING IN LPAREN valueList RPAREN
     | fieldName IN subsearch                     // field IN [search ...]
     | functionCall
     ;

@@ -4728,7 +4728,7 @@ func (e *conditionExtractor) EnterCondition(ctx *ConditionContext) {
 	}
 
 	// Check for field comparison: field op value
-	if ctx.FieldName() != nil && ctx.ComparisonOp() != nil && ctx.Value() != nil {
+	if conditionHasField(ctx) && ctx.ComparisonOp() != nil && ctx.Value() != nil {
 		syntax := predicateContextFor(ctx, e.budget)
 		if syntax == "" {
 			return
@@ -4737,7 +4737,7 @@ func (e *conditionExtractor) EnterCondition(ctx *ConditionContext) {
 		if scalar {
 			return
 		}
-		lhs.Source = e.sourceOf(ctx.FieldName())
+		lhs.Source = e.conditionFieldSource(ctx)
 		rhs.Source = e.sourceOf(ctx.Value())
 		field := lhs.Value
 
@@ -4798,7 +4798,7 @@ func (e *conditionExtractor) EnterCondition(ctx *ConditionContext) {
 	// Create a single "in" condition with all values rather than expanding to multiple "=" conditions.
 	// This preserves correct semantics for NOT field IN (...) which requires AND logic (not match ANY),
 	// unlike expanded form which would be OR logic.
-	if ctx.FieldName() != nil && ctx.IN() != nil && ctx.ValueList() != nil {
+	if conditionHasField(ctx) && ctx.IN() != nil && ctx.ValueList() != nil {
 		syntax := predicateContextFor(ctx, e.budget)
 		if syntax == "" {
 			return
@@ -4807,7 +4807,7 @@ func (e *conditionExtractor) EnterCondition(ctx *ConditionContext) {
 		if scalar {
 			return
 		}
-		lhs.Source = e.sourceOf(ctx.FieldName())
+		lhs.Source = e.conditionFieldSource(ctx)
 		field := lhs.Value
 
 		// Search modifiers are not event predicates.
@@ -4957,13 +4957,33 @@ func (e *conditionExtractor) sourceOf(ctx antlr.ParserRuleContext) string {
 	return e.sourceMap.source(start, stop)
 }
 
+func (e *conditionExtractor) conditionFieldSource(ctx IConditionContext) string {
+	if field := ctx.FieldName(); field != nil {
+		return e.sourceOf(field)
+	}
+	if quoted := ctx.QUOTED_STRING(); quoted != nil && quoted.GetSymbol() != nil {
+		token := quoted.GetSymbol()
+		return e.sourceMap.source(token.GetStart(), token.GetStop())
+	}
+	return ""
+}
+
 func (e *conditionExtractor) extractComparisonOperator(ctx *ConditionContext) string {
 	op := ctx.ComparisonOp().GetText()
-	if op != "=" || ctx.FieldName() == nil || ctx.Value() == nil ||
-		ctx.FieldName().GetStop() == nil || ctx.Value().GetStart() == nil {
+	if op != "=" || !conditionHasField(ctx) || ctx.Value() == nil ||
+		conditionFieldNode(ctx) == nil || ctx.Value().GetStart() == nil {
 		return op
 	}
-	left, right := ctx.FieldName().GetStop().GetStop(), ctx.Value().GetStart().GetStart()
+	left := -1
+	if field := ctx.FieldName(); field != nil && field.GetStop() != nil {
+		left = field.GetStop().GetStop()
+	} else if quoted := ctx.QUOTED_STRING(); quoted != nil && quoted.GetSymbol() != nil {
+		left = quoted.GetSymbol().GetStop()
+	}
+	if left < 0 {
+		return op
+	}
+	right := ctx.Value().GetStart().GetStart()
 	return e.authoredComparisonOperator(op, ctx.ComparisonOp().GetStart().GetStart(), left, right)
 }
 
