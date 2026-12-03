@@ -236,6 +236,7 @@ type conditionExtractor struct {
 	unsupportedIndexTimeSearch  bool
 	opaqueXOR                   bool
 	unsupportedCaseModifier     bool
+	incompleteSearchTerm        bool
 	invalidStatsOption          bool
 	invalidStreamstatsOption    bool
 	invalidRex                  bool
@@ -2402,7 +2403,7 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		rawConditions = append(rawConditions, condition)
 	}
 	unsupportedSearchOperand := hasUnsupportedSearchOperand(tree, budget)
-	incomplete := unsupportedSearchOperand || unparsed || extractor.unsupportedIndexTimeSearch || extractor.unsupportedCaseModifier || extractor.invalidStatsOption || extractor.invalidRex || extractor.unsupportedStreamstatsReset || hasRootPredicateSyntaxDiagnostic(tree, lexerErrors, parserErrors)
+	incomplete := extractor.incompleteSearchTerm || unsupportedSearchOperand || unparsed || extractor.unsupportedIndexTimeSearch || extractor.unsupportedCaseModifier || extractor.invalidStatsOption || extractor.invalidRex || extractor.unsupportedStreamstatsReset || hasRootPredicateSyntaxDiagnostic(tree, lexerErrors, parserErrors)
 	var rawExpression *ConditionExpression
 	if !incomplete {
 		var missingAtom bool
