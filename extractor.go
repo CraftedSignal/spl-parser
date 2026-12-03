@@ -2462,10 +2462,22 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		incomplete = true
 	}
 
-	for i := range conditions {
+	// Quoted field operands can decode to an empty name even when the
+	// grammar accepts their spelling. Check the final projection so native
+	// extraction and portable recovery share the same public invariant.
+	// Dropping such an atom also invalidates the whole boolean expression:
+	// the remaining best-effort predicates cannot stand in for the query.
+	validConditions := conditions[:0]
+	for _, condition := range conditions {
 		budget.step()
-		budget.reserveOutput(operandNodeCount(conditions[i].LHS, budget) + operandNodeCount(conditions[i].RHS, budget))
+		if condition.Field == "" {
+			incomplete = true
+			continue
+		}
+		budget.reserveOutput(operandNodeCount(condition.LHS, budget) + operandNodeCount(condition.RHS, budget))
+		validConditions = append(validConditions, condition)
 	}
+	conditions = validConditions
 	budget.outputSize(len(conditions))
 	budget.check()
 	materializeConditionBindings(conditions, budget)
