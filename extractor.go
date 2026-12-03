@@ -283,6 +283,7 @@ type conditionExtractor struct {
 type errorListener struct {
 	*antlr.DefaultErrorListener
 	errors                        []string
+	syntaxErrorOffsets            []int
 	budget                        *parseBudget
 	truncatedNativeWherePredicate bool
 }
@@ -298,9 +299,92 @@ func (l *errorListener) SyntaxError(recognizer antlr.Recognizer, offendingSymbol
 		}
 	}
 	l.errors = append(l.errors, msg)
+	if token, ok := offendingSymbol.(antlr.Token); ok {
+		l.syntaxErrorOffsets = append(l.syntaxErrorOffsets, token.GetStart())
+	} else if lexer, ok := recognizer.(*antlr.BaseLexer); ok {
+		l.syntaxErrorOffsets = append(l.syntaxErrorOffsets, lexer.TokenStartCharIndex)
+	}
 	if parser, ok := recognizer.(*antlr.BaseParser); ok && nativeWhereBoundaryError(parser, offendingSymbol, l.budget) {
 		l.truncatedNativeWherePredicate = true
 	}
+}
+
+// hasRootPredicateSyntaxDiagnostic reports diagnostics that overlap a recovered
+// search/where condition in the root query. Lexer errors can be skipped while
+// the remaining tokens still form a plausible condition, so checking only the
+// parser's unparsed tail is not sufficient. Error and token positions are rune
+// offsets in the same normalized source stream.
+func hasRootPredicateSyntaxDiagnostic(root antlr.Tree, listeners ...*errorListener) bool {
+	if root == nil {
+		return false
+	}
+	hasOffsets := false
+	for _, listener := range listeners {
+		if listener != nil && len(listener.syntaxErrorOffsets) != 0 {
+			hasOffsets = true
+			break
+		}
+	}
+	if !hasOffsets {
+		return false
+	}
+	var budget *parseBudget
+	for _, listener := range listeners {
+		if listener != nil && listener.budget != nil {
+			budget = listener.budget
+			break
+		}
+	}
+	var visit func(antlr.Tree) bool
+	visit = func(tree antlr.Tree) bool {
+		if budget != nil {
+			budget.step()
+		}
+		if condition, ok := tree.(IConditionContext); ok && conditionInRootSearchOrWhere(condition, budget) {
+			start, stop := condition.GetStart(), condition.GetStop()
+			if start != nil && stop != nil {
+				from, through := start.GetStart(), stop.GetStop()
+				for _, listener := range listeners {
+					if listener == nil {
+						continue
+					}
+					for _, offset := range listener.syntaxErrorOffsets {
+						if budget != nil {
+							budget.step()
+						}
+						// Include one adjacent rune for a lexer error immediately
+						// before the first predicate token or after the final token.
+						if offset >= from-1 && offset <= through+1 {
+							return true
+						}
+					}
+				}
+			}
+		}
+		for i := 0; i < tree.GetChildCount(); i++ {
+			if visit(tree.GetChild(i)) {
+				return true
+			}
+		}
+		return false
+	}
+	return visit(root)
+}
+
+func conditionInRootSearchOrWhere(condition IConditionContext, budget *parseBudget) bool {
+	foundPredicateCommand := false
+	for parent := condition.GetParent(); parent != nil; parent = parent.GetParent() {
+		if budget != nil {
+			budget.step()
+		}
+		switch parent.(type) {
+		case ISubsearchContext:
+			return false
+		case ISearchCommandContext, IWhereCommandContext:
+			foundPredicateCommand = true
+		}
+	}
+	return foundPredicateCommand
 }
 
 // hasUnparsedTail reports whether tokens follow the parsed query. The root rule
@@ -2318,7 +2402,7 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		rawConditions = append(rawConditions, condition)
 	}
 	unsupportedSearchOperand := hasUnsupportedSearchOperand(tree, budget)
-	incomplete := unsupportedSearchOperand || unparsed || extractor.unsupportedIndexTimeSearch || extractor.unsupportedCaseModifier || extractor.invalidStatsOption || extractor.invalidRex || extractor.unsupportedStreamstatsReset
+	incomplete := unsupportedSearchOperand || unparsed || extractor.unsupportedIndexTimeSearch || extractor.unsupportedCaseModifier || extractor.invalidStatsOption || extractor.invalidRex || extractor.unsupportedStreamstatsReset || hasRootPredicateSyntaxDiagnostic(tree, lexerErrors, parserErrors)
 	var rawExpression *ConditionExpression
 	if !incomplete {
 		var missingAtom bool
