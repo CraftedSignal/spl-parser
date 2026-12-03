@@ -234,6 +234,7 @@ type conditionExtractor struct {
 	scalarRoots                 map[antlr.Tree]bool
 	scalarDepth                 int
 	unsupportedIndexTimeSearch  bool
+	opaqueXOR                   bool
 	unsupportedCaseModifier     bool
 	invalidStatsOption          bool
 	invalidStreamstatsOption    bool
@@ -2329,7 +2330,7 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 	recoveredWithPortableExtraction := false
 	if len(allErrors) > 0 && containsScalarExpression(expression) {
 		incomplete = true
-	} else if len(allErrors) > 0 {
+	} else if len(allErrors) > 0 && !extractor.opaqueXOR {
 		if !extractor.unsupportedIndexTimeSearch && !extractor.unsupportedCaseModifier {
 			if portableConditions := extractPortableSPLConditions(query, budget); len(portableConditions) > 0 {
 				conditions = portableConditions
@@ -4940,6 +4941,36 @@ func (e *conditionExtractor) EnterComparisonExpression(ctx *ComparisonExpression
 	e.conditionSources[ctx] = conditionSourceBinding{scalar: scalar}
 	e.scalarRoots[ctx] = true
 	e.scalarDepth++
+}
+
+// EnterExpression preserves an XOR-bearing predicate as one opaque scalar.
+// The expression model has no XOR operator, and projecting its operands as
+// field conditions would let consumers accidentally execute them as AND.
+func (e *conditionExtractor) EnterExpression(ctx *ExpressionContext) {
+	if !e.ownsDataflow(ctx) || ctx.XOR() == nil || e.scalarDepth > 0 {
+		return
+	}
+	syntax := predicateContextFor(ctx, e.budget)
+	if syntax != PredicateEval && syntax != PredicateSearch {
+		return
+	}
+	source := e.sourceOf(ctx)
+	if source == "" {
+		return
+	}
+	e.budget.reserveOutput(1)
+	scalar := &ScalarPredicate{Expression: source, Context: syntax, PipeStage: e.currentStage}
+	e.budget.step()
+	e.conditionSources[ctx] = conditionSourceBinding{scalar: scalar}
+	e.scalarRoots[ctx] = true
+	e.scalarDepth++
+	e.opaqueXOR = true
+}
+
+func (e *conditionExtractor) ExitExpression(ctx *ExpressionContext) {
+	if e.scalarRoots[ctx] {
+		e.scalarDepth--
+	}
 }
 
 func (e *conditionExtractor) ExitComparisonExpression(ctx *ComparisonExpressionContext) {

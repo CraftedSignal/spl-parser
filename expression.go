@@ -458,6 +458,11 @@ func (b *splExpressionBuilder) whereExpression(ctx IExpressionContext) *Conditio
 	if ctx == nil {
 		return nil
 	}
+	if scalar := b.sources[ctx].scalar; scalar != nil {
+		b.budget.reserveOutput(1)
+		copy := *scalar
+		return &ConditionExpression{Operator: BooleanScalar, ConditionIndex: -1, Scalar: &copy}
+	}
 	// ConditionExpression has no exclusive-or operator.
 	if ctx.XOR() != nil {
 		b.incomplete = true
