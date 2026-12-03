@@ -104,6 +104,10 @@ wildcard; under `eval` context that string is an eval literal instead. The
 scanner does not turn multiplication in `where code IN (4*2,5)` into a search
 wildcard pattern. See
 [Splunk's search IN examples](https://help.splunk.com/en/splunk-enterprise/spl-search-reference/10.6/search-commands/search#FilterusingtheINoperator).
+Generated parser consumers retain the existing value-list accessors. The new
+`SearchListPattern` and `SearchListPatternPart` rules add listener and visitor
+callbacks; custom implementations of those generated interfaces must implement
+the new callbacks.
 
 Splunk's documented `where in(status,"404","500")` form uses the same typed
 `in` condition as `where status in("404","500")` when the first argument is a
