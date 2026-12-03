@@ -13,21 +13,39 @@ func (e *conditionExtractor) EnterSearchExpression(ctx *SearchExpressionContext)
 	terms := ctx.AllSearchTerm()
 	for i, term := range terms {
 		e.budget.step()
-		for term.NOT() != nil {
+		// Recovery can leave any NOT in the chain without its operand.
+		for term != nil && term.NOT() != nil {
 			e.budget.step()
 			term = term.SearchTerm()
+		}
+		if !validSearchSourceSpan(term) {
+			e.incompleteSearchTerm = true
+			continue
 		}
 		condition := term.Condition()
 		if condition == nil || condition.Value() == nil || condition.ComparisonOp() == nil || condition.Value().QUOTED_STRING() != nil || isExcludedConditionField(condition, PredicateSearch, e.budget) || indexTimeModifierSearch(condition, e.budget) != nil {
 			continue
 		}
 		value := condition.Value()
+		if value.GetStart() == nil || value.GetStop() == nil {
+			e.incompleteSearchTerm = true
+			continue
+		}
 		start, end := value.GetStart().GetStart(), value.GetStop().GetStop()
+		// Recovered empty values can have a stop token before their start.
+		if start < 0 || end < start || value.GetStart().GetInputStream() == nil {
+			e.incompleteSearchTerm = true
+			continue
+		}
 		last := terms[i]
 		var claimed []IBareWordContext
 		for j := i + 1; j < len(terms); j++ {
 			e.budget.step()
 			next := terms[j]
+			if next == nil || next.GetStart() == nil || next.GetStop() == nil || last == nil || last.GetStop() == nil {
+				e.incompleteSearchTerm = true
+				break
+			}
 			bare := next.BareWord()
 			if bare == nil || bare.QUOTED_STRING() != nil || last.GetStop().GetStop()+1 != next.GetStart().GetStart() {
 				break
