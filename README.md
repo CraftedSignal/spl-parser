@@ -151,6 +151,10 @@ as transaction start/end conditions), or to describe the result of executing
 the whole pipeline. Preserve command-local semantics through authored stage
 source and honor opaque dataflow stages before applying predicates to events.
 
+Boolean operators are uppercase in SPL. In a search, lowercase or mixed-case
+`and`, `or`, and `not` are search terms; in a `where` expression they are not
+treated as Boolean connectors. Search evaluates `OR` before implicit `AND`.
+
 Field-qualified `CASE(...)` and `TERM(...)` directives in search predicates
 have different meanings: `CASE(...)` requests case-sensitive matching, while
 `TERM(...)` treats its contents as one indexed term, including minor breakers.

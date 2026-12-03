@@ -120,6 +120,7 @@ func TestSearchNumericWildcardListPreservesEvalAndBoundaries(t *testing.T) {
 }
 
 func TestSearchNumericWildcardListLimits(t *testing.T) {
+	allowRaceParseTime(t)
 	q := `search NOT code IN (40*,*50*,500) AND host=web`
 	longPattern := strings.Repeat("x*", 400) + "x"
 	longQuery := `search code IN (` + longPattern + `,500)`
