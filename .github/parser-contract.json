@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "language": "spl",
+  "evidence_files": {
+    "semantic_boolean_conformance_test.go": "5e763fd83d227a8b2ebeb377a4cc886f895bfcc7e6f14a330f533d12db799a1c",
+    "README.md": "1e369466bbae4d702e1a05da23d03ade6bdd44ed5943fb4619d047b1740b08c6",
+    "unknown_command_completeness_test.go": "2579096d2042dea182407b00eb210a96e93a7581f51f465ebfdaed41f35a922d",
+    "limits_test.go": "7454c8623fe4bd1ec4526d68bedea990e95339b526d919cd447e5330ad452800",
+    "PARSING_LIMITS.md": "dd4ee7b994272a27cc762157ac4c16cac134beef5b6842f85adb375a3e453029",
+    "docs/FUZZING.md": "f16fc1b9100313b2eebeb9e304d1b54400cb877e5df23c90cb4cff73ad05c5fe",
+    ".github/workflows/fuzz.yml": "a15e47a7ce3e3e0a373e10d5ce67c56a99fe4a139859089452a8e85339dd9a9e"
+  },
+  "capabilities": [
+    {
+      "id": "spl.boolean-literals",
+      "contract": "Fully grouped where equality preserves Boolean meaning, exact case-sensitive strings and literal wildcard characters in the declared finite domain.",
+      "declared_status": "supported",
+      "doc_ref": "README.md:130-170",
+      "evidence": [
+        {
+          "path": "semantic_boolean_conformance_test.go",
+          "symbol": "TestSPLBooleanConformance",
+          "what_it_asserts": "Exhausts 360 fixtures, four APIs and eight assignments against independent authored masks."
+        },
+        {
+          "path": "semantic_boolean_conformance_test.go",
+          "symbol": "TestSPLBooleanOracleRejectsDamage",
+          "what_it_asserts": "Damaged branches, predicates, references and typed literals fail strict evaluators."
+        }
+      ],
+      "evidence_strength": [
+        "semantic"
+      ],
+      "remaining_gap": "This domain excludes missing/null/multivalue/numeric/computed operands and search precedence; those require their own contracts."
+    },
+    {
+      "id": "spl.stage-lineage",
+      "contract": "Ordered dataflow describes represented field scopes and leaves unsupported stages opaque, independently of filter coverage.",
+      "declared_status": "partial",
+      "doc_ref": "README.md:215-235",
+      "evidence": [
+        {
+          "path": "unknown_command_completeness_test.go",
+          "symbol": "TestKnownPipelineCommandsStayComplete",
+          "what_it_asserts": "Known stage controls retain complete predicate coverage and selected complete dataflow; opaque commands retain dataflow warnings."
+        }
+      ],
+      "evidence_strength": [
+        "shape"
+      ],
+      "remaining_gap": "The inspected controls do not prove every binding through aggregation, joins, renames or backend pipeline execution."
+    },
+    {
+      "id": "spl.incomplete",
+      "contract": "Unknown command stages withhold complete expressions while preserving best-effort typed sibling predicates and nested-query diagnostics.",
+      "declared_status": "partial",
+      "doc_ref": "README.md:137-165; README.md:215-231",
+      "evidence": [
+        {
+          "path": "unknown_command_completeness_test.go",
+          "symbol": "TestUnknownPipelineCommandIsIncomplete",
+          "what_it_asserts": "Unknown root commands set incomplete, omit expression and retain typed known conditions."
+        },
+        {
+          "path": "unknown_command_completeness_test.go",
+          "symbol": "TestUnknownNestedPipelineCommandIsIncomplete",
+          "what_it_asserts": "Nested unknown stages retain independent incomplete subquery analysis."
+        }
+      ],
+      "evidence_strength": [
+        "shape"
+      ],
+      "remaining_gap": "Special command-local semantics, opaque scalar execution and full-pipeline result equivalence are outside this model."
+    },
+    {
+      "id": "spl.syntax-commands",
+      "contract": "The grammar recognizes a broad command surface while command source remains authoritative for unmodeled execution details.",
+      "declared_status": "partial",
+      "doc_ref": "README.md:375-399; README.md:487-506",
+      "evidence": [
+        {
+          "path": "unknown_command_completeness_test.go",
+          "symbol": "TestKnownPipelineCommandsStayComplete",
+          "what_it_asserts": "Known head/table/stats/search controls stay represented while other command sources can remain opaque."
+        }
+      ],
+      "evidence_strength": [
+        "syntax",
+        "shape"
+      ],
+      "remaining_gap": "A supported grammar feature does not imply executable field lineage or event-result equivalence for every command option."
+    },
+    {
+      "id": "spl.resource",
+      "contract": "Context cancellation and shared input/nesting/token/work/output limits fail atomically without partial conditions.",
+      "declared_status": "supported",
+      "doc_ref": "PARSING_LIMITS.md",
+      "evidence": [
+        {
+          "path": "limits_test.go",
+          "symbol": "TestExtractionRejectsTinyBudgetsWithoutPartialConditions",
+          "what_it_asserts": "Small injected limits diagnose exhaustion and return no conditions."
+        },
+        {
+          "path": "limits_test.go",
+          "symbol": "TestExtractContextRejectsCanceledRequest",
+          "what_it_asserts": "Canceled extraction returns errors without conditions."
+        }
+      ],
+      "evidence_strength": [
+        "robustness"
+      ],
+      "remaining_gap": "Cooperative resource protection is not a hard CPU/heap/deadline isolation guarantee."
+    },
+    {
+      "id": "spl.automation",
+      "contract": "Ordinary tests exhaust the finite truth catalog; scheduled mutation remains for targets with non-enumerated input domains.",
+      "declared_status": "supported",
+      "doc_ref": "docs/FUZZING.md",
+      "evidence": [
+        {
+          "path": "semantic_boolean_conformance_test.go",
+          "symbol": "TestSPLBooleanOracleRejectsWrongMasks",
+          "what_it_asserts": "Incorrect expected masks and grouping/negation countercontrols are rejected."
+        }
+      ],
+      "evidence_strength": [
+        "semantic",
+        "robustness"
+      ],
+      "remaining_gap": "The discarded 360-query fuzz target added no query coverage and is not scheduled; present-string truth does not establish Splunk server execution."
+    }
+  ],
+  "fuzz_targets": [
+    "FuzzSPLParser"
+  ]
+}
