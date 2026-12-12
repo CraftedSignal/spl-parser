@@ -3082,6 +3082,10 @@ func (p *SPLParser) PipelineStage() (localctx IPipelineStageContext) {
 		goto errorExit
 	}
 
+	p.GetParserRuleContext().SetStop(p.GetTokenStream().LT(-1))
+
+	analyzeMakeresultsStage(p, localctx.(*PipelineStageContext))
+
 errorExit:
 	if p.HasError() {
 		v := p.GetError()

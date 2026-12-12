@@ -82,7 +82,7 @@ func TestNestedUnmodeledFallbackUsesLocalQueryScope(t *testing.T) {
 	}
 }
 
-func TestMakeresultsGeneratedFieldsHaveOpaqueDataflow(t *testing.T) {
+func TestMakeresultsGeneratedFieldsRetainUnverifiedNamespace(t *testing.T) {
 	query := `| makeresults format=csv data="name
 Alice" | where name="Alice"`
 	check := func(api string, flow *QueryDataflow, conditions []Condition, errors []string) {
@@ -91,7 +91,7 @@ Alice" | where name="Alice"`
 			t.Errorf("%s generated scope not opaque: errors=%v flow=%#v", api, errors, flow)
 		}
 		last := conditions[len(conditions)-1]
-		if last.FieldBinding == nil || last.FieldBinding.Kind != "unknown" {
+		if last.FieldBinding == nil || last.FieldBinding.Kind != "binding" {
 			t.Errorf("%s generated field misbound: %#v", api, last)
 		}
 	}

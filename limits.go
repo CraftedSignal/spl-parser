@@ -161,8 +161,11 @@ func (s *budgetCharStream) Consume()     { s.budget.step(); s.CharStream.Consume
 
 type budgetTokenStream struct {
 	*antlr.CommonTokenStream
-	budget             *parseBudget
-	searchListPatterns map[antlr.Token]bool
+	budget                    *parseBudget
+	searchListPatterns        map[antlr.Token]bool
+	reparsedChild             bool
+	authoritativeCommandError bool
+	makeresults               map[*PipelineStageContext]*makeresultsAnalysis
 }
 
 func (s *budgetTokenStream) LA(i int) int         { s.budget.step(); return s.CommonTokenStream.LA(i) }

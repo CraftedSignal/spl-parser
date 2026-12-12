@@ -60,7 +60,7 @@ func validateStatsAliasReuse(p *SPLParser, ctx IStatsCommandContext) bool {
 		alias := statsFunctionAuthoredAlias(fn, nil) // Entire token range charged above.
 		key := calculation.String()
 		if previous, exists := aliases[key]; exists && previous != alias {
-			p.NotifyErrorListeners("stats calculation cannot have multiple distinct aliases", fn.AS().GetSymbol(), nil)
+			nativeCommandError(p, "stats calculation cannot have multiple distinct aliases", fn.AS().GetSymbol())
 			return true
 		}
 		budget.step()

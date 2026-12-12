@@ -1,0 +1,1357 @@
+{
+  "schema_version": 1,
+  "title": "Independent finite makeresults static source expectations",
+  "authored_date": "2026-12-12",
+  "base_revision": "67c712ea74a333771500c6cd666bbd2e7c0a3899",
+  "method": "Hand-authored finite cases; parser outputs and implementation were not consulted. Helpers only serialize authored records. No backend execution oracle.",
+  "sources": {
+    "makeresults": {
+      "url": "https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference/9.4/search-commands/makeresults",
+      "sections": [
+        "Description",
+        "Optional arguments",
+        "Usage",
+        "Generating results from inline CSV- or JSON-formatted data",
+        "Extended examples 6 and 7"
+      ],
+      "facts": "Default has only _time; annotation adds six named fields. Format/data supersede count/annotate. Object keys and CSV headers supply names. One extended JSON example displays _raw/_time, which does not establish a general automatic-metadata guarantee. The CSV name, age example projects name/age. Generator placement is first; subsearch example omits its leading pipe."
+    },
+    "rename": {
+      "url": "https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference/9.4/search-commands/rename",
+      "facts": "Renames exact fields; names with spaces can be quoted."
+    },
+    "fields": {
+      "url": "https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference/9.4/search-commands/fields",
+      "facts": "Minus removes named fields. Internal fields have display-specific rules; no display equivalence is asserted."
+    },
+    "eval": {
+      "url": "https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference/9.4/search-commands/eval",
+      "facts": "Assignments create or overwrite fields and execute left-to-right."
+    }
+  },
+  "families": {
+    "default": {
+      "source": "makeresults",
+      "reason": "Closed default source contract."
+    },
+    "annotated": {
+      "source": "makeresults",
+      "reason": "Closed seven-field producer inventory, including names with no ordinary value."
+    },
+    "json": {
+      "source": "makeresults",
+      "reason": "Authored payload keys identify producer; automatic metadata and extra namespace stay opaque."
+    },
+    "csv": {
+      "source": "makeresults",
+      "reason": "Simple header ownership; extra namespace stays opaque."
+    },
+    "placement": {
+      "source": "makeresults",
+      "reason": "Approved root/child recognition and native position diagnostic contract; lookalikes retain search ownership."
+    },
+    "history": {
+      "sources": [
+        "makeresults",
+        "rename",
+        "fields",
+        "eval"
+      ],
+      "reason": "Approved static binding model tracks producer history independently of values."
+    },
+    "invalid": {
+      "source": "makeresults",
+      "reason": "Pairing, quoting or full payload syntax prevents authoritative source projection."
+    },
+    "unresolved": {
+      "source": "makeresults",
+      "reason": "Unproved format/schema/dialect remains unresolved rather than asserted invalid backend syntax."
+    }
+  },
+  "interpretation": {
+    "generated_fields": "Required name-set lower bound for ownership at the generator stage, before downstream stages. Exact only when complete=true. Inline JSON requires authored payload keys only; automatic metadata is unasserted unless authored.",
+    "proven_fields": "Required lower-bound name set for controls; an empty list makes no claim that no other fields can be proved. field_inventory_assertion=not_asserted withholds inventory assertions entirely.",
+    "complete": "Completeness of the generator/candidate source-stage projection, not final-stage schema, expression coverage or execution. Null means not asserted.",
+    "unknown_fields": "Concrete queryable names whose ownership is unresolved in this fixture. open_remainder=true additionally leaves all unproved names unresolved; neither implies absent.",
+    "producer_paths": "Symbolic independent producer histories, not required implementation IDs. Child is local query ownership; outer_query supplies placement fixture.",
+    "absent_fields": "Only used for closed default/annotated source contracts or explicit removal from a previously closed scope.",
+    "diagnostic_category": "Typed conceptual category; implementation-specific diagnostic name is intentionally unspecified.",
+    "reparse": "Preserve query role and source ownership when query/child source is serialized and reparsed in its recorded context.",
+    "field_order": "All generated_fields, proven_fields, absent_fields and final_known_fields lists are name sets. No runtime display or declaration order is asserted.",
+    "metadata_collision": "Payload metadata-name collisions retain ownership by the same makeresults stage; values, automatic-vs-authored interpretation and non-nullness remain unresolved.",
+    "scope": "expectation_scope names the source-stage target. final_known_fields/final_absent_fields/final_producers refer to downstream final stage; reference_producer_paths target the stated historical occurrence.",
+    "transport": "The JSON file stores raw SPL queries. After JSON decoding, inner JSON quotes have one U+005C escape and CSV rows use actual U+000A. File-level JSON escapes are not additional SPL escapes."
+  },
+  "not_asserted": [
+    "Rows or counts produced, timestamps or values, type coercion, null execution, field non-nullness or presence in every row.",
+    "Vendor/backend acceptance for unsupported schema, CSV dialect, option spelling, range, federated deployment or resource limits.",
+    "Complete inline automatic namespaces, nested descendant expansion, runtime JSON/CSV coercion, arbitrary malformed CSV recovery.",
+    "Backend execution equivalence, general parser maturity, or general join/multivalue semantics."
+  ],
+  "gaps": [
+    "CSV dialect beyond plain headers and the exact documented single leading-space header pattern.",
+    "JSON duplicate keys, escaped empty keys, metadata-key collision value interpretation and arbitrary nesting semantics.",
+    "Option aliases, duplicate non-group options, invalid count ranges, resource thresholds and deployment restrictions.",
+    "No malformed CSV oracle: vendor dialect rules are not established by this primary reference.",
+    "Automatic inline _raw/_time metadata is shown in one JSON example only; generalized ownership is not required by these cases."
+  ],
+  "cases": [
+    {
+      "id": "D01-default",
+      "query": "| makeresults",
+      "context": "root",
+      "family": "default",
+      "expected": {
+        "kind": "generator",
+        "mode": "default",
+        "complete": true,
+        "generated_fields": [
+          "_time"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "absent_fields": [
+          "host",
+          "_raw",
+          "parent_only"
+        ],
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "D02-count",
+      "query": "| makeresults count=7",
+      "context": "root",
+      "family": "default",
+      "expected": {
+        "kind": "generator",
+        "mode": "default",
+        "complete": true,
+        "generated_fields": [
+          "_time"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "D03-false",
+      "query": "| makeresults annotate=false",
+      "context": "root",
+      "family": "default",
+      "expected": {
+        "kind": "generator",
+        "mode": "default",
+        "complete": true,
+        "generated_fields": [
+          "_time"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "absent_fields": [
+          "host",
+          "source",
+          "sourcetype",
+          "splunk_server",
+          "splunk_server_group",
+          "_raw"
+        ],
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "D04-true",
+      "query": "| makeresults annotate=true",
+      "context": "root",
+      "family": "annotated",
+      "expected": {
+        "kind": "generator",
+        "mode": "annotated",
+        "complete": true,
+        "generated_fields": [
+          "_raw",
+          "_time",
+          "host",
+          "source",
+          "sourcetype",
+          "splunk_server",
+          "splunk_server_group"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "absent_fields": [
+          "parent_only"
+        ],
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "D05-true-count",
+      "query": "| makeresults count=3 annotate=true",
+      "context": "root",
+      "family": "annotated",
+      "expected": {
+        "kind": "generator",
+        "mode": "annotated",
+        "complete": true,
+        "generated_fields": [
+          "_raw",
+          "_time",
+          "host",
+          "source",
+          "sourcetype",
+          "splunk_server",
+          "splunk_server_group"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "D06-server",
+      "query": "| makeresults splunk_server=local",
+      "context": "root",
+      "family": "default",
+      "expected": {
+        "kind": "generator",
+        "mode": "default",
+        "complete": true,
+        "generated_fields": [
+          "_time"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "D07-group",
+      "query": "| makeresults splunk_server_group=west",
+      "context": "root",
+      "family": "default",
+      "expected": {
+        "kind": "generator",
+        "mode": "default",
+        "complete": true,
+        "generated_fields": [
+          "_time"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "D08-repeat-group",
+      "query": "| makeresults splunk_server_group=west splunk_server_group=east",
+      "context": "root",
+      "family": "default",
+      "expected": {
+        "kind": "generator",
+        "mode": "default",
+        "complete": true,
+        "generated_fields": [
+          "_time"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "D09-annotated-groups",
+      "query": "| makeresults annotate=true splunk_server_group=west splunk_server_group=east",
+      "context": "root",
+      "family": "annotated",
+      "expected": {
+        "kind": "generator",
+        "mode": "annotated",
+        "complete": true,
+        "generated_fields": [
+          "_raw",
+          "_time",
+          "host",
+          "source",
+          "sourcetype",
+          "splunk_server",
+          "splunk_server_group"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "D10-annotated-server",
+      "query": "| makeresults splunk_server=local annotate=true",
+      "context": "root",
+      "family": "annotated",
+      "expected": {
+        "kind": "generator",
+        "mode": "annotated",
+        "complete": true,
+        "generated_fields": [
+          "_raw",
+          "_time",
+          "host",
+          "source",
+          "sourcetype",
+          "splunk_server",
+          "splunk_server_group"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "D11-option-order",
+      "query": "| makeresults annotate=false count=2 splunk_server=local",
+      "context": "root",
+      "family": "default",
+      "expected": {
+        "kind": "generator",
+        "mode": "default",
+        "complete": true,
+        "generated_fields": [
+          "_time"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "D12-count-one",
+      "query": "| makeresults count=1",
+      "context": "root",
+      "family": "default",
+      "expected": {
+        "kind": "generator",
+        "mode": "default",
+        "complete": true,
+        "generated_fields": [
+          "_time"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "J01-scalars",
+      "query": "| makeresults format=json data=\"[{\\\"label\\\":\\\"cedar\\\",\\\"score\\\":8}]\"",
+      "context": "root",
+      "family": "json",
+      "expected": {
+        "kind": "generator",
+        "mode": "json",
+        "complete": false,
+        "generated_fields": [
+          "label",
+          "score"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "unknown_fields": [
+          "_raw",
+          "_time"
+        ],
+        "open_remainder": true,
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "J02-string-empty",
+      "query": "| makeresults format=json data=\"[{\\\"label\\\":\\\"\\\"}]\"",
+      "context": "root",
+      "family": "json",
+      "expected": {
+        "kind": "generator",
+        "mode": "json",
+        "complete": false,
+        "generated_fields": [
+          "label"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "unknown_fields": [
+          "_raw",
+          "_time"
+        ],
+        "open_remainder": true,
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "J03-null-owned",
+      "query": "| makeresults format=json data=\"[{\\\"label\\\":null}]\"",
+      "context": "root",
+      "family": "json",
+      "expected": {
+        "kind": "generator",
+        "mode": "json",
+        "complete": false,
+        "generated_fields": [
+          "label"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "unknown_fields": [
+          "_raw",
+          "_time"
+        ],
+        "open_remainder": true,
+        "expectation_scope": "generator_stage"
+      },
+      "note": "Authored ownership survives null; no event presence or null behavior asserted."
+    },
+    {
+      "id": "J04-sparse-owned",
+      "query": "| makeresults format=json data=\"[{\\\"label\\\":\\\"fir\\\"},{\\\"score\\\":4}]\"",
+      "context": "root",
+      "family": "json",
+      "expected": {
+        "kind": "generator",
+        "mode": "json",
+        "complete": false,
+        "generated_fields": [
+          "label",
+          "score"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "unknown_fields": [
+          "_raw",
+          "_time"
+        ],
+        "open_remainder": true,
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "J05-case-identity",
+      "query": "| makeresults format=json data=\"[{\\\"Label\\\":\\\"elm\\\",\\\"label\\\":\\\"ash\\\"}]\"",
+      "context": "root",
+      "family": "json",
+      "expected": {
+        "kind": "generator",
+        "mode": "json",
+        "complete": false,
+        "generated_fields": [
+          "Label",
+          "label"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "unknown_fields": [
+          "_raw",
+          "_time"
+        ],
+        "open_remainder": true,
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "J06-space-identity",
+      "query": "| makeresults format=json data=\"[{\\\"display name\\\":\\\"larch\\\",\\\"status-code\\\":2}]\"",
+      "context": "root",
+      "family": "json",
+      "expected": {
+        "kind": "generator",
+        "mode": "json",
+        "complete": false,
+        "generated_fields": [
+          "display name",
+          "status-code"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "unknown_fields": [
+          "_raw",
+          "_time"
+        ],
+        "open_remainder": true,
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "J07-literal-dot",
+      "query": "| makeresults format=json data=\"[{\\\"zone.code\\\":\\\"north\\\"}]\"",
+      "context": "root",
+      "family": "json",
+      "expected": {
+        "kind": "generator",
+        "mode": "json",
+        "complete": false,
+        "generated_fields": [
+          "zone.code"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "unknown_fields": [
+          "_raw",
+          "_time"
+        ],
+        "open_remainder": true,
+        "expectation_scope": "generator_stage"
+      },
+      "note": "Literal top-level key; no descendant expansion."
+    },
+    {
+      "id": "J08-boolean-number",
+      "query": "| makeresults format=json data=\"[{\\\"enabled\\\":true,\\\"ratio\\\":2.75}]\"",
+      "context": "root",
+      "family": "json",
+      "expected": {
+        "kind": "generator",
+        "mode": "json",
+        "complete": false,
+        "generated_fields": [
+          "enabled",
+          "ratio"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "unknown_fields": [
+          "_raw",
+          "_time"
+        ],
+        "open_remainder": true,
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "J09-mixed-values",
+      "query": "| makeresults format=json data=\"[{\\\"reading\\\":5},{\\\"reading\\\":\\\"warm\\\"},{\\\"reading\\\":null}]\"",
+      "context": "root",
+      "family": "json",
+      "expected": {
+        "kind": "generator",
+        "mode": "json",
+        "complete": false,
+        "generated_fields": [
+          "reading"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "unknown_fields": [
+          "_raw",
+          "_time"
+        ],
+        "open_remainder": true,
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "J10-nested-object",
+      "query": "| makeresults format=json data=\"[{\\\"device\\\":{\\\"label\\\":\\\"spruce\\\"},\\\"id\\\":9}]\"",
+      "context": "root",
+      "family": "json",
+      "expected": {
+        "kind": "generator",
+        "mode": "json",
+        "complete": false,
+        "generated_fields": [
+          "device",
+          "id"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "unknown_fields": [
+          "_raw",
+          "_time"
+        ],
+        "open_remainder": true,
+        "expectation_scope": "generator_stage"
+      },
+      "note": "No invented device.label binding; nested mapping remains unresolved."
+    },
+    {
+      "id": "J11-nested-array",
+      "query": "| makeresults format=json data=\"[{\\\"tags\\\":[\\\"a\\\",\\\"b\\\"],\\\"id\\\":1}]\"",
+      "context": "root",
+      "family": "json",
+      "expected": {
+        "kind": "generator",
+        "mode": "json",
+        "complete": false,
+        "generated_fields": [
+          "tags",
+          "id"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "unknown_fields": [
+          "_raw",
+          "_time"
+        ],
+        "open_remainder": true,
+        "expectation_scope": "generator_stage"
+      },
+      "note": "No array expansion or multivalue semantics asserted."
+    },
+    {
+      "id": "J12-empty-array",
+      "query": "| makeresults format=json data=\"[]\"",
+      "context": "root",
+      "family": "json",
+      "expected": {
+        "kind": "generator",
+        "mode": "json",
+        "complete": false,
+        "generated_fields": [],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "unknown_fields": [
+          "_raw",
+          "_time"
+        ],
+        "open_remainder": true,
+        "expectation_scope": "generator_stage"
+      },
+      "note": "Valid JSON syntax; no rows, automatic field ownership or backend acceptance asserted."
+    },
+    {
+      "id": "J13-empty-object",
+      "query": "| makeresults format=json data=\"[{}]\"",
+      "context": "root",
+      "family": "json",
+      "expected": {
+        "kind": "generator",
+        "mode": "json",
+        "complete": false,
+        "generated_fields": [],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "unknown_fields": [
+          "_raw",
+          "_time"
+        ],
+        "open_remainder": true,
+        "expectation_scope": "generator_stage"
+      },
+      "note": "No authored keys. Automatic namespace for this empty shape is unresolved."
+    },
+    {
+      "id": "J14-overrides",
+      "query": "| makeresults count=9 annotate=true format=json data=\"[{\\\"site\\\":\\\"oak\\\"}]\"",
+      "context": "root",
+      "family": "json",
+      "expected": {
+        "kind": "generator",
+        "mode": "json",
+        "complete": false,
+        "generated_fields": [
+          "site"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "unknown_fields": [
+          "_raw",
+          "_time"
+        ],
+        "ignored_options": [
+          "count",
+          "annotate"
+        ],
+        "open_remainder": true,
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "J15-override-false",
+      "query": "| makeresults format=json data=\"[{\\\"site\\\":\\\"pine\\\"}]\" annotate=false count=2",
+      "context": "root",
+      "family": "json",
+      "expected": {
+        "kind": "generator",
+        "mode": "json",
+        "complete": false,
+        "generated_fields": [
+          "site"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "unknown_fields": [
+          "_raw",
+          "_time"
+        ],
+        "ignored_options": [
+          "count",
+          "annotate"
+        ],
+        "open_remainder": true,
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "J16-time-collision",
+      "query": "| makeresults format=json data=\"[{\\\"_time\\\":null,\\\"id\\\":4}]\"",
+      "context": "root",
+      "family": "json",
+      "expected": {
+        "kind": "generator",
+        "mode": "json",
+        "generated_fields": [
+          "_time",
+          "id"
+        ],
+        "complete": false,
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "unknown_fields": [
+          "_raw"
+        ],
+        "producer_path": "stage/0:makeresults",
+        "open_remainder": true,
+        "expectation_scope": "generator_stage"
+      },
+      "note": "Authored _time and automatic metadata have the same owning command. No value or null execution inference."
+    },
+    {
+      "id": "J17-raw-collision",
+      "query": "| makeresults format=json data=\"[{\\\"_raw\\\":\\\"authored\\\",\\\"id\\\":5}]\"",
+      "context": "root",
+      "family": "json",
+      "expected": {
+        "kind": "generator",
+        "mode": "json",
+        "generated_fields": [
+          "_raw",
+          "id"
+        ],
+        "complete": false,
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "unknown_fields": [
+          "_time"
+        ],
+        "producer_path": "stage/0:makeresults",
+        "open_remainder": true,
+        "expectation_scope": "generator_stage"
+      },
+      "note": "Raw payload and metadata candidates share stage ownership. Namespace/value interpretation remains open."
+    },
+    {
+      "id": "C01-simple",
+      "query": "| makeresults format=csv data=\"label,score\ncedar,8\nfir,4\"",
+      "context": "root",
+      "family": "csv",
+      "expected": {
+        "kind": "generator",
+        "mode": "csv",
+        "complete": false,
+        "generated_fields": [
+          "label",
+          "score"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "unknown_fields": [
+          "_raw",
+          "_time"
+        ],
+        "open_remainder": true,
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "C02-doc-space",
+      "query": "| makeresults format=csv data=\"name, age\nMira,28\nRavi,41\" | fields name,age",
+      "context": "root",
+      "family": "csv",
+      "expected": {
+        "kind": "generator",
+        "mode": "csv",
+        "complete": false,
+        "generated_fields": [
+          "name",
+          "age"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "unknown_fields": [
+          "_raw",
+          "_time"
+        ],
+        "open_remainder": true,
+        "expectation_scope": "generator_stage"
+      },
+      "note": "Exact documented unquoted single leading-space header pattern, with authored values; field ownership only."
+    },
+    {
+      "id": "C03-empty-value",
+      "query": "| makeresults format=csv data=\"label,score\n,8\"",
+      "context": "root",
+      "family": "csv",
+      "expected": {
+        "kind": "generator",
+        "mode": "csv",
+        "complete": false,
+        "generated_fields": [
+          "label",
+          "score"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "unknown_fields": [
+          "_raw",
+          "_time"
+        ],
+        "open_remainder": true,
+        "expectation_scope": "generator_stage"
+      },
+      "note": "No claim that empty cell is null, absent or empty string at execution."
+    },
+    {
+      "id": "C04-override",
+      "query": "| makeresults annotate=true count=6 format=csv data=\"label,score\nash,3\"",
+      "context": "root",
+      "family": "csv",
+      "expected": {
+        "kind": "generator",
+        "mode": "csv",
+        "complete": false,
+        "generated_fields": [
+          "label",
+          "score"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "unknown_fields": [
+          "_raw",
+          "_time"
+        ],
+        "ignored_options": [
+          "annotate",
+          "count"
+        ],
+        "open_remainder": true,
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "C05-case",
+      "query": "| makeresults format=csv data=\"Label,label\na,b\"",
+      "context": "root",
+      "family": "csv",
+      "expected": {
+        "kind": "generator",
+        "mode": "csv",
+        "complete": false,
+        "generated_fields": [
+          "Label",
+          "label"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "unknown_fields": [
+          "_raw",
+          "_time"
+        ],
+        "open_remainder": true,
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "C06-dialect-unknown",
+      "query": "| makeresults format=csv data=\"label,\\\"display, name\\\"\nash,b\"",
+      "context": "root",
+      "family": "unresolved",
+      "expected": {
+        "kind": "schema_unknown",
+        "mode": "csv",
+        "complete": false,
+        "proven_fields": [],
+        "unknown_fields": [
+          "_raw",
+          "_time"
+        ],
+        "open_remainder": true,
+        "expectation_scope": "candidate_source_stage",
+        "field_inventory_assertion": "not_asserted"
+      },
+      "note": "Quoted CSV dialect not certified here. Require open/incomplete projection, without requiring any particular parser diagnostic or empty provable inventory."
+    },
+    {
+      "id": "S01-bare-root",
+      "query": "makeresults",
+      "context": "root",
+      "family": "placement",
+      "expected": {
+        "kind": "search",
+        "mode": "search",
+        "complete": null,
+        "proven_fields": [],
+        "expectation_scope": "candidate_source_stage",
+        "field_inventory_assertion": "lower_bound_only"
+      }
+    },
+    {
+      "id": "S02-explicit-search",
+      "query": "search makeresults",
+      "context": "root",
+      "family": "placement",
+      "expected": {
+        "kind": "search",
+        "mode": "search",
+        "complete": null,
+        "proven_fields": [],
+        "expectation_scope": "candidate_source_stage",
+        "field_inventory_assertion": "lower_bound_only"
+      }
+    },
+    {
+      "id": "S03-field-name",
+      "query": "makeresults=foo",
+      "context": "root",
+      "family": "placement",
+      "expected": {
+        "kind": "search",
+        "mode": "search",
+        "complete": null,
+        "proven_fields": [],
+        "expectation_scope": "candidate_source_stage",
+        "field_inventory_assertion": "lower_bound_only"
+      }
+    },
+    {
+      "id": "S04-quoted-word",
+      "query": "\"makeresults\"",
+      "context": "root",
+      "family": "placement",
+      "expected": {
+        "kind": "search",
+        "mode": "search",
+        "complete": null,
+        "proven_fields": [],
+        "expectation_scope": "candidate_source_stage",
+        "field_inventory_assertion": "lower_bound_only"
+      }
+    },
+    {
+      "id": "S05-pipe-search",
+      "query": "| search makeresults",
+      "context": "root",
+      "family": "placement",
+      "expected": {
+        "kind": "search",
+        "mode": "search",
+        "complete": null,
+        "proven_fields": [],
+        "expectation_scope": "candidate_source_stage",
+        "field_inventory_assertion": "lower_bound_only"
+      }
+    },
+    {
+      "id": "S06-later-generator",
+      "query": "index=events | makeresults",
+      "context": "root",
+      "family": "placement",
+      "expected": {
+        "kind": "invalid",
+        "mode": "unavailable",
+        "complete": false,
+        "proven_fields": [],
+        "unknown_fields": [],
+        "diagnostic_category": "command_position",
+        "authoritative_source": false,
+        "open_remainder": true,
+        "expectation_scope": "candidate_source_stage",
+        "field_inventory_assertion": "lower_bound_only"
+      }
+    },
+    {
+      "id": "S07-second-generator",
+      "query": "| makeresults | makeresults annotate=true",
+      "context": "root",
+      "family": "placement",
+      "expected": {
+        "kind": "invalid",
+        "mode": "unavailable",
+        "complete": false,
+        "proven_fields": [],
+        "unknown_fields": [],
+        "diagnostic_category": "command_position",
+        "authoritative_source": false,
+        "open_remainder": true,
+        "expectation_scope": "candidate_source_stage",
+        "field_inventory_assertion": "lower_bound_only"
+      },
+      "note": "Second stage is invalid; earlier valid source history may survive independently."
+    },
+    {
+      "id": "H01-child-bare",
+      "query": "makeresults | eval x=1",
+      "context": "child",
+      "family": "history",
+      "expected": {
+        "kind": "generator",
+        "mode": "default",
+        "complete": true,
+        "generated_fields": [
+          "_time"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "producer_path": "child/stage/0",
+        "final_producers": {
+          "_time": "child/stage/0:makeresults",
+          "x": "child/stage/1:eval"
+        },
+        "role_after_reparse": "child",
+        "expectation_scope": "generator_stage"
+      },
+      "outer_query": "index=events | append [ makeresults | eval x=1 ]"
+    },
+    {
+      "id": "H02-child-leading-pipe",
+      "query": "| makeresults annotate=true",
+      "context": "child",
+      "family": "history",
+      "expected": {
+        "kind": "generator",
+        "mode": "annotated",
+        "complete": true,
+        "generated_fields": [
+          "_raw",
+          "_time",
+          "host",
+          "source",
+          "sourcetype",
+          "splunk_server",
+          "splunk_server_group"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "producer_path": "child/stage/0",
+        "role_after_reparse": "child",
+        "expectation_scope": "generator_stage"
+      },
+      "outer_query": "index=events | append [ | makeresults annotate=true ]"
+    },
+    {
+      "id": "H03-root-reparse",
+      "query": "| makeresults | eval x=1",
+      "context": "root",
+      "family": "history",
+      "expected": {
+        "kind": "generator",
+        "mode": "default",
+        "complete": true,
+        "generated_fields": [
+          "_time"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "role_after_reparse": "root",
+        "final_producers": {
+          "_time": "root/stage/0:makeresults",
+          "x": "root/stage/1:eval"
+        },
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "H04-rename",
+      "query": "| makeresults | rename _time AS created | where created>0",
+      "context": "root",
+      "family": "history",
+      "expected": {
+        "kind": "generator",
+        "mode": "default",
+        "complete": true,
+        "generated_fields": [
+          "_time"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "reference_producer_paths": {
+          "stage/2:created": [
+            "stage/1:rename",
+            "stage/0:makeresults"
+          ]
+        },
+        "final_known_fields": [
+          "created"
+        ],
+        "final_absent_fields": [
+          "_time"
+        ],
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "H05-remove",
+      "query": "| makeresults annotate=true | fields - host | where source=\"a\"",
+      "context": "root",
+      "family": "history",
+      "expected": {
+        "kind": "generator",
+        "mode": "annotated",
+        "complete": true,
+        "generated_fields": [
+          "_raw",
+          "_time",
+          "host",
+          "source",
+          "sourcetype",
+          "splunk_server",
+          "splunk_server_group"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "final_known_fields": [
+          "_raw",
+          "_time",
+          "source",
+          "sourcetype",
+          "splunk_server",
+          "splunk_server_group"
+        ],
+        "final_absent_fields": [
+          "host"
+        ],
+        "reference_producer_paths": {
+          "stage/2:source": [
+            "stage/0:makeresults"
+          ]
+        },
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "H06-overwrite",
+      "query": "| makeresults | eval _time=1 | where _time=1",
+      "context": "root",
+      "family": "history",
+      "expected": {
+        "kind": "generator",
+        "mode": "default",
+        "complete": true,
+        "generated_fields": [
+          "_time"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "reference_producer_paths": {
+          "stage/2:_time": [
+            "stage/1:eval"
+          ]
+        },
+        "historical_producers": [
+          "stage/0:makeresults:_time",
+          "stage/1:eval:_time"
+        ],
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "H07-left-right",
+      "query": "| makeresults | eval saved=_time, _time=1 | where saved>0",
+      "context": "root",
+      "family": "history",
+      "expected": {
+        "kind": "generator",
+        "mode": "default",
+        "complete": true,
+        "generated_fields": [
+          "_time"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "reference_producer_paths": {
+          "stage/1:rhs:_time": [
+            "stage/0:makeresults"
+          ],
+          "stage/2:saved": [
+            "stage/1:assignment/0:eval"
+          ]
+        },
+        "final_producers": {
+          "saved": "stage/1:assignment/0:eval",
+          "_time": "stage/1:assignment/1:eval"
+        },
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "H08-open-inline",
+      "query": "| makeresults format=json data=\"[{\\\"id\\\":6}]\" | where host=\"a\"",
+      "context": "root",
+      "family": "history",
+      "expected": {
+        "kind": "generator",
+        "mode": "json",
+        "complete": false,
+        "generated_fields": [
+          "id"
+        ],
+        "zero_inputs": true,
+        "inherits_parent": false,
+        "unknown_fields": [
+          "host",
+          "_raw",
+          "_time"
+        ],
+        "reference_ownership": {
+          "stage/1:host": "unknown"
+        },
+        "open_remainder": true,
+        "expectation_scope": "generator_stage"
+      }
+    },
+    {
+      "id": "E01-format-without-data",
+      "query": "| makeresults format=json",
+      "context": "root",
+      "family": "invalid",
+      "expected": {
+        "kind": "invalid",
+        "mode": "unavailable",
+        "complete": false,
+        "proven_fields": [],
+        "unknown_fields": [],
+        "diagnostic_category": "option_pair",
+        "authoritative_source": false,
+        "open_remainder": true,
+        "expectation_scope": "candidate_source_stage",
+        "field_inventory_assertion": "lower_bound_only"
+      }
+    },
+    {
+      "id": "E02-data-without-format",
+      "query": "| makeresults data=\"[]\"",
+      "context": "root",
+      "family": "invalid",
+      "expected": {
+        "kind": "invalid",
+        "mode": "unavailable",
+        "complete": false,
+        "proven_fields": [],
+        "unknown_fields": [],
+        "diagnostic_category": "option_pair",
+        "authoritative_source": false,
+        "open_remainder": true,
+        "expectation_scope": "candidate_source_stage",
+        "field_inventory_assertion": "lower_bound_only"
+      }
+    },
+    {
+      "id": "E03-unclosed-quote",
+      "query": "| makeresults format=json data=\"[{",
+      "context": "root",
+      "family": "invalid",
+      "expected": {
+        "kind": "invalid",
+        "mode": "unavailable",
+        "complete": false,
+        "proven_fields": [],
+        "unknown_fields": [],
+        "diagnostic_category": "syntax",
+        "authoritative_source": false,
+        "open_remainder": true,
+        "expectation_scope": "candidate_source_stage",
+        "field_inventory_assertion": "lower_bound_only"
+      }
+    },
+    {
+      "id": "E04-json-trailing-damage",
+      "query": "| makeresults format=json data=\"[{\\\"id\\\":1}]garbage\"",
+      "context": "root",
+      "family": "invalid",
+      "expected": {
+        "kind": "invalid",
+        "mode": "unavailable",
+        "complete": false,
+        "proven_fields": [],
+        "unknown_fields": [],
+        "diagnostic_category": "inline_data_syntax",
+        "authoritative_source": false,
+        "open_remainder": true,
+        "expectation_scope": "candidate_source_stage",
+        "field_inventory_assertion": "lower_bound_only"
+      },
+      "note": "Validate entire payload before collecting id; no id authority from valid prefix."
+    },
+    {
+      "id": "E05-json-missing-value",
+      "query": "| makeresults format=json data=\"[{\\\"id\\\":}]\"",
+      "context": "root",
+      "family": "invalid",
+      "expected": {
+        "kind": "invalid",
+        "mode": "unavailable",
+        "complete": false,
+        "proven_fields": [],
+        "unknown_fields": [],
+        "diagnostic_category": "inline_data_syntax",
+        "authoritative_source": false,
+        "open_remainder": true,
+        "expectation_scope": "candidate_source_stage",
+        "field_inventory_assertion": "lower_bound_only"
+      }
+    },
+    {
+      "id": "U01-json-top-object",
+      "query": "| makeresults format=json data=\"{\\\"id\\\":1}\"",
+      "context": "root",
+      "family": "unresolved",
+      "expected": {
+        "kind": "schema_unknown",
+        "mode": "json",
+        "complete": false,
+        "proven_fields": [],
+        "unknown_fields": [
+          "_raw",
+          "_time"
+        ],
+        "open_remainder": true,
+        "expectation_scope": "candidate_source_stage",
+        "field_inventory_assertion": "lower_bound_only"
+      },
+      "note": "Valid JSON syntax outside documented object-array shape; do not invent malformed JSON."
+    },
+    {
+      "id": "U02-json-mixed-array",
+      "query": "| makeresults format=json data=\"[{\\\"id\\\":1},null,2]\"",
+      "context": "root",
+      "family": "unresolved",
+      "expected": {
+        "kind": "schema_unknown",
+        "mode": "json",
+        "complete": false,
+        "proven_fields": [],
+        "unknown_fields": [
+          "_raw",
+          "_time"
+        ],
+        "open_remainder": true,
+        "expectation_scope": "candidate_source_stage",
+        "field_inventory_assertion": "lower_bound_only"
+      },
+      "note": "Valid JSON syntax with unsupported shape; full shape validation precedes field authority."
+    },
+    {
+      "id": "U03-format-control",
+      "query": "| makeresults format=yaml data=\"id: 1\"",
+      "context": "root",
+      "family": "unresolved",
+      "expected": {
+        "kind": "schema_unknown",
+        "mode": "unsupported",
+        "complete": false,
+        "proven_fields": [],
+        "unknown_fields": [],
+        "authoritative_source": false,
+        "open_remainder": true,
+        "expectation_scope": "candidate_source_stage",
+        "field_inventory_assertion": "not_asserted"
+      },
+      "note": "yaml lies outside the documented csv/json format domain. Require no modeled source authority; vendor acceptance and native diagnostic classification are unasserted."
+    }
+  ]
+}

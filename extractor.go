@@ -79,29 +79,30 @@ type ScalarPredicate struct {
 
 // ParseResult contains all conditions extracted from the query
 type ParseResult struct {
-	Dataflow                 *QueryDataflow       `json:"dataflow,omitempty"`
-	Conditions               []Condition          `json:"conditions"`
-	Expression               *ConditionExpression `json:"expression,omitempty"`
-	ExpressionIncomplete     bool                 `json:"expression_incomplete,omitempty"`
-	Warnings                 []string             `json:"warnings,omitempty"`
-	GroupByFields            []string             `json:"group_by_fields,omitempty"` // Fields from stats/eventstats/streamstats BY clauses
-	Aggregations             []Aggregation        `json:"aggregations,omitempty"`    // Aggregations computed by stats-like commands, in query order
-	ComputedFields           map[string]string    `json:"computed_fields,omitempty"` // Map of computed field name -> source field (from eval/rex)
-	FieldAliases             map[string]string    `json:"field_aliases,omitempty"`   // Map of new name -> original name (from rename)
-	Commands                 []string             `json:"commands,omitempty"`        // List of commands used in the query (stats, eventstats, etc.)
-	Joins                    []JoinInfo           `json:"joins,omitempty"`           // Extracted join/append info
-	Subsearches              []*ParseResult       `json:"subsearches,omitempty"`     // Recursively parsed direct subsearches
-	Errors                   []string             `json:"errors,omitempty"`
-	computedFieldStages      map[string]int
-	computedFieldActive      map[string]bool
-	computedFieldRenamed     map[string]bool
-	opaqueStatsStage         int
-	hasOpaqueStatsStage      bool
-	invalidStatsOption       bool
-	invalidStatsAliasReuse   bool
-	invalidStreamstatsOption bool
-	invalidRex               bool
-	currentOutputFields      map[string]bool // Proven final fields after the latest opaque stats stage
+	Dataflow                  *QueryDataflow       `json:"dataflow,omitempty"`
+	Conditions                []Condition          `json:"conditions"`
+	Expression                *ConditionExpression `json:"expression,omitempty"`
+	ExpressionIncomplete      bool                 `json:"expression_incomplete,omitempty"`
+	Warnings                  []string             `json:"warnings,omitempty"`
+	GroupByFields             []string             `json:"group_by_fields,omitempty"` // Fields from stats/eventstats/streamstats BY clauses
+	Aggregations              []Aggregation        `json:"aggregations,omitempty"`    // Aggregations computed by stats-like commands, in query order
+	ComputedFields            map[string]string    `json:"computed_fields,omitempty"` // Map of computed field name -> source field (from eval/rex)
+	FieldAliases              map[string]string    `json:"field_aliases,omitempty"`   // Map of new name -> original name (from rename)
+	Commands                  []string             `json:"commands,omitempty"`        // List of commands used in the query (stats, eventstats, etc.)
+	Joins                     []JoinInfo           `json:"joins,omitempty"`           // Extracted join/append info
+	Subsearches               []*ParseResult       `json:"subsearches,omitempty"`     // Recursively parsed direct subsearches
+	Errors                    []string             `json:"errors,omitempty"`
+	computedFieldStages       map[string]int
+	computedFieldActive       map[string]bool
+	computedFieldRenamed      map[string]bool
+	opaqueStatsStage          int
+	hasOpaqueStatsStage       bool
+	invalidStatsOption        bool
+	invalidStatsAliasReuse    bool
+	authoritativeCommandError bool
+	invalidStreamstatsOption  bool
+	invalidRex                bool
+	currentOutputFields       map[string]bool // Proven final fields after the latest opaque stats stage
 }
 
 // Aggregation is one stats-like calculation and any output column it names.
@@ -2290,14 +2291,23 @@ func extractConditionsContext(ctx context.Context, query string, limits parseLim
 	return extractConditionsInternal(query, budget)
 }
 
-func extractConditionsInternal(query string, budget *parseBudget) (result *ParseResult) {
+func extractConditionsInternal(query string, budget *parseBudget) *ParseResult {
+	return extractConditionsWithRole(query, budget, false)
+}
+
+func extractChildConditionsInternal(query string, budget *parseBudget) *ParseResult {
+	return extractConditionsWithRole(query, budget, true)
+}
+
+func extractConditionsWithRole(query string, budget *parseBudget, child bool) (result *ParseResult) {
 	budget.input(query)
 	preflight(query, budget, false, nil)
 	normalizedQuery, sourceMap := normalizeSPLQueryMapped(query, budget)
 	budget.input(normalizedQuery)
 	lexerErrors := &errorListener{budget: budget}
 	stream := preflight(normalizedQuery, budget, true, lexerErrors)
-	parser := NewSPLParser(&budgetTokenStream{CommonTokenStream: stream, budget: budget})
+	nativeStream := &budgetTokenStream{CommonTokenStream: stream, budget: budget, reparsedChild: child}
+	parser := NewSPLParser(nativeStream)
 
 	// Remove default error listener and add our own
 	parser.RemoveErrorListeners()
@@ -2380,6 +2390,17 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		}
 	}
 
+	// Native command validation is authoritative even when portable predicates recover.
+	for _, join := range extractor.joins {
+		if join.Subsearch != nil && join.Subsearch.authoritativeCommandError {
+			nativeStream.authoritativeCommandError = true
+		}
+	}
+	for _, sub := range extractor.subsearches {
+		if sub != nil && sub.authoritativeCommandError {
+			nativeStream.authoritativeCommandError = true
+		}
+	}
 	// Combine errors
 	allErrors := append(lexerErrors.errors, parserErrors.errors...)
 	allErrors = append(allErrors, extractor.errors...)
@@ -2408,7 +2429,7 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		rawConditions = append(rawConditions, condition)
 	}
 	unsupportedSearchOperand := hasUnsupportedSearchOperand(tree, budget)
-	incomplete := extractor.incompleteSearchTerm || unsupportedSearchOperand || unparsed || extractor.unsupportedIndexTimeSearch || extractor.unsupportedCaseModifier || extractor.invalidStatsOption || extractor.invalidStatsAliasReuse || extractor.invalidRex || extractor.unsupportedStreamstatsReset || hasRootPredicateSyntaxDiagnostic(tree, lexerErrors, parserErrors)
+	incomplete := nativeStream.authoritativeCommandError || extractor.incompleteSearchTerm || unsupportedSearchOperand || unparsed || extractor.unsupportedIndexTimeSearch || extractor.unsupportedCaseModifier || extractor.invalidStatsOption || extractor.invalidStatsAliasReuse || extractor.invalidRex || extractor.unsupportedStreamstatsReset || hasRootPredicateSyntaxDiagnostic(tree, lexerErrors, parserErrors)
 	var rawExpression *ConditionExpression
 	if !incomplete {
 		var missingAtom bool
@@ -2462,7 +2483,7 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		conditions, indexMap = deduplicateConditionsWithIndexMap(combined, budget)
 		expression = remapConditionExpression(expression, indexMap, budget)
 	}
-	if recoveredWithPortableExtraction && !containsScalarExpression(expression) && !extractor.aliasJoinActive && !extractor.invalidStatsOption && !extractor.invalidStatsAliasReuse && !extractor.invalidRex && !extractor.invalidJoin {
+	if recoveredWithPortableExtraction && !nativeStream.authoritativeCommandError && !containsScalarExpression(expression) && !extractor.aliasJoinActive && !extractor.invalidStatsOption && !extractor.invalidStatsAliasReuse && !extractor.invalidRex && !extractor.invalidJoin {
 		allErrors = nil
 		// The regex recovery cannot vouch for the syntax the grammar rejected.
 		incomplete = true
@@ -2518,29 +2539,30 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 	}
 	warnings = append(warnings, dataflowWarnings...)
 	result = &ParseResult{
-		Dataflow:                 dataflow,
-		ExpressionIncomplete:     incomplete,
-		Warnings:                 warnings,
-		Conditions:               conditions,
-		Expression:               expression,
-		GroupByFields:            extractor.groupByFields,
-		Aggregations:             extractor.aggregations,
-		ComputedFields:           extractor.computedFields,
-		computedFieldStages:      extractor.computedFieldStages,
-		computedFieldActive:      extractor.computedFieldActive,
-		computedFieldRenamed:     extractor.computedFieldRenamed,
-		opaqueStatsStage:         extractor.opaqueStatsStage,
-		hasOpaqueStatsStage:      extractor.opaqueStatsStage >= 0,
-		invalidStatsOption:       extractor.invalidStatsOption,
-		invalidStatsAliasReuse:   extractor.invalidStatsAliasReuse,
-		invalidStreamstatsOption: extractor.invalidStreamstatsOption,
-		invalidRex:               extractor.invalidRex,
-		currentOutputFields:      extractor.currentOutputFields,
-		FieldAliases:             extractor.fieldAliases,
-		Commands:                 extractor.commands,
-		Joins:                    extractor.joins,
-		Subsearches:              extractor.subsearches,
-		Errors:                   allErrors,
+		Dataflow:                  dataflow,
+		ExpressionIncomplete:      incomplete,
+		Warnings:                  warnings,
+		Conditions:                conditions,
+		Expression:                expression,
+		GroupByFields:             extractor.groupByFields,
+		Aggregations:              extractor.aggregations,
+		ComputedFields:            extractor.computedFields,
+		computedFieldStages:       extractor.computedFieldStages,
+		computedFieldActive:       extractor.computedFieldActive,
+		computedFieldRenamed:      extractor.computedFieldRenamed,
+		opaqueStatsStage:          extractor.opaqueStatsStage,
+		hasOpaqueStatsStage:       extractor.opaqueStatsStage >= 0,
+		invalidStatsOption:        extractor.invalidStatsOption,
+		invalidStatsAliasReuse:    extractor.invalidStatsAliasReuse,
+		invalidStreamstatsOption:  extractor.invalidStreamstatsOption,
+		invalidRex:                extractor.invalidRex,
+		currentOutputFields:       extractor.currentOutputFields,
+		FieldAliases:              extractor.fieldAliases,
+		Commands:                  extractor.commands,
+		Joins:                     extractor.joins,
+		Subsearches:               extractor.subsearches,
+		Errors:                    allErrors,
+		authoritativeCommandError: nativeStream.authoritativeCommandError,
 	}
 	return finalizeSPLDataflowResult(result, budget)
 }
@@ -2549,6 +2571,9 @@ func (e *conditionExtractor) EnterPipelineStage(ctx *PipelineStageContext) {
 	if e.ownsDataflow(ctx) {
 		e.currentStage = e.nextStage
 		e.stageNumbers[ctx] = e.currentStage
+		if cachedMakeresults(ctx) != nil {
+			e.commands = append(e.commands, "makeresults")
+		}
 		if splRegexCommandStage(ctx, e.budget) {
 			e.commands = append(e.commands, "regex")
 		}
@@ -2669,7 +2694,7 @@ func (e *conditionExtractor) EnterSubsearch(ctx *SubsearchContext) {
 			if _, canonical := e.canonicalChildren[ctx]; !canonical {
 				e.canonicalChildren[ctx] = "subsearches/" + strconv.Itoa(len(e.subsearches))
 			}
-			e.subsearches = append(e.subsearches, extractConditionsInternal(subText, e.budget))
+			e.subsearches = append(e.subsearches, extractChildConditionsInternal(subText, e.budget))
 		}
 	}
 	e.enterDataflowOwner(ctx)
@@ -2764,7 +2789,7 @@ func (e *conditionExtractor) EnterJoinCommand(ctx *JoinCommandContext) {
 		e.canonicalChildren[ctx.Subsearch().(*SubsearchContext)] = "joins/" + strconv.Itoa(len(e.joins))
 		subText := e.extractSubsearchText(ctx.Subsearch().(*SubsearchContext))
 		if subText != "" {
-			info.Subsearch = extractConditionsInternal(subText, e.budget)
+			info.Subsearch = extractChildConditionsInternal(subText, e.budget)
 			if !aliasClause {
 				info.ExposedFields = deriveExposedFields(info.Subsearch, info.JoinFields, e.budget)
 			}
@@ -2791,7 +2816,7 @@ func (e *conditionExtractor) EnterAppendCommand(ctx *AppendCommandContext) {
 		e.canonicalChildren[ctx.Subsearch().(*SubsearchContext)] = "joins/" + strconv.Itoa(len(e.joins))
 		subText := e.extractSubsearchText(ctx.Subsearch().(*SubsearchContext))
 		if subText != "" {
-			info.Subsearch = extractConditionsInternal(subText, e.budget)
+			info.Subsearch = extractChildConditionsInternal(subText, e.budget)
 			info.ExposedFields = deriveExposedFields(info.Subsearch, nil, e.budget)
 		}
 	}
@@ -4752,7 +4777,7 @@ func startsWithDigit(s string) bool {
 // EnterBareWord extracts fulltext search terms, preserving their authored case
 // and wildcard patterns in the same representation as quoted keywords.
 func (e *conditionExtractor) EnterBareWord(ctx *BareWordContext) {
-	if e.conditionSources[ctx].suppressed {
+	if e.conditionSources[ctx].suppressed || makeresultsOwnsNode(ctx, e.budget) {
 		return
 	}
 	// Skip inside subsearches
@@ -4818,6 +4843,9 @@ func (e *conditionExtractor) EnterCondition(ctx *ConditionContext) {
 	}
 	for parent := ctx.GetParent(); parent != nil; parent = parent.GetParent() {
 		if stage, ok := parent.(IPipelineStageContext); ok {
+			if cachedMakeresults(stage) != nil {
+				return
+			}
 			if _, recognized := splAddtotalsStage(stage, e.budget); recognized {
 				return // Command options and field selectors are not search predicates.
 			}
@@ -5682,6 +5710,9 @@ func classifyStageWithBudget(stage IPipelineStageContext, budget *parseBudget) s
 	}
 	if splRegexCommandStage(stage, budget) {
 		return "regex"
+	}
+	if cachedMakeresults(stage) != nil {
+		return "generic"
 	}
 	if search := stage.SearchCommand(); search != nil {
 		// Search is implied only in the first stage; a later command

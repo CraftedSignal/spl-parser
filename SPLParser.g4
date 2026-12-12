@@ -277,6 +277,7 @@ query
 // search condition on a field named "where". Explicit search keeps field roles.
 // A single stage in the pipeline
 pipelineStage
+@after {analyzeMakeresultsStage(p, $ctx)}
     : whereCommand
     | searchCommand
     | evalCommand
