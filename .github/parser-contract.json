@@ -1,6 +1,10 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "language": "spl",
+  "go_modules": [
+    "go.mod",
+    "cmd/generated-corpus/go.mod"
+  ],
   "evidence_files": {
     "semantic_boolean_conformance_test.go": "3161a7f82904581b20db62ebfd7deb0a9011a7db9c6b99663ececc3d4801cef4",
     "README.md": "1e369466bbae4d702e1a05da23d03ade6bdd44ed5943fb4619d047b1740b08c6",
@@ -8,7 +12,7 @@
     "limits_test.go": "7454c8623fe4bd1ec4526d68bedea990e95339b526d919cd447e5330ad452800",
     "PARSING_LIMITS.md": "dd4ee7b994272a27cc762157ac4c16cac134beef5b6842f85adb375a3e453029",
     "docs/FUZZING.md": "f16fc1b9100313b2eebeb9e304d1b54400cb877e5df23c90cb4cff73ad05c5fe",
-    ".github/workflows/fuzz.yml": "a15e47a7ce3e3e0a373e10d5ce67c56a99fe4a139859089452a8e85339dd9a9e",
+    ".github/workflows/fuzz.yml": "35d1fa790e18faa9c1423ca050a4a6661c03b0aa889e719e5a5abf3652f48e19",
     "search_precedence_test.go": "e1f761a63b06efb966e071f1a8687cf444abf983f083f5bbe9b6145065b2ffcc",
     "predicate_recovery_completeness_test.go": "6c30270ad8e884b329d9a94ac9511b929da6e300456212527101f3cadac192a5",
     "malformed_not_test.go": "182b41c7e35e5a0c6dedd8caaaa7076ebb8c77ba34311c6f91fce1958866a900",
