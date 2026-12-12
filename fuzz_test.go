@@ -434,6 +434,9 @@ func TestConditionCompleteness(t *testing.T) {
 // These are shared across all fuzz targets so the fuzzer can discover
 // interesting mutations from any of them.
 var fuzzSeeds = []string{
+	// Bounded stats alias validation and malformed native recovery.
+	`index=x | stats first(host) AS site, first(host) AS report | where report="x"`,
+	`index=x | stats first(host) AS site, first(host) AS`,
 	// === Basic field=value ===
 	`index=main`,
 	`index=main status=200`,

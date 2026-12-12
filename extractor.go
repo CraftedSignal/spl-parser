@@ -98,6 +98,7 @@ type ParseResult struct {
 	opaqueStatsStage         int
 	hasOpaqueStatsStage      bool
 	invalidStatsOption       bool
+	invalidStatsAliasReuse   bool
 	invalidStreamstatsOption bool
 	invalidRex               bool
 	currentOutputFields      map[string]bool // Proven final fields after the latest opaque stats stage
@@ -238,6 +239,7 @@ type conditionExtractor struct {
 	unsupportedCaseModifier     bool
 	incompleteSearchTerm        bool
 	invalidStatsOption          bool
+	invalidStatsAliasReuse      bool
 	invalidStreamstatsOption    bool
 	invalidRex                  bool
 	unsupportedStreamstatsReset bool
@@ -2360,6 +2362,9 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 	// graph that would fail with a misleading source-association error.
 	for _, child := range extractor.subsearches {
 		budget.step()
+		if child != nil && child.invalidStatsAliasReuse && !extractor.invalidStatsAliasReuse {
+			extractor.invalidStatsAliasReuse = true
+		}
 		if child != nil && child.invalidRex && !extractor.invalidRex {
 			extractor.invalidRex = true
 			extractor.errors = append(extractor.errors, "invalid or unsupported rex in subsearch")
@@ -2403,7 +2408,7 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		rawConditions = append(rawConditions, condition)
 	}
 	unsupportedSearchOperand := hasUnsupportedSearchOperand(tree, budget)
-	incomplete := extractor.incompleteSearchTerm || unsupportedSearchOperand || unparsed || extractor.unsupportedIndexTimeSearch || extractor.unsupportedCaseModifier || extractor.invalidStatsOption || extractor.invalidRex || extractor.unsupportedStreamstatsReset || hasRootPredicateSyntaxDiagnostic(tree, lexerErrors, parserErrors)
+	incomplete := extractor.incompleteSearchTerm || unsupportedSearchOperand || unparsed || extractor.unsupportedIndexTimeSearch || extractor.unsupportedCaseModifier || extractor.invalidStatsOption || extractor.invalidStatsAliasReuse || extractor.invalidRex || extractor.unsupportedStreamstatsReset || hasRootPredicateSyntaxDiagnostic(tree, lexerErrors, parserErrors)
 	var rawExpression *ConditionExpression
 	if !incomplete {
 		var missingAtom bool
@@ -2457,7 +2462,7 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		conditions, indexMap = deduplicateConditionsWithIndexMap(combined, budget)
 		expression = remapConditionExpression(expression, indexMap, budget)
 	}
-	if recoveredWithPortableExtraction && !containsScalarExpression(expression) && !extractor.aliasJoinActive && !extractor.invalidStatsOption && !extractor.invalidRex && !extractor.invalidJoin {
+	if recoveredWithPortableExtraction && !containsScalarExpression(expression) && !extractor.aliasJoinActive && !extractor.invalidStatsOption && !extractor.invalidStatsAliasReuse && !extractor.invalidRex && !extractor.invalidJoin {
 		allErrors = nil
 		// The regex recovery cannot vouch for the syntax the grammar rejected.
 		incomplete = true
@@ -2497,6 +2502,9 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		if extractor.invalidStatsOption {
 			warning = "boolean expression unavailable: invalid or unsupported aggregation option"
 		}
+		if extractor.invalidStatsAliasReuse {
+			warning = "boolean expression unavailable: invalid stats alias reuse"
+		}
 		if extractor.invalidRex {
 			warning = "boolean expression unavailable: invalid or unsupported rex"
 		}
@@ -2524,6 +2532,7 @@ func extractConditionsInternal(query string, budget *parseBudget) (result *Parse
 		opaqueStatsStage:         extractor.opaqueStatsStage,
 		hasOpaqueStatsStage:      extractor.opaqueStatsStage >= 0,
 		invalidStatsOption:       extractor.invalidStatsOption,
+		invalidStatsAliasReuse:   extractor.invalidStatsAliasReuse,
 		invalidStreamstatsOption: extractor.invalidStreamstatsOption,
 		invalidRex:               extractor.invalidRex,
 		currentOutputFields:      extractor.currentOutputFields,
@@ -3136,6 +3145,9 @@ func isCountShorthand(name string) bool {
 }
 
 func (e *conditionExtractor) statsFunctionOutputNameUnknown(ctx *StatsFunctionContext) bool {
+	if stats, ok := ctx.GetParent().(*StatsCommandContext); ok && stats.GetInvalidAliasReuse() {
+		return true
+	}
 	if implicitWildcardStatsFunction(ctx, e.budget) {
 		return true
 	}
@@ -3939,6 +3951,9 @@ func fromCommandHasErrorNode(node antlr.Tree, budget *parseBudget) bool {
 func (e *conditionExtractor) EnterStatsCommand(ctx *StatsCommandContext) {
 	if !e.ownsDataflow(ctx) {
 		return
+	}
+	if ctx.GetInvalidAliasReuse() {
+		e.invalidStatsAliasReuse = true
 	}
 	byToken := -1
 	if ctx.BY() != nil {

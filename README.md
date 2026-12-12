@@ -255,6 +255,21 @@ consumers interpreting the pipeline need to use that source as well as the
 aggregate bindings. Unknown or invalid option forms are not treated as a
 fully parsed stage.
 
+`stats` rejects assigning the same authored calculation two distinct explicit
+aliases in one stage, such as `stats first(host) AS site, first(host) AS report`,
+following Splunk's [stats renaming restriction](https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference/9.4/search-commands/stats#renaming-fields).
+The diagnostic is shared by native parsing, extraction, semantic conversion,
+and stage classification. Extraction withholds the complete expression and
+dataflow graph; invalid-stage aggregation records retain `AuthoredAlias` without
+asserting `Column` or binding IDs. Later valid stage metadata remains available.
+This bounded check compares native argument token streams after existing public
+normalization (including `==` to `=`), folding only the function name's case.
+Argument token boundaries, text, quotes and case remain distinct; decoded aliases
+are case-sensitive. It does not equate shorthand (`count` and `count()`), function synonyms, or
+different quoted/eval spellings. Distinct functions, arguments, stages and child
+queries remain independent. This restriction is not applied to `eventstats` or
+`streamstats` and does not establish backend execution equivalence.
+
 `streamstats` accepts `current`, `global`, `allnum`, and `reset_on_change`
 Boolean options, an integer `window`, and a time-span `time_window` in its
 recognized option positions, including after a `BY` clause. Unknown or
