@@ -1,6 +1,7 @@
 package spl
 
 import (
+	"context"
 	"math/rand"
 	"strings"
 	"testing"
@@ -33,6 +34,22 @@ func FuzzSPLParser(f *testing.F) {
 		}
 		if fuzzResultHasRecoveredParserPanic(result) {
 			t.Fatalf("unexpected recovered parser panic for %q: %+v", query, result)
+		}
+
+		// AnalyzeQuery repeats shared extraction/dataflow, then converts the
+		// semantic root and children; extraction alone does not reach that pass.
+		semantic := AnalyzeQuery(query)
+		if semantic == nil {
+			t.Fatal("AnalyzeQuery returned nil")
+		}
+		if fuzzSemanticHasRecoveredParserPanic(semantic) {
+			t.Fatalf("unexpected recovered semantic panic for %q: %+v", query, semantic)
+		}
+
+		// Classification independently normalizes and parses the pipeline.
+		// Grammar rejection may return nil stages without an error.
+		if _, err := ClassifyPipelineStagesContext(context.Background(), query); fuzzErrorHasRecoveredParserPanic(err) {
+			t.Fatalf("unexpected recovered classifier panic for %q: %v", query, err)
 		}
 
 		// Conditions should be a valid slice (even if empty)
