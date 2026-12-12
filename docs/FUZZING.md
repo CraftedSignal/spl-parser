@@ -8,6 +8,27 @@ release checks are unchanged.
 
 Targets: `FuzzSPLParser`.
 
+Each bounded, nonempty input in that callback reaches `ExtractConditions`,
+`AnalyzeQuery`, and `ClassifyPipelineStagesContext(context.Background(), query)`.
+Extraction already includes native parsing and dataflow. Semantic analysis repeats
+that shared work and additionally converts the root, joins and direct subsearches;
+classification independently normalizes and parses the pipeline and maps ordered
+stage source text. Existing seeds include joins, append/direct subsearches,
+generated sources and varied stages; no additional target or input budget is added.
+
+The callback retains extraction slice/condition checks, rejects nil extraction or
+semantic roots, and fails on reserved `parser panic: ` diagnostic prefixes in
+extraction/semantic roots and recursive child results or in the classifier error.
+Malformed syntax, cancellation and resource rejection remain ordinary outcomes;
+classification may return nil stages with no error on grammar rejection. The
+`TestFuzzDetectorRejectsRecoveredParserPanic`,
+`TestFuzzDetectorRejectsRecoveredSemanticPanic` and
+`TestFuzzDetectorRejectsRecoveredClassifierPanic` controls inject actual public
+recovery through a panicking context; child controls project the recovered result
+through nested child edges. The corresponding expected-failure controls accept
+ordinary rejection and marker text echoed inside a diagnostic. These are bounded
+robustness checks, not backend execution or hard resource-isolation evidence.
+
 Go 1.26.12 includes the fix for the fuzz coordinator race that could report a
 false `context deadline exceeded` when `-fuzztime` expires
 ([Go issue #75804](https://github.com/golang/go/issues/75804)).
