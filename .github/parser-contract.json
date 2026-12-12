@@ -17,14 +17,14 @@
     "predicate_recovery_completeness_test.go": "6c30270ad8e884b329d9a94ac9511b929da6e300456212527101f3cadac192a5",
     "malformed_not_test.go": "182b41c7e35e5a0c6dedd8caaaa7076ebb8c77ba34311c6f91fce1958866a900",
     "fallback_completeness_test.go": "970e6df5b964d14f52c5b28f4817cda8c561bf33b2c885fa7a56bb35885ffc2a",
-    "fuzz_recovery_test.go": "463cb0ab9632a916b92c1e537e3bca065bea99c687df51b3587e2dd033f356a9",
+    "fuzz_recovery_test.go": "ece1a3c2cd13f1c34f172f00c8ba95b7b0be80432a43bc082d93e4c5f7d43382",
     "fuzz_test.go": "e76330b18f8e22648ed4e59479b78ffa9ef922beecaa36dc184f30c584f60494",
     "stats_alias_reuse_test.go": "7b29843a3ef5cad7ec32912c5c7ee33680d281c914d0b497efec07d999105387",
     "generic_stage_dataflow_test.go": "81879f783490d0200375f0a90e4af3c3c0a9c6dfa1e5600e3df4619780b471b9",
     "makeresults_dataflow_test.go": "d34623c0a1e05a81e200572c0cb0be7de9d5c2a35e8bad6a88319446626a8a80",
     "makeresults_finite_test.go": "f46114f508882cfbca5d2a739bfda0f3bf48f1b3bace40833ebec1b807b769f3",
     "testdata/makeresults-static-expectations.json": "9683399196026efd81b9148e25e8a20f04f11ffb03f3e015f220bb89dd90314b",
-    "structured_stress_test.go": "74ab80f6cc592a764a4003f7083f13d6f6750d3a291ef30e5f44461fda05f590",
+    "structured_stress_test.go": "4a01436ca93c9395871170006fcb2e87e3023aea1167c7a79ed9c3f6453dca1f",
     "structured_smoke_test.go": "21d820733340f63b5ec2f7063c99e1445e83bfab98cdb1c1a862c13ba3d31608"
   },
   "capabilities": [
@@ -284,6 +284,11 @@
           "path": "structured_stress_test.go",
           "symbol": "TestStructuredStressSeed",
           "what_it_asserts": "Fixed default and signed replay seed parsing reject invalid/overflow overrides."
+        },
+        {
+          "path": "structured_stress_test.go",
+          "symbol": "TestSPLRobustnessCheckerPreservesNestedDiagnostics",
+          "what_it_asserts": "The shared error retains the actual reserved diagnostic from real public recovered extraction/semantic results projected through both direct and join child edges."
         }
       ],
       "evidence_strength": [

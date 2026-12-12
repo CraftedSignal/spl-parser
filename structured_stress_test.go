@@ -39,20 +39,45 @@ func TestSPLRobustnessCheckerRejectsDamage(t *testing.T) {
 	}
 }
 
+func TestSPLRobustnessCheckerPreservesNestedDiagnostics(t *testing.T) {
+	recovered := ExtractConditionsContext(panicDeadlineContext{context.Background()}, `x=1`)
+	semanticPanic := AnalyzeQueryContext(panicDeadlineContext{context.Background()}, `x=1`)
+	if recovered == nil || len(recovered.Errors) == 0 || semanticPanic == nil || len(semanticPanic.Errors) == 0 {
+		t.Fatal("public recovery did not produce diagnostic")
+	}
+	for name, tc := range map[string]struct {
+		parsed     *ParseResult
+		semantic   *SemanticQuery
+		diagnostic string
+	}{
+		"extraction_direct": {&ParseResult{Conditions: []Condition{}, Subsearches: []*ParseResult{nil, recovered}}, &SemanticQuery{}, recovered.Errors[0]},
+		"extraction_join":   {&ParseResult{Conditions: []Condition{}, Joins: []JoinInfo{{}, {Subsearch: recovered}}}, &SemanticQuery{}, recovered.Errors[0]},
+		"semantic_direct":   {&ParseResult{Conditions: []Condition{}}, &SemanticQuery{Subsearches: []*SemanticQuery{nil, semanticPanic}}, semanticPanic.Errors[0]},
+		"semantic_join":     {&ParseResult{Conditions: []Condition{}}, &SemanticQuery{Joins: []SemanticJoin{{}, {Subquery: semanticPanic}}}, semanticPanic.Errors[0]},
+	} {
+		t.Run(name, func(t *testing.T) {
+			err := splRobustnessError(`x=1`, tc.parsed, tc.semantic, nil)
+			if err == nil || !strings.Contains(err.Error(), tc.diagnostic) {
+				t.Fatalf("original child diagnostic %q missing from error: %v", tc.diagnostic, err)
+			}
+		})
+	}
+}
+
 // The native callback owns its 1..10000-byte bound. Explicit empty and long
 // controls still call every API, without imposing native-only slice guarantees.
 func splRobustnessError(query string, parsed *ParseResult, semantic *SemanticQuery, classifier error) error {
 	if parsed == nil {
 		return fmt.Errorf("ExtractConditions returned nil")
 	}
-	if fuzzResultHasRecoveredParserPanic(parsed) {
-		return fmt.Errorf("recovered extraction panic: %+v", parsed)
+	if diagnostic := fuzzResultRecoveredParserPanic(parsed); diagnostic != "" {
+		return fmt.Errorf("recovered extraction panic: %s", diagnostic)
 	}
 	if semantic == nil {
 		return fmt.Errorf("AnalyzeQuery returned nil")
 	}
-	if fuzzSemanticHasRecoveredParserPanic(semantic) {
-		return fmt.Errorf("recovered semantic panic: %+v", semantic)
+	if diagnostic := fuzzSemanticRecoveredParserPanic(semantic); diagnostic != "" {
+		return fmt.Errorf("recovered semantic panic: %s", diagnostic)
 	}
 	if fuzzErrorHasRecoveredParserPanic(classifier) {
 		return fmt.Errorf("recovered classifier panic: %w", classifier)
