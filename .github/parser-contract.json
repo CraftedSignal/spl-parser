@@ -2,18 +2,22 @@
   "schema_version": 1,
   "language": "spl",
   "evidence_files": {
-    "semantic_boolean_conformance_test.go": "5e763fd83d227a8b2ebeb377a4cc886f895bfcc7e6f14a330f533d12db799a1c",
+    "semantic_boolean_conformance_test.go": "3161a7f82904581b20db62ebfd7deb0a9011a7db9c6b99663ececc3d4801cef4",
     "README.md": "1e369466bbae4d702e1a05da23d03ade6bdd44ed5943fb4619d047b1740b08c6",
     "unknown_command_completeness_test.go": "2579096d2042dea182407b00eb210a96e93a7581f51f465ebfdaed41f35a922d",
     "limits_test.go": "7454c8623fe4bd1ec4526d68bedea990e95339b526d919cd447e5330ad452800",
     "PARSING_LIMITS.md": "dd4ee7b994272a27cc762157ac4c16cac134beef5b6842f85adb375a3e453029",
     "docs/FUZZING.md": "f16fc1b9100313b2eebeb9e304d1b54400cb877e5df23c90cb4cff73ad05c5fe",
-    ".github/workflows/fuzz.yml": "a15e47a7ce3e3e0a373e10d5ce67c56a99fe4a139859089452a8e85339dd9a9e"
+    ".github/workflows/fuzz.yml": "a15e47a7ce3e3e0a373e10d5ce67c56a99fe4a139859089452a8e85339dd9a9e",
+    "search_precedence_test.go": "e1f761a63b06efb966e071f1a8687cf444abf983f083f5bbe9b6145065b2ffcc",
+    "predicate_recovery_completeness_test.go": "6c30270ad8e884b329d9a94ac9511b929da6e300456212527101f3cadac192a5",
+    "malformed_not_test.go": "182b41c7e35e5a0c6dedd8caaaa7076ebb8c77ba34311c6f91fce1958866a900",
+    "fallback_completeness_test.go": "970e6df5b964d14f52c5b28f4817cda8c561bf33b2c885fa7a56bb35885ffc2a"
   },
   "capabilities": [
     {
       "id": "spl.boolean-literals",
-      "contract": "Fully grouped where equality preserves Boolean meaning, exact case-sensitive strings and literal wildcard characters in the declared finite domain.",
+      "contract": "Grouped WHERE equality preserves Boolean meaning, exact case-sensitive strings and literal wildcard characters; bounded SEARCH predicates preserve grouping and distinguish NOT equality from != for missing fields.",
       "declared_status": "supported",
       "doc_ref": "README.md:130-170",
       "evidence": [
@@ -26,12 +30,32 @@
           "path": "semantic_boolean_conformance_test.go",
           "symbol": "TestSPLBooleanOracleRejectsDamage",
           "what_it_asserts": "Damaged branches, predicates, references and typed literals fail strict evaluators."
+        },
+        {
+          "path": "search_precedence_test.go",
+          "symbol": "TestSearchBooleanPrecedence",
+          "what_it_asserts": "Exhausts ten independent SEARCH formulas over sixteen present-field assignments in bare, explicit root search and pipe search placements."
+        },
+        {
+          "path": "semantic_boolean_conformance_test.go",
+          "symbol": "TestSPLSearchMissingFieldConformance",
+          "what_it_asserts": "Two guarded SEARCH predicates, three placements and four APIs preserve exact operators, negation, search context and typed leaves against independently authored six-event missing/present scalar-string truth masks."
+        },
+        {
+          "path": "semantic_boolean_conformance_test.go",
+          "symbol": "TestSPLSearchMissingFieldOracleRejectsWrongMasks",
+          "what_it_asserts": "Swapped missing-field masks and collapsing != into NOT equality fail both raw and semantic truth checks."
+        },
+        {
+          "path": "semantic_boolean_conformance_test.go",
+          "symbol": "TestSPLSearchMissingFieldOracleRejectsDamage",
+          "what_it_asserts": "Changed operators, negation, context, fields and typed literals fail strict SEARCH evaluators."
         }
       ],
       "evidence_strength": [
         "semantic"
       ],
-      "remaining_gap": "This domain excludes missing/null/multivalue/numeric/computed operands and search precedence; those require their own contracts."
+      "remaining_gap": "Missing-field evidence is limited to guarded exact SEARCH string equality negation and inequality. Null, multivalue, numeric/coercion, computed operands, regex and XOR execution remain outside this domain; no live Splunk or whole-backend execution equivalence is claimed."
     },
     {
       "id": "spl.stage-lineage",
@@ -52,7 +76,7 @@
     },
     {
       "id": "spl.incomplete",
-      "contract": "Unknown command stages withhold complete expressions while preserving best-effort typed sibling predicates and nested-query diagnostics.",
+      "contract": "Unknown stages and malformed predicate recovery withhold complete expressions while preserving best-effort typed sibling predicates and nested-query diagnostics.",
       "declared_status": "partial",
       "doc_ref": "README.md:137-165; README.md:215-231",
       "evidence": [
@@ -65,12 +89,32 @@
           "path": "unknown_command_completeness_test.go",
           "symbol": "TestUnknownNestedPipelineCommandIsIncomplete",
           "what_it_asserts": "Nested unknown stages retain independent incomplete subquery analysis."
+        },
+        {
+          "path": "predicate_recovery_completeness_test.go",
+          "symbol": "TestPredicateLexerRecoveryMarksExpressionIncompleteAcrossPublicAPIs",
+          "what_it_asserts": "Malformed predicate recovery withholds authoritative expressions across extraction/analysis and both context APIs."
+        },
+        {
+          "path": "malformed_not_test.go",
+          "symbol": "TestMalformedNOTRecoveryAcrossAPIs",
+          "what_it_asserts": "Damaged NOT recovery preserves incomplete state and best-effort data through public APIs."
+        },
+        {
+          "path": "malformed_not_test.go",
+          "symbol": "TestMalformedNOTSubsearchRecovery",
+          "what_it_asserts": "Subsearch recovery retains independent child ownership and incompleteness."
+        },
+        {
+          "path": "fallback_completeness_test.go",
+          "symbol": "TestRecoveredExtractionReportsWhatItMisses",
+          "what_it_asserts": "Recovered extraction explicitly reports incomplete predicate ownership instead of presenting a complete fallback root."
         }
       ],
       "evidence_strength": [
         "shape"
       ],
-      "remaining_gap": "Special command-local semantics, opaque scalar execution and full-pipeline result equivalence are outside this model."
+      "remaining_gap": "Unknown-stage, malformed predicate and NOT/subquery recovery have direct bounded evidence; special command-local execution and whole-pipeline event equivalence are outside this model."
     },
     {
       "id": "spl.syntax-commands",
