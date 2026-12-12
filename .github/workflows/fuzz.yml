@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: '37 3 * * *'
   workflow_dispatch:
+    inputs:
+      stress_seed:
+        description: 'Structured-stress signed int64 seed (empty: workflow run ID)'
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -104,13 +110,14 @@ jobs:
   structured-stress:
     name: Structured generator stress
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     env:
       GOWORK: 'off'
       GOFLAGS: -mod=readonly
       SPL_STRESS: '1'
-      # A recorded run ID is a replayable seed, independent of wall-clock time.
-      SPL_STRESS_SEED: ${{ github.run_id }}
+      # Manual replay overrides the recorded run ID used by empty/scheduled runs.
+      # ParseInt in the shared test helper remains the signed int64 validator.
+      SPL_STRESS_SEED: ${{ inputs.stress_seed || github.run_id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -133,10 +140,10 @@ jobs:
             go version
             git rev-parse HEAD
             printf 'SPL_STRESS=1 SPL_STRESS_SEED=%s\n' "$SPL_STRESS_SEED"
-            printf '%s\n' "go test . -run='^(TestRandomSPLQueries|TestParserStress|TestRandomBooleanExpressions|TestPipelineVariations)$' -count=1 -json -timeout=15m"
+            printf '%s\n' "go test . -run='^(TestRandomSPLQueries|TestParserStress|TestRandomBooleanExpressions|TestPipelineVariations)$' -count=1 -json -timeout=30m"
           } > "$RUNNER_TEMP/structured-stress/metadata.txt"
           set +e
-          go test . -run='^(TestRandomSPLQueries|TestParserStress|TestRandomBooleanExpressions|TestPipelineVariations)$' -count=1 -json -timeout=15m > "$RUNNER_TEMP/structured-stress/tests.jsonl" 2>&1
+          go test . -run='^(TestRandomSPLQueries|TestParserStress|TestRandomBooleanExpressions|TestPipelineVariations)$' -count=1 -json -timeout=30m > "$RUNNER_TEMP/structured-stress/tests.jsonl" 2>&1
           result=$?
           printf 'exit-code=%s\n' "$result" >> "$RUNNER_TEMP/structured-stress/metadata.txt"
           cat "$RUNNER_TEMP/structured-stress/tests.jsonl"

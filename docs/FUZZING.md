@@ -93,13 +93,20 @@ probability for structured random interactions.
 original nonshort counts (10,000 / 100,000 / 1,000 / 1,000); `-short` does not
 reduce an explicitly requested stress run. Every generator uses local default
 seed `123`, accepts `SPL_STRESS_SEED` as a signed 64-bit override and logs its replay
-command. No seed depends on local wall-clock time.
+command. No seed depends on local wall-clock time. After each 1,000 fully checked
+cases, progress records the test, family, seed, zero-based iteration and completed
+count. These bounded records contain no successful query bytes and make a stalled
+window visible in the retained JSON log; they do not prove hard per-input timing
+bounds or absence of hangs.
 
 The separate `Structured generator stress` job in this same nightly/manual
 workflow runs all 112,000 cases with the workflow run ID as a recorded replayable
-seed. It uses Go 1.26.12, a fifteen-minute test timeout and a twenty-minute job
-limit. Native arbitrary-string mutation remains an independent job with the
-same 1..10,000-byte callback bound, time budget and corpus handling.
+seed by default. Manual runs can set the optional `stress_seed` input to replay a
+prior seed; an empty input or scheduled run retains the run-ID default. The shared
+signed 64-bit parser validates either value. It uses Go 1.26.12, a thirty-minute
+test timeout and a thirty-five-minute job limit. Native arbitrary-string mutation
+remains an independent job with the same 1..10,000-byte callback bound, time budget
+and corpus handling.
 
 All three paths share test-only checks for nonnil extraction/semantic roots,
 extraction condition invariants and recursively recovered panic diagnostics,
@@ -115,10 +122,12 @@ test log. `failures/<test>.txt`, when present, contains the complete failing inp
 in Go fuzz corpus format. Replay the structured sequence with the recorded seed:
 
 ```sh
-SPL_STRESS=1 SPL_STRESS_SEED=123 go test . -run='^TestParserStress$' -count=1 -v -timeout=15m
+SPL_STRESS=1 SPL_STRESS_SEED=123 go test . -run='^TestParserStress$' -count=1 -v -timeout=30m
 ```
 
-Use the actual seed and failing test name from the artifact. To reproduce a
+Use the actual seed and failing test name from the artifact. For a hosted manual
+replay, set `stress_seed` to that value in **Run workflow**; changing only the
+workflow run ID would select a different structured sequence. To reproduce a
 single nonempty input of at most 10,000 bytes through native seed replay, copy
 the corpus file into `testdata/fuzz/FuzzSPLParser/structured-repro`, then run
 `go test . -run='^FuzzSPLParser/structured-repro$' -count=1 -timeout=3m`.

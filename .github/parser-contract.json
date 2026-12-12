@@ -7,12 +7,12 @@
   ],
   "evidence_files": {
     "semantic_boolean_conformance_test.go": "3161a7f82904581b20db62ebfd7deb0a9011a7db9c6b99663ececc3d4801cef4",
-    "README.md": "fb9cd6066f0fc3fdecee03dec9e18441cad66699af8f8f1f54f5eede4a4be767",
+    "README.md": "25f55f2496d133540283379d7965df21b823f3f16ab9569967b8549527c01011",
     "unknown_command_completeness_test.go": "2579096d2042dea182407b00eb210a96e93a7581f51f465ebfdaed41f35a922d",
     "limits_test.go": "7454c8623fe4bd1ec4526d68bedea990e95339b526d919cd447e5330ad452800",
     "PARSING_LIMITS.md": "dd4ee7b994272a27cc762157ac4c16cac134beef5b6842f85adb375a3e453029",
-    "docs/FUZZING.md": "a1bb516cf176a077f83740a97ecaa771c1a846518f392c28deaaaae9fe9e540d",
-    ".github/workflows/fuzz.yml": "b0a541c7517c7879a434fd52574b3328d00c24551569e559a0265412f5d8c43a",
+    "docs/FUZZING.md": "b89447545c259216646ba0c28341010cddea5e0f90747ce8504d6deb9ff9e26e",
+    ".github/workflows/fuzz.yml": "d86caa7b7b4cc660c6b415e5055cb085d0db08728a38b1102d53777270ceee34",
     "search_precedence_test.go": "e1f761a63b06efb966e071f1a8687cf444abf983f083f5bbe9b6145065b2ffcc",
     "predicate_recovery_completeness_test.go": "6c30270ad8e884b329d9a94ac9511b929da6e300456212527101f3cadac192a5",
     "malformed_not_test.go": "182b41c7e35e5a0c6dedd8caaaa7076ebb8c77ba34311c6f91fce1958866a900",
@@ -24,7 +24,7 @@
     "makeresults_dataflow_test.go": "d34623c0a1e05a81e200572c0cb0be7de9d5c2a35e8bad6a88319446626a8a80",
     "makeresults_finite_test.go": "f46114f508882cfbca5d2a739bfda0f3bf48f1b3bace40833ebec1b807b769f3",
     "testdata/makeresults-static-expectations.json": "9683399196026efd81b9148e25e8a20f04f11ffb03f3e015f220bb89dd90314b",
-    "structured_stress_test.go": "4a01436ca93c9395871170006fcb2e87e3023aea1167c7a79ed9c3f6453dca1f",
+    "structured_stress_test.go": "1b56c1835f30140aed4e7b0ceae4a0a6240042c5585c4bf16f3eaa86de195741",
     "structured_smoke_test.go": "21d820733340f63b5ec2f7063c99e1445e83bfab98cdb1c1a862c13ba3d31608"
   },
   "capabilities": [
@@ -289,6 +289,11 @@
           "path": "structured_stress_test.go",
           "symbol": "TestSPLRobustnessCheckerPreservesNestedDiagnostics",
           "what_it_asserts": "The shared error retains the actual reserved diagnostic from real public recovered extraction/semantic results projected through both direct and join child edges."
+        },
+        {
+          "path": "structured_stress_test.go",
+          "symbol": "TestStructuredStressCompletedProgress",
+          "what_it_asserts": "Completed thousand-case boundaries retain exact test/family/seed/iteration/count fields while adjacent non-boundaries emit no checkpoint; no parser timing or no-hang claim."
         }
       ],
       "evidence_strength": [

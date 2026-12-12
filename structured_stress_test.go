@@ -162,6 +162,9 @@ func checkStructuredQuery(t *testing.T, seed int64, family string, iteration int
 		}
 		t.Fatal(evidence)
 	}
+	if checkpoint := splStressCheckpoint(t.Name(), family, seed, iteration); checkpoint != "" {
+		t.Log(checkpoint)
+	}
 }
 
 func TestStructuredStressSeed(t *testing.T) {
@@ -178,4 +181,32 @@ func TestStructuredStressSeed(t *testing.T) {
 			t.Fatalf("seed %q set=%v: got=%d err=%v", tc.text, tc.set, got, err)
 		}
 	}
+}
+
+func TestStructuredStressCompletedProgress(t *testing.T) {
+	for _, iteration := range []int{0, 998, 1000, 1998} {
+		if got := splStressCheckpoint("TestParserStress", "pipeline", 49039431279, iteration); got != "" {
+			t.Fatalf("non-boundary iteration %d logged progress: %q", iteration, got)
+		}
+	}
+	for _, tc := range []struct {
+		iteration int
+		want      string
+	}{
+		{999, "progress: test=TestParserStress family=pipeline seed=49039431279 iteration=999 completed=1000"},
+		{1999, "progress: test=TestParserStress family=pipeline seed=49039431279 iteration=1999 completed=2000"},
+	} {
+		if got := splStressCheckpoint("TestParserStress", "pipeline", 49039431279, tc.iteration); got != tc.want {
+			t.Fatalf("completed checkpoint lost replay/progress fields: got=%q want=%q", got, tc.want)
+		}
+	}
+}
+
+// Emit only after a fully checked case, once per thousand completions. No input
+// bytes or success-path file writes are needed to identify a stalled window.
+func splStressCheckpoint(testName, family string, seed int64, iteration int) string {
+	if (iteration+1)%1000 != 0 {
+		return ""
+	}
+	return fmt.Sprintf("progress: test=%s family=%s seed=%d iteration=%d completed=%d", testName, family, seed, iteration, iteration+1)
 }
