@@ -52,10 +52,11 @@ var splBooleanLiteralPairs = [][2]string{
 }
 
 type splBooleanFixture struct {
-	query    string
-	template splBooleanTemplate
-	fields   [3]string
-	values   [2]string // exact true and false event values
+	query              string
+	template           splBooleanTemplate
+	fields             [3]string
+	values             [2]string // exact true and false event values
+	searchHostOperator string    // nonempty selects the fixed SEARCH missing-field domain
 }
 
 func makeSPLBooleanFixture(template, fields, literal, format int) splBooleanFixture {
@@ -99,8 +100,15 @@ func checkSPLBooleanConditions(conditions []Condition, fixture splBooleanFixture
 			return fmt.Errorf("unexpected or duplicate predicate %q", condition.Field)
 		}
 		seen[condition.Field] = true
-		if condition.Operator != "=" || condition.Value != fixture.values[0] || condition.ValueReference != "" ||
-			condition.Context != PredicateEval || len(condition.Alternatives) != 0 || condition.IsComputed ||
+		operator, predicateContext := "=", PredicateEval
+		if fixture.searchHostOperator != "" {
+			predicateContext = PredicateSearch
+			if index == 1 {
+				operator = fixture.searchHostOperator
+			}
+		}
+		if condition.Operator != operator || condition.Value != fixture.values[0] || condition.ValueReference != "" ||
+			condition.Context != predicateContext || len(condition.Alternatives) != 0 || condition.IsComputed ||
 			condition.Negated != (fixture.template.negated&(1<<index) != 0) {
 			return fmt.Errorf("unexpected predicate: %+v", condition)
 		}
@@ -113,6 +121,9 @@ func checkSPLBooleanConditions(conditions []Condition, fixture splBooleanFixture
 }
 
 func splBooleanLeafTruth(condition Condition, fixture splBooleanFixture) (uint8, error) {
+	if fixture.searchHostOperator != "" {
+		return splSearchMissingLeafTruth(condition)
+	}
 	field := -1
 	for i := 0; i < fixture.template.fields; i++ {
 		if fixture.fields[i] == condition.Field {
@@ -396,5 +407,140 @@ func TestSPLBooleanOracleRejectsWrongMasks(t *testing.T) {
 			checkSPLBooleanSemantic(semantic.Expression, semantic.Conditions, fixture) == nil {
 			t.Fatalf("detector accepted grouping countercontrol %v", pair)
 		}
+	}
+}
+
+// Classic SPL SEARCH: NOT equality includes missing fields, whereas !=
+// requires presence. This domain contains only exact scalar strings and map
+// absence, not null, multivalue, numeric or computed values. Reference:
+// https://help.splunk.com/en/splunk-cloud-platform/search/search-reference/10.6/search-commands/search
+// (Using the NOT or != comparisons).
+var splSearchMissingCases = []struct {
+	name, predicate, operator string
+	negated, truth            uint8
+}{
+	{"not_equal", `NOT host="alpha"`, "=", 2, 0x22},
+	{"unequal", `host!="alpha"`, "!=", 0, 0x20},
+}
+
+// Bit n uses event n below. Each host state is paired with gate false/true;
+// the missing state is map absence, never an empty string. The masks above
+// are authored independently from the evaluator: only events 1 and 5 match
+// guarded NOT equality, and only event 5 matches guarded inequality.
+var splSearchMissingEvents = []map[string]string{
+	{"gate": "beta"},
+	{"gate": "alpha"},
+	{"gate": "beta", "host": "alpha"},
+	{"gate": "alpha", "host": "alpha"},
+	{"gate": "beta", "host": "beta"},
+	{"gate": "alpha", "host": "beta"},
+}
+
+func makeSPLSearchMissingFixture(test, placement int) splBooleanFixture {
+	entry := splSearchMissingCases[test]
+	return splBooleanFixture{
+		query:              []string{"", "search ", "| search "}[placement] + `gate="alpha" ` + entry.predicate,
+		template:           splBooleanTemplate{fields: 2, negated: entry.negated, truth: entry.truth},
+		fields:             [3]string{"gate", "host"},
+		values:             [2]string{"alpha", "beta"},
+		searchHostOperator: entry.operator,
+	}
+}
+
+func splSearchMissingLeafTruth(condition Condition) (uint8, error) {
+	if (condition.Field != "gate" && condition.Field != "host") ||
+		(condition.Operator != "=" && condition.Operator != "!=") ||
+		condition.Value != "alpha" || condition.Context != PredicateSearch {
+		return 0, fmt.Errorf("unsupported SEARCH predicate: %+v", condition)
+	}
+	var truth uint8
+	for assignment, event := range splSearchMissingEvents {
+		value, present := event[condition.Field]
+		matches := present && value == condition.Value
+		if condition.Operator == "!=" {
+			matches = present && value != condition.Value
+		}
+		if condition.Negated {
+			matches = !matches
+		}
+		if matches {
+			truth |= 1 << assignment
+		}
+	}
+	return truth, nil
+}
+
+// Collapsing != into NOT equality, losing search context or changing Boolean
+// grouping must fail across extraction/analysis and both context APIs.
+func TestSPLSearchMissingFieldConformance(t *testing.T) {
+	for test, entry := range splSearchMissingCases {
+		for placement := 0; placement < 3; placement++ {
+			t.Run(fmt.Sprintf("%s/placement%d", entry.name, placement), func(t *testing.T) {
+				assertSPLBooleanFixture(t, makeSPLSearchMissingFixture(test, placement), true)
+			})
+		}
+	}
+}
+
+func TestSPLSearchMissingFieldOracleRejectsWrongMasks(t *testing.T) {
+	for test, entry := range splSearchMissingCases {
+		fixture := makeSPLSearchMissingFixture(test, 0)
+		raw, semantic := ExtractConditions(fixture.query), AnalyzeQuery(fixture.query)
+		fixture.template.truth = splSearchMissingCases[1-test].truth
+		if err := checkSPLBooleanRaw(raw.Expression, raw.Conditions, fixture); err == nil || !strings.Contains(err.Error(), "truth =") {
+			t.Fatalf("%s raw accepted swapped missing-field mask: %v", entry.name, err)
+		}
+		if err := checkSPLBooleanSemantic(semantic.Expression, semantic.Conditions, fixture); err == nil || !strings.Contains(err.Error(), "truth =") {
+			t.Fatalf("%s semantic accepted swapped missing-field mask: %v", entry.name, err)
+		}
+	}
+	// Allow the collapsed leaf's representation so rejection must come from
+	// the independently authored truth mask, not the shape checks.
+	fixture := makeSPLSearchMissingFixture(1, 0)
+	fixture.searchHostOperator, fixture.template.negated = "=", 2
+	collapsed := makeSPLSearchMissingFixture(0, 0)
+	raw, semantic := ExtractConditions(collapsed.query), AnalyzeQuery(collapsed.query)
+	if err := checkSPLBooleanRaw(raw.Expression, raw.Conditions, fixture); err == nil || !strings.Contains(err.Error(), "truth =") {
+		t.Fatalf("raw accepted != collapsed into NOT equality: %v", err)
+	}
+	if err := checkSPLBooleanSemantic(semantic.Expression, semantic.Conditions, fixture); err == nil || !strings.Contains(err.Error(), "truth =") {
+		t.Fatalf("semantic accepted != collapsed into NOT equality: %v", err)
+	}
+}
+
+func TestSPLSearchMissingFieldOracleRejectsDamage(t *testing.T) {
+	fixture := makeSPLSearchMissingFixture(1, 0)
+	for name, damage := range map[string]func(*Condition){
+		"operator":             func(c *Condition) { c.Operator = "=" },
+		"unsupported_operator": func(c *Condition) { c.Operator = ">" },
+		"negation":             func(c *Condition) { c.Negated = true },
+		"context":              func(c *Condition) { c.Context = PredicateEval },
+		"field":                func(c *Condition) { c.Field = "other" },
+		"literal_type":         func(c *Condition) { c.RHS.Kind = OperandField },
+		"literal_value":        func(c *Condition) { c.RHS.Value = "beta" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			raw, semantic := ExtractConditions(fixture.query), AnalyzeQuery(fixture.query)
+			if err := checkSPLBooleanRaw(raw.Expression, raw.Conditions, fixture); err != nil {
+				t.Fatalf("undamaged raw: %v", err)
+			}
+			if err := checkSPLBooleanSemantic(semantic.Expression, semantic.Conditions, fixture); err != nil {
+				t.Fatalf("undamaged semantic: %v", err)
+			}
+			for i := range raw.Conditions {
+				if raw.Conditions[i].Field == "host" {
+					damage(&raw.Conditions[i])
+				}
+			}
+			for _, child := range semantic.Expression.Children {
+				if child.Condition != nil && child.Condition.Field == "host" {
+					damage(child.Condition)
+				}
+			}
+			if checkSPLBooleanRaw(raw.Expression, raw.Conditions, fixture) == nil ||
+				checkSPLBooleanSemantic(semantic.Expression, semantic.Conditions, fixture) == nil {
+				t.Fatal("detector accepted damaged SEARCH result")
+			}
+		})
 	}
 }
