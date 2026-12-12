@@ -19,7 +19,7 @@
     "fallback_completeness_test.go": "970e6df5b964d14f52c5b28f4817cda8c561bf33b2c885fa7a56bb35885ffc2a",
     "fuzz_recovery_test.go": "51824efbf6701f84925ce76ffc0ea8b8c99d44bd8ca56548d5cf3ad120a2b7d6",
     "fuzz_test.go": "de4a13704514b13623a8ca87f231622e9cfc28bbe9da38ceeb15db80d577015c",
-    "stats_alias_reuse_test.go": "7b136eb12920db1ca593b630cb4b59ebdc445599b5fa5e04aefbf57a66698bea"
+    "stats_alias_reuse_test.go": "7b29843a3ef5cad7ec32912c5c7ee33680d281c914d0b497efec07d999105387"
   },
   "capabilities": [
     {

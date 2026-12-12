@@ -135,6 +135,56 @@ func TestStatsAliasReuseNativeAndPublicAPIs(t *testing.T) {
 	}
 }
 
+func TestStatsAliasReuseIncludesEmptyExplicitAliases(t *testing.T) {
+	// Alias presence comes from AS syntax, not the decoded alias's length.
+	for _, tc := range []struct {
+		stage   string
+		aliases []string
+	}{
+		{`stats first(host) AS "", first(host) AS b`, []string{"", "b"}},
+		{`stats first(host) AS b, first(host) AS ""`, []string{"b", ""}},
+		{`stats count AS "", count AS b`, []string{"", "b"}},
+		{`stats count AS b, count AS ""`, []string{"b", ""}},
+	} {
+		t.Run(tc.stage, func(t *testing.T) {
+			query := `index=x | ` + tc.stage + ` | where b>0`
+			listener := &errorListener{}
+			parser := NewSPLParser(antlr.NewCommonTokenStream(NewSPLLexer(antlr.NewInputStream(query)), antlr.TokenDefaultChannel))
+			parser.RemoveErrorListeners()
+			parser.AddErrorListener(listener)
+			parser.Root()
+			if len(listener.errors) != 1 || !strings.Contains(listener.errors[0], "multiple distinct aliases") {
+				t.Fatalf("native parser ignored an empty explicit alias: %v", listener.errors)
+			}
+			assertClassifierSyntaxFailure(t, query)
+			for api, view := range statsAliasViews(t, query) {
+				assertStatsAliasRejected(t, view)
+				if len(view.Errors) != 1 || len(view.Aggregations) != 2 {
+					t.Fatalf("%s lost diagnostic/authored records: %+v", api, view)
+				}
+				for i, aggregation := range view.Aggregations {
+					if aggregation.AuthoredAlias != tc.aliases[i] || aggregation.Column != "" || aggregation.BindingID != "" || aggregation.StageID != "" {
+						t.Errorf("%s invalid empty/named alias output asserted: %+v", api, aggregation)
+					}
+					if _, exists := view.ComputedFields[tc.aliases[i]]; exists {
+						t.Errorf("%s invalid alias registered as computed: %+v", api, view.ComputedFields)
+					}
+				}
+			}
+		})
+	}
+	// Two empty aliases are the same decoded identity, outside this distinct-
+	// alias restriction. This asserts neither backend validity nor complete scope.
+	query := `index=x | stats first(host) AS "", first(host) AS ""`
+	for api, view := range statsAliasViews(t, query) {
+		for _, diagnostic := range view.Errors {
+			if strings.Contains(diagnostic, "multiple distinct aliases") {
+				t.Errorf("%s treated equal empty aliases as distinct: %+v", api, view)
+			}
+		}
+	}
+}
+
 func TestStatsAliasReusePreservesDistinctCalculations(t *testing.T) {
 	for _, tc := range []struct {
 		stage   string

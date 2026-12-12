@@ -25,6 +25,9 @@ func validateStatsAliasReuse(p *SPLParser, ctx IStatsCommandContext) bool {
 		if !ok || fn.IDENTIFIER() == nil || fn.AS() == nil || fn.GetStart() == nil || fn.GetStop() == nil {
 			continue
 		}
+		if fn.FieldName() == nil && fn.QUOTED_STRING() == nil {
+			continue // AS without an actual alias node is recovery, not an alias.
+		}
 		from, through := fn.GetStart().GetTokenIndex(), fn.GetStop().GetTokenIndex()
 		aliasAt := fn.AS().GetSymbol().GetTokenIndex()
 		if from < 0 || through < from || aliasAt <= from || aliasAt >= through {
@@ -55,9 +58,6 @@ func validateStatsAliasReuse(p *SPLParser, ctx IStatsCommandContext) bool {
 			calculation.WriteString(text)
 		}
 		alias := statsFunctionAuthoredAlias(fn, nil) // Entire token range charged above.
-		if alias == "" {
-			continue
-		}
 		key := calculation.String()
 		if previous, exists := aliases[key]; exists && previous != alias {
 			p.NotifyErrorListeners("stats calculation cannot have multiple distinct aliases", fn.AS().GetSymbol(), nil)
