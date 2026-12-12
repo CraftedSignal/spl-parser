@@ -7,23 +7,25 @@
   ],
   "evidence_files": {
     "semantic_boolean_conformance_test.go": "3161a7f82904581b20db62ebfd7deb0a9011a7db9c6b99663ececc3d4801cef4",
-    "README.md": "8fd8dbc6b03493f2fd692ef20cbab568db3038e67879f71e07dc10710ae6d433",
+    "README.md": "fb9cd6066f0fc3fdecee03dec9e18441cad66699af8f8f1f54f5eede4a4be767",
     "unknown_command_completeness_test.go": "2579096d2042dea182407b00eb210a96e93a7581f51f465ebfdaed41f35a922d",
     "limits_test.go": "7454c8623fe4bd1ec4526d68bedea990e95339b526d919cd447e5330ad452800",
     "PARSING_LIMITS.md": "dd4ee7b994272a27cc762157ac4c16cac134beef5b6842f85adb375a3e453029",
-    "docs/FUZZING.md": "728af1231ead06faa3854b088fe36a828f65f966f513cc212cbc485fc8b87cf5",
-    ".github/workflows/fuzz.yml": "35d1fa790e18faa9c1423ca050a4a6661c03b0aa889e719e5a5abf3652f48e19",
+    "docs/FUZZING.md": "a1bb516cf176a077f83740a97ecaa771c1a846518f392c28deaaaae9fe9e540d",
+    ".github/workflows/fuzz.yml": "b0a541c7517c7879a434fd52574b3328d00c24551569e559a0265412f5d8c43a",
     "search_precedence_test.go": "e1f761a63b06efb966e071f1a8687cf444abf983f083f5bbe9b6145065b2ffcc",
     "predicate_recovery_completeness_test.go": "6c30270ad8e884b329d9a94ac9511b929da6e300456212527101f3cadac192a5",
     "malformed_not_test.go": "182b41c7e35e5a0c6dedd8caaaa7076ebb8c77ba34311c6f91fce1958866a900",
     "fallback_completeness_test.go": "970e6df5b964d14f52c5b28f4817cda8c561bf33b2c885fa7a56bb35885ffc2a",
     "fuzz_recovery_test.go": "463cb0ab9632a916b92c1e537e3bca065bea99c687df51b3587e2dd033f356a9",
-    "fuzz_test.go": "2d2c12e0d29c32904d3fc46ab344b3e18e436e7e8d56b4f3d3e41505e850b252",
+    "fuzz_test.go": "e76330b18f8e22648ed4e59479b78ffa9ef922beecaa36dc184f30c584f60494",
     "stats_alias_reuse_test.go": "7b29843a3ef5cad7ec32912c5c7ee33680d281c914d0b497efec07d999105387",
     "generic_stage_dataflow_test.go": "81879f783490d0200375f0a90e4af3c3c0a9c6dfa1e5600e3df4619780b471b9",
     "makeresults_dataflow_test.go": "d34623c0a1e05a81e200572c0cb0be7de9d5c2a35e8bad6a88319446626a8a80",
     "makeresults_finite_test.go": "f46114f508882cfbca5d2a739bfda0f3bf48f1b3bace40833ebec1b807b769f3",
-    "testdata/makeresults-static-expectations.json": "9683399196026efd81b9148e25e8a20f04f11ffb03f3e015f220bb89dd90314b"
+    "testdata/makeresults-static-expectations.json": "9683399196026efd81b9148e25e8a20f04f11ffb03f3e015f220bb89dd90314b",
+    "structured_stress_test.go": "74ab80f6cc592a764a4003f7083f13d6f6750d3a291ef30e5f44461fda05f590",
+    "structured_smoke_test.go": "21d820733340f63b5ec2f7063c99e1445e83bfab98cdb1c1a862c13ba3d31608"
   },
   "capabilities": [
     {
@@ -214,7 +216,7 @@
     },
     {
       "id": "spl.automation",
-      "contract": "Ordinary tests exhaust the finite truth catalog; scheduled mutation remains for targets with non-enumerated input domains.",
+      "contract": "Ordinary tests exhaust the finite truth catalog and retain named deterministic generator recipe smoke; scheduled native mutation and explicit structured stress remain separate for non-enumerated interactions.",
       "declared_status": "supported",
       "doc_ref": "docs/FUZZING.md",
       "evidence": [
@@ -257,13 +259,38 @@
           "path": "fuzz_test.go",
           "symbol": "FuzzSPLParser",
           "what_it_asserts": "Each bounded input reaches extraction/shared native dataflow, semantic root/child conversion and independent context pipeline classification; reserved recovered-panic diagnostics fail mutation while existing bounds and extraction checks remain."
+        },
+        {
+          "path": "structured_smoke_test.go",
+          "symbol": "TestSPLStructuredSmoke",
+          "what_it_asserts": "Enumerates deduplicated named comparisons, command templates, finite edge/real-world skeletons, child routes and selected depth/order boundaries through shared robustness checks; does not exhaust interactions."
+        },
+        {
+          "path": "structured_smoke_test.go",
+          "symbol": "TestSPLStructuredSmokeAuthoredProperties",
+          "what_it_asserts": "Independently authored exact numeric-field predicates and rename/project ownership survive representative smoke queries."
+        },
+        {
+          "path": "structured_stress_test.go",
+          "symbol": "TestSPLRobustnessCheckerRejectsDamage",
+          "what_it_asserts": "Shared checker rejects nil roots, damaged extraction leaves and real public recovered panic results at extraction, semantic child and classifier channels."
+        },
+        {
+          "path": "structured_stress_test.go",
+          "symbol": "TestSPLRobustnessCheckerAllowsExpectedRejection",
+          "what_it_asserts": "Shared checker allows empty/malformed/over-native-cap API outcomes without imposing nonempty native slice invariants on explicit bounded controls."
+        },
+        {
+          "path": "structured_stress_test.go",
+          "symbol": "TestStructuredStressSeed",
+          "what_it_asserts": "Fixed default and signed replay seed parsing reject invalid/overflow overrides."
         }
       ],
       "evidence_strength": [
         "semantic",
         "robustness"
       ],
-      "remaining_gap": "Recovered internal panics are mutation failures; expected syntax, cancellation and limit diagnostics remain valid outcomes. Bounded mutation and representation checks do not prove backend execution equivalence or hard resource isolation."
+      "remaining_gap": "Recovered internal panics fail shared robustness checks; expected syntax, cancellation and limit diagnostics remain valid outcomes. Deterministic recipes do not exhaust cross-stage interactions or establish equal discovery probability to structured random stress. Bounded stress/mutation and representation checks do not prove backend execution equivalence or hard resource isolation."
     }
   ],
   "fuzz_targets": [

@@ -100,3 +100,52 @@ jobs:
           path: ${{ runner.temp }}/fuzz-artifact/
           if-no-files-found: error
           retention-days: 7
+
+  structured-stress:
+    name: Structured generator stress
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GOWORK: 'off'
+      GOFLAGS: -mod=readonly
+      SPL_STRESS: '1'
+      # A recorded run ID is a replayable seed, independent of wall-clock time.
+      SPL_STRESS_SEED: ${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - name: Isolate writable stress caches and evidence
+        run: |
+          {
+            echo "GOCACHE=$RUNNER_TEMP/stress-go-build"
+            echo "GOMODCACHE=$RUNNER_TEMP/stress-go-mod"
+            echo "SPL_STRESS_FAILURE_DIR=$RUNNER_TEMP/structured-stress/failures"
+          } >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/structured-stress"
+      - name: Run all 112000 structured cases
+        run: |
+          {
+            go version
+            git rev-parse HEAD
+            printf 'SPL_STRESS=1 SPL_STRESS_SEED=%s\n' "$SPL_STRESS_SEED"
+            printf '%s\n' "go test . -run='^(TestRandomSPLQueries|TestParserStress|TestRandomBooleanExpressions|TestPipelineVariations)$' -count=1 -json -timeout=15m"
+          } > "$RUNNER_TEMP/structured-stress/metadata.txt"
+          set +e
+          go test . -run='^(TestRandomSPLQueries|TestParserStress|TestRandomBooleanExpressions|TestPipelineVariations)$' -count=1 -json -timeout=15m > "$RUNNER_TEMP/structured-stress/tests.jsonl" 2>&1
+          result=$?
+          printf 'exit-code=%s\n' "$result" >> "$RUNNER_TEMP/structured-stress/metadata.txt"
+          cat "$RUNNER_TEMP/structured-stress/tests.jsonl"
+          exit "$result"
+      - name: Retain structured stress logs and complete failing inputs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: structured-stress-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/structured-stress/
+          if-no-files-found: error
+          retention-days: 7
