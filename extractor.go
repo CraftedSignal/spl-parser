@@ -2446,14 +2446,14 @@ func extractConditionsWithRole(query string, budget *parseBudget, child bool) (r
 		incomplete = true
 	} else if len(allErrors) > 0 && !extractor.opaqueXOR {
 		if !extractor.unsupportedIndexTimeSearch && !extractor.unsupportedCaseModifier {
-			if portableConditions := extractPortableSPLConditions(query, budget); len(portableConditions) > 0 {
+			if portableConditions := extractPortableSPLConditions(nativePredicateRecoverySource(query, tree, sourceMap, budget), budget); len(portableConditions) > 0 {
 				conditions = portableConditions
 				expression = nil
 				recoveredWithPortableExtraction = true
 			}
 		}
 	} else if len(conditions) == 0 && !containsScalarExpression(expression) && !extractor.unsupportedIndexTimeSearch && !extractor.unsupportedCaseModifier {
-		if portableConditions := extractPortableSPLConditions(query, budget); len(portableConditions) > 0 {
+		if portableConditions := extractPortableSPLConditions(nativePredicateRecoverySource(query, tree, sourceMap, budget), budget); len(portableConditions) > 0 {
 			conditions = portableConditions
 			expression = nil
 		}

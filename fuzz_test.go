@@ -434,6 +434,11 @@ func TestConditionCompleteness(t *testing.T) {
 // These are shared across all fuzz targets so the fuzzer can discover
 // interesting mutations from any of them.
 var fuzzSeeds = []string{
+	// Generated source decoding and bare-child portable recovery boundaries.
+	`| makeresults`,
+	`| makeresults format=json data="[{\"name\":null}]"`,
+	`| makeresults format=csv data="name\nAlice"`,
+	`index=x [makeresults annotate=true]`,
 	// Bounded stats alias validation and malformed native recovery.
 	`index=x | stats first(host) AS site, first(host) AS report | where report="x"`,
 	`index=x | stats first(host) AS site, first(host) AS`,

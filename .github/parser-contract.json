@@ -18,11 +18,11 @@
     "malformed_not_test.go": "182b41c7e35e5a0c6dedd8caaaa7076ebb8c77ba34311c6f91fce1958866a900",
     "fallback_completeness_test.go": "970e6df5b964d14f52c5b28f4817cda8c561bf33b2c885fa7a56bb35885ffc2a",
     "fuzz_recovery_test.go": "51824efbf6701f84925ce76ffc0ea8b8c99d44bd8ca56548d5cf3ad120a2b7d6",
-    "fuzz_test.go": "de4a13704514b13623a8ca87f231622e9cfc28bbe9da38ceeb15db80d577015c",
+    "fuzz_test.go": "22c85775478e7d44018fc1d5c32e09f0915f64365f1de4329670873f7a07356f",
     "stats_alias_reuse_test.go": "7b29843a3ef5cad7ec32912c5c7ee33680d281c914d0b497efec07d999105387",
     "generic_stage_dataflow_test.go": "81879f783490d0200375f0a90e4af3c3c0a9c6dfa1e5600e3df4619780b471b9",
-    "makeresults_dataflow_test.go": "86681b8ef3e5fb11b1f9c22e5fcdc2a158fac288533e23c018bf94bb1dd76b8b",
-    "makeresults_finite_test.go": "7347870d3ac0975bfa130c01e67764a96f57bb95b96b3b80137b8b379de21dbb",
+    "makeresults_dataflow_test.go": "2c9a4373d5cdfa4c28da55f25ae0f0412d158013d48695f2788d0000c3542204",
+    "makeresults_finite_test.go": "f46114f508882cfbca5d2a739bfda0f3bf48f1b3bace40833ebec1b807b769f3",
     "testdata/makeresults-static-expectations.json": "9683399196026efd81b9148e25e8a20f04f11ffb03f3e015f220bb89dd90314b"
   },
   "capabilities": [
@@ -93,6 +93,21 @@
           "path": "makeresults_dataflow_test.go",
           "symbol": "TestMakeresultsCancellationAndPayloadBudgets",
           "what_it_asserts": "Cancellation and shared work/output/nesting limits reject generated payload analysis without partial output."
+        },
+        {
+          "path": "makeresults_dataflow_test.go",
+          "symbol": "TestMakeresultsChildRecoveryNeverPromotesOptions",
+          "what_it_asserts": "Default/annotated/JSON/CSV sources in direct, append and join children never emit source-option predicates, with and without legitimate downstream WHERE conditions across four public JSON views."
+        },
+        {
+          "path": "makeresults_dataflow_test.go",
+          "symbol": "TestMakeresultsCSVHeaderAuthorityUsesConsumedRecord",
+          "what_it_asserts": "Actual consumed CSV header records remain unverified when quoted, including multiline and skipped blank-prefix LF/CRLF cases; ordinary supported headers preserve ownership."
+        },
+        {
+          "path": "makeresults_dataflow_test.go",
+          "symbol": "TestMakeresultsRecoveryProjectionPreservesMappedOwnership",
+          "what_it_asserts": "Cached native source ownership survives portable recovery across Unicode/==/comment normalization and embedded payload pipes/brackets while preserving real search lookalikes and authored source."
         }
       ],
       "evidence_strength": [

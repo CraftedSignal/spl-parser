@@ -95,6 +95,13 @@ func TestMakeresultsIndependentFiniteExpectations(t *testing.T) {
 						t.Fatal("missing local query graph")
 					}
 					stage := flow.Stages[0]
+					if tc.Expected.Kind == "generator" {
+						for _, condition := range target.Conditions {
+							if condition.PipeStage == stage.PipeStage {
+								t.Fatalf("generator command contents became predicates: %+v", condition)
+							}
+						}
+					}
 					if tc.Expected.Kind == "search" {
 						if stage.Command != "search" {
 							t.Fatalf("search reclassified: %+v", stage)
@@ -139,7 +146,9 @@ func TestMakeresultsIndependentFiniteExpectations(t *testing.T) {
 							t.Errorf("missing authored ownership for %q: %v", field, names)
 						}
 					}
-					if tc.Expected.Complete != nil && *tc.Expected.Complete && len(names) != len(tc.Expected.GeneratedFields) {
+					// The approved projection promises payload-declared fields only;
+					// an opaque remainder never authorizes invented binding names.
+					if tc.Expected.Kind == "generator" && len(names) != len(tc.Expected.GeneratedFields) {
 						t.Fatalf("closed schema added fields: %v", names)
 					}
 					for _, field := range tc.Expected.AbsentFields {

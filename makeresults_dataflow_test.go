@@ -3,6 +3,7 @@ package spl
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"strconv"
 	"strings"
@@ -355,5 +356,136 @@ func TestMakeresultsExactNamesAndUnverifiedCSVDialects(t *testing.T) {
 	r := ExtractConditions("| makeresults `options_macro` | where field=1")
 	if len(r.Errors) != 0 || r.Dataflow == nil || r.Dataflow.Complete || len(r.Dataflow.Bindings) != 0 {
 		t.Fatalf("unresolved source macro certified/rejected: %+v", r)
+	}
+}
+
+func TestMakeresultsChildRecoveryNeverPromotesOptions(t *testing.T) {
+	for _, source := range []string{`makeresults`, `makeresults annotate=true`, `makeresults format=json data="[{\"name\":null}]"`, `makeresults format=csv data="name\nAlice"`} {
+		for _, placement := range []string{`index=x [%s]`, `index=x | append [%s]`, `index=x | join [%s]`} {
+			for _, suffix := range []string{"", ` | where _time=1`} {
+				query := fmt.Sprintf(placement, source+suffix)
+				t.Run(query, func(t *testing.T) {
+					for api, view := range statsAliasViews(t, query) {
+						if len(view.Errors) != 0 {
+							t.Fatalf("%s child parse: %v", api, view.Errors)
+						}
+						children := view.Subsearches
+						for _, join := range view.Joins {
+							children = append(children, join.Subquery)
+						}
+						found := false
+						for _, child := range children {
+							if child == nil || child.Dataflow == nil || child.Dataflow.Stages[0].Command != "makeresults" {
+								continue
+							}
+							found = true
+							want := 0
+							if suffix != "" {
+								want = 1
+							}
+							if len(child.Conditions) != want {
+								t.Fatalf("%s command options became predicates: %+v", api, child.Conditions)
+							}
+							if want == 1 && (child.Conditions[0].PipeStage != 1 || child.Conditions[0].Field != "_time") {
+								t.Fatalf("%s downstream condition lost: %+v", api, child.Conditions)
+							}
+						}
+						if !found {
+							t.Fatalf("%s missing generator child", api)
+						}
+					}
+				})
+			}
+		}
+	}
+}
+
+func TestMakeresultsCSVHeaderAuthorityUsesConsumedRecord(t *testing.T) {
+	for _, prefix := range []string{"", "\n", "\n\n", "\r\n", "\r\n\r\n"} {
+		for _, tc := range []struct {
+			header string
+			fields []string
+		}{
+			{"name\n", []string{"name"}},
+			{"name\r\n", []string{"name"}},
+			{"\"name\"\n", nil},
+			{"\"na\nme\"\n", nil},
+			{"\"na\r\nme\"\r\n", nil},
+		} {
+			query := `| makeresults format=csv data=` + strconv.Quote(prefix+tc.header+"1") + ` | where name=1`
+			t.Run(query, func(t *testing.T) {
+				for api, view := range statsAliasViews(t, query) {
+					if len(view.Errors) != 0 || view.Dataflow == nil || view.Dataflow.Complete {
+						t.Fatalf("%s unverified header lost: %+v", api, view)
+					}
+					var fields []string
+					for _, binding := range view.Dataflow.Bindings {
+						fields = append(fields, binding.Field)
+					}
+					if !reflect.DeepEqual(fields, tc.fields) {
+						t.Fatalf("%s quoted header acquired authority: fields=%q want %q", api, fields, tc.fields)
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestMakeresultsRecoveryProjectionPreservesMappedOwnership(t *testing.T) {
+	for _, source := range []string{
+		"makeresults\u00a0format==json\u00a0data==\"[{\\\"name\\\":\\\"left|[right]\\\"}]\"",
+		"makeresults ``` command note ``` annotate==true",
+		`makeresults format=json data="[{\"name\":\"left|[right]\"}]"`,
+		`makeresults format=csv data="name\nleft|[right]"`,
+	} {
+		for _, placement := range []string{`index=x [%s]`, `index=x | append [%s]`, `index=x | join [%s]`} {
+			query := fmt.Sprintf(placement, source)
+			for api, view := range statsAliasViews(t, query) {
+				if len(view.Errors) != 0 {
+					t.Fatalf("%s %s: %v", api, query, view.Errors)
+				}
+				children := view.Subsearches
+				for _, join := range view.Joins {
+					children = append(children, join.Subquery)
+				}
+				found := false
+				for _, child := range children {
+					if child == nil || child.Dataflow == nil || child.Dataflow.Stages[0].Command != "makeresults" {
+						continue
+					}
+					found = true
+					if len(child.Conditions) != 0 {
+						t.Fatalf("%s mapped payload escaped recovery projection: %+v", api, child.Conditions)
+					}
+					if child.Dataflow.Stages[0].Source != source {
+						t.Fatalf("%s authored command changed: %q want %q", api, child.Dataflow.Stages[0].Source, source)
+					}
+				}
+				if !found {
+					t.Fatalf("%s missing mapped source", api)
+				}
+			}
+		}
+	}
+	for _, tc := range []struct {
+		source string
+		fields []string
+	}{
+		{`makeresults=foo`, []string{"makeresults"}},
+		{`search makeresults annotate=true`, []string{"_raw", "annotate"}},
+	} {
+		for api, view := range statsAliasViews(t, `index=x [`+tc.source+`]`) {
+			if len(view.Errors) != 0 || len(view.Subsearches) != 1 {
+				t.Fatalf("%s search child rejected: %+v", api, view)
+			}
+			child := view.Subsearches[0]
+			var fields []string
+			for _, condition := range child.Conditions {
+				fields = append(fields, condition.Field)
+			}
+			if !reflect.DeepEqual(fields, tc.fields) {
+				t.Fatalf("%s real search predicates masked: %v want %v", api, fields, tc.fields)
+			}
+		}
 	}
 }

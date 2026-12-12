@@ -294,11 +294,14 @@ func makeresultsCSVFields(payload string, budget *parseBudget) ([]string, error)
 	// Only the documented unquoted header dialect establishes names here.
 	// A single ASCII separator space is supported; other trimming and quoted
 	// header dialects remain unverified. Payload rows are still validated fully.
-	firstLine := payload
-	if newline := strings.IndexByte(firstLine, '\n'); newline >= 0 {
-		firstLine = firstLine[:newline]
+	// InputOffset covers the record actually consumed by encoding/csv,
+	// including skipped blank lines and any quoted multiline header. Raw line
+	// zero can be unrelated to the decoded header and cannot grant authority.
+	headerSource := payload[:reader.InputOffset()]
+	for range len(headerSource) {
+		budget.step()
 	}
-	quotedHeader := strings.ContainsRune(firstLine, '"')
+	quotedHeader := strings.ContainsRune(headerSource, '"')
 	for i, name := range header {
 		if i > 0 && strings.HasPrefix(name, " ") && !strings.HasPrefix(name, "  ") && strings.TrimSpace(name[1:]) == name[1:] {
 			header[i] = name[1:]
@@ -458,4 +461,54 @@ func validMakeresultsJSONName(raw string) bool {
 		}
 	}
 	return true
+}
+
+// nativePredicateRecoverySource carries native command ownership into the
+// portable recovery boundary. Only options/payload bytes owned by recognized
+// cached generators are masked. The command token, authored byte offsets and
+// surrounding structural pipes/brackets remain unchanged; payload delimiters
+// inside quoted data remain command-owned bytes. No text-role inference is
+// repeated here, and authoritative source metadata keeps the original query.
+func nativePredicateRecoverySource(source string, query IQueryContext, sourceMap splSourceMap, budget *parseBudget) string {
+	ctx, ok := query.(*QueryContext)
+	if !ok {
+		return source
+	}
+	stream, ok := ctx.GetParser().GetTokenStream().(*budgetTokenStream)
+	if !ok || len(stream.makeresults) == 0 {
+		return source
+	}
+	var projection []byte
+	for stage := range stream.makeresults {
+		budget.step()
+		if stage.GetStart() == nil || stage.GetStop() == nil {
+			continue
+		}
+		start, stop := stage.GetStart().GetStop()+1, stage.GetStop().GetStop()
+		if stop < start {
+			continue
+		}
+		if start < 0 || stop >= len(sourceMap.spans) {
+			panic(budgetAbort{fmt.Errorf("native command recovery source association failed")})
+		}
+		from, through := sourceMap.spans[start].start, sourceMap.spans[stop].end
+		if from < 0 || through < from || through > len(source) {
+			panic(budgetAbort{fmt.Errorf("native command recovery source association failed")})
+		}
+		if projection == nil {
+			for range len(source) {
+				budget.step()
+			}
+			projection = []byte(source)
+		}
+		for i := from; i < through; i++ {
+			budget.step()
+			projection[i] = ' '
+		}
+	}
+	if projection == nil {
+		return source
+	}
+	budget.check()
+	return string(projection)
 }
