@@ -301,7 +301,10 @@ func makeresultsCSVFields(payload string, budget *parseBudget) ([]string, error)
 	for range len(headerSource) {
 		budget.step()
 	}
-	quotedHeader := strings.ContainsRune(headerSource, '"')
+	headerLine, _ := reader.FieldPos(0)
+	// The vendor identifies physical line one as the schema. Skipping leading
+	// lines is a Go CSV reader behavior, not certified source ownership.
+	unverifiedHeader := headerLine != 1 || strings.ContainsRune(headerSource, '"')
 	for i, name := range header {
 		if i > 0 && strings.HasPrefix(name, " ") && !strings.HasPrefix(name, "  ") && strings.TrimSpace(name[1:]) == name[1:] {
 			header[i] = name[1:]
@@ -316,7 +319,7 @@ func makeresultsCSVFields(payload string, budget *parseBudget) ([]string, error)
 	for _, name := range header {
 		budget.step()
 		// Whitespace, empty and duplicate header interpretation is not specified.
-		if quotedHeader || name == "" || strings.TrimSpace(name) != name || counts[name] != 1 {
+		if unverifiedHeader || name == "" || strings.TrimSpace(name) != name || counts[name] != 1 {
 			continue
 		}
 		budget.reserveOutput(1)

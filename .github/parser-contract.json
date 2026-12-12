@@ -7,7 +7,7 @@
   ],
   "evidence_files": {
     "semantic_boolean_conformance_test.go": "3161a7f82904581b20db62ebfd7deb0a9011a7db9c6b99663ececc3d4801cef4",
-    "README.md": "c52a162382ddab3c43fb33695716a2f1c92ed6831b8ba4254758172883f3a942",
+    "README.md": "8fd8dbc6b03493f2fd692ef20cbab568db3038e67879f71e07dc10710ae6d433",
     "unknown_command_completeness_test.go": "2579096d2042dea182407b00eb210a96e93a7581f51f465ebfdaed41f35a922d",
     "limits_test.go": "7454c8623fe4bd1ec4526d68bedea990e95339b526d919cd447e5330ad452800",
     "PARSING_LIMITS.md": "dd4ee7b994272a27cc762157ac4c16cac134beef5b6842f85adb375a3e453029",
@@ -21,7 +21,7 @@
     "fuzz_test.go": "22c85775478e7d44018fc1d5c32e09f0915f64365f1de4329670873f7a07356f",
     "stats_alias_reuse_test.go": "7b29843a3ef5cad7ec32912c5c7ee33680d281c914d0b497efec07d999105387",
     "generic_stage_dataflow_test.go": "81879f783490d0200375f0a90e4af3c3c0a9c6dfa1e5600e3df4619780b471b9",
-    "makeresults_dataflow_test.go": "2c9a4373d5cdfa4c28da55f25ae0f0412d158013d48695f2788d0000c3542204",
+    "makeresults_dataflow_test.go": "d34623c0a1e05a81e200572c0cb0be7de9d5c2a35e8bad6a88319446626a8a80",
     "makeresults_finite_test.go": "f46114f508882cfbca5d2a739bfda0f3bf48f1b3bace40833ebec1b807b769f3",
     "testdata/makeresults-static-expectations.json": "9683399196026efd81b9148e25e8a20f04f11ffb03f3e015f220bb89dd90314b"
   },
@@ -102,7 +102,7 @@
         {
           "path": "makeresults_dataflow_test.go",
           "symbol": "TestMakeresultsCSVHeaderAuthorityUsesConsumedRecord",
-          "what_it_asserts": "Actual consumed CSV header records remain unverified when quoted, including multiline and skipped blank-prefix LF/CRLF cases; ordinary supported headers preserve ownership."
+          "what_it_asserts": "Quoted/multiline and skipped-leading-physical-line CSV headers retain no proven names across LF/CRLF prefixes; downstream references remain unknown while ordinary physical-line-one headers retain ownership."
         },
         {
           "path": "makeresults_dataflow_test.go",

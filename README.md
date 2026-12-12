@@ -242,7 +242,7 @@ command, not runtime values, non-null presence, row counts, or execution.
 With `format=csv|json` and `data`, payload mode overrides default/annotated
 schema selection. Complete payload validation precedes publication of field
 ownership. Unquoted CSV headers support plain names and a single ASCII space
-after a comma; other whitespace, quoted/empty/duplicate header rules remain
+after a comma; skipped leading lines, other whitespace and quoted/empty/duplicate rules remain
 unverified. JSON ownership preserves representable top-level keys, including
 null, sparse and nested-valued keys, without inventing descendant paths.
 Malformed Unicode name substitutions do not establish an authored field name.

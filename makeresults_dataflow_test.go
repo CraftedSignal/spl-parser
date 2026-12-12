@@ -422,8 +422,21 @@ func TestMakeresultsCSVHeaderAuthorityUsesConsumedRecord(t *testing.T) {
 					for _, binding := range view.Dataflow.Bindings {
 						fields = append(fields, binding.Field)
 					}
-					if !reflect.DeepEqual(fields, tc.fields) {
-						t.Fatalf("%s quoted header acquired authority: fields=%q want %q", api, fields, tc.fields)
+					expected := tc.fields
+					// encoding/csv skips leading physical lines. That behavior does not
+					// establish the vendor's declared first-line header schema.
+					if prefix != "" {
+						expected = nil
+					}
+					if !reflect.DeepEqual(fields, expected) {
+						t.Fatalf("%s unverified header acquired authority: fields=%q want %q", api, fields, expected)
+					}
+					wantKind := "unknown"
+					if len(expected) > 0 {
+						wantKind = "binding"
+					}
+					if len(view.Conditions) != 1 || view.Conditions[0].FieldBinding == nil || view.Conditions[0].FieldBinding.Kind != wantKind {
+						t.Fatalf("%s header field reference=%+v want %s", api, view.Conditions, wantKind)
 					}
 				}
 			})
