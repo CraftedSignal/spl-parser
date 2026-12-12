@@ -216,8 +216,8 @@ Check `Dataflow.Complete` before using these scopes to plan field access.
 An opaque stage retains its source and emits a `dataflow:` warning and a
 machine-readable diagnostic; later field references through its output have
 unknown provenance. Unmodeled command-shaped stages accepted through the search
-fallback, such as `map`, `iplocation`, `appendcols`, and a leading-pipe
-`makeresults`, retain their command names and have opaque dataflow. Explicit
+fallback, such as `map`, `iplocation`, and `appendcols`, retain their command
+names and have opaque dataflow. Explicit
 searches and field comparisons remain search stages. Existing resource sinks
 and commands with stricter dedicated recognizers retain their own contracts.
 Unresolved macros in search terms make that search's dataflow opaque because
@@ -229,6 +229,32 @@ predicate coverage, and `SemanticQuery` carries it unchanged. A complete
 dataflow describes binding and rowset order; it does not certify that a
 backend can evaluate every expression or command. `Aggregations` are also
 available on `SemanticQuery` with the same stage and binding IDs.
+`makeresults` is represented as a zero-input generating source when it is the
+first command after a leading pipe, or the bare first command of a child query.
+Root bare searches, explicit `search`, and field predicates keep their search
+roles. Child reparsing preserves the child role without inserting a pipe.
+Default output has the closed declared schema `_time`; `annotate=true` has the
+seven documented fields `_raw`, `_time`, `host`, `source`, `sourcetype`,
+`splunk_server`, and `splunk_server_group`. Generated bindings have no input
+scope, and their output scope has no parent. This identifies the producing
+command, not runtime values, non-null presence, row counts, or execution.
+
+With `format=csv|json` and `data`, payload mode overrides default/annotated
+schema selection. Complete payload validation precedes publication of field
+ownership. Unquoted CSV headers support plain names and a single ASCII space
+after a comma; skipped leading lines, other whitespace and quoted/empty/duplicate rules remain
+unverified. JSON ownership preserves representable top-level keys, including
+null, sparse and nested-valued keys, without inventing descendant paths.
+Malformed Unicode name substitutions do not establish an authored field name.
+Inline output retains proven names plus an opaque remainder and always has
+`Dataflow.Complete=false`: automatic `_raw`/`_time` injection, metadata collisions,
+and the full backend namespace remain unverified. Missing inline names resolve
+as unknown, rather than absent. The vendor's 29,999-character threshold is not
+claimed as a parser-equivalent Unicode limit; shared parser budgets still apply.
+Native command diagnostics survive portable predicate recovery; unsupported
+schema details instead retain source and dataflow warnings. See the
+[Splunk 9.4 reference](https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference/9.4/search-commands/makeresults).
+
 `rename` accepts quoted field names on either side of `AS`, for example
 `rename "old field" AS "new field"`; quoted escapes are decoded before
 aliases and bindings are recorded. Rename patterns containing wildcards remain

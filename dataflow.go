@@ -551,7 +551,7 @@ func (b *splDataflowBuilder) build(tree antlr.Tree) (*QueryDataflow, []string) {
 			Inputs: []ScopeReference{{ScopeID: input}},
 		}
 		b.stageCommand(ctx, &stage)
-		if ctx.FromCommand() != nil {
+		if ctx.FromCommand() != nil || cachedMakeresults(ctx) != nil {
 			// FROM is a generating command. It starts a new relation and must
 			// not inherit the search input scope as a dataflow parent.
 			stage.Inputs = nil
@@ -622,6 +622,10 @@ func (b *splDataflowBuilder) addStandaloneChildren(ctx *PipelineStageContext, st
 }
 
 func (b *splDataflowBuilder) stageCommand(ctx *PipelineStageContext, stage *DataflowStage) {
+	if cachedMakeresults(ctx) != nil {
+		stage.Command = "makeresults"
+		return
+	}
 	if splAppendpipeStage(ctx, b.budget) {
 		stage.Command = "appendpipe"
 		return
@@ -771,6 +775,19 @@ func dedupKeepsFieldValues(ctx IDedupCommandContext, budget *parseBudget) bool {
 
 func (b *splDataflowBuilder) stageEffect(ctx *PipelineStageContext, stage *DataflowStage, input string) {
 	switch {
+	case cachedMakeresults(ctx) != nil:
+		analysis := cachedMakeresults(ctx)
+		stage.Effect = "generate"
+		for _, field := range analysis.fields {
+			b.binding(stage, field, "generated", "makeresults", "")
+		}
+		mode := "closed"
+		if analysis.schemaUnknown || analysis.invalid {
+			mode = "opaque"
+			stage.Effect = "opaque"
+			b.diagnostic("unverified_generated_schema", stage.ID, "makeresults generated namespace is not fully represented")
+		}
+		stage.OutputScopeID = b.scope(mode, "", stage.BindingIDs, nil)
 	case stage.Command == "appendpipe":
 		// The child pipeline can transform fields and rows; preserve the input
 		// only as an opaque relation until appendpipe semantics are modeled.
@@ -1643,7 +1660,10 @@ func finalizeDataflow(result *ParseResult, budget *parseBudget) error {
 			return fmt.Errorf("binding %s has missing stage", binding.ID)
 		}
 		if _, ok := scopes[binding.InputScopeID]; !ok {
-			return fmt.Errorf("binding %s has missing input scope", binding.ID)
+			stage := stages[binding.StageID]
+			if binding.Kind != "generated" || binding.InputScopeID != "" || len(stage.Inputs) != 0 || scopes[stage.OutputScopeID].ParentID != "" {
+				return fmt.Errorf("binding %s has missing input scope", binding.ID)
+			}
 		}
 	}
 	if _, ok := scopes[flow.OutputScopeID]; !ok {

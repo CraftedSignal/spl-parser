@@ -118,6 +118,10 @@ func (b *splExpressionBuilder) tree(node antlr.Tree) *ConditionExpression {
 		return nil
 	case ISearchCommandContext:
 		if stage, ok := ctx.GetParent().(IPipelineStageContext); ok {
+			if analysis := cachedMakeresults(stage); analysis != nil {
+				b.incomplete = b.incomplete || analysis.invalid
+				return nil
+			}
 			if recognized, valid := splAddinfoStage(stage, b.budget); recognized {
 				if !valid {
 					b.incomplete = true
@@ -143,6 +147,10 @@ func (b *splExpressionBuilder) tree(node antlr.Tree) *ConditionExpression {
 		return b.searchExpression(ctx.SearchExpression())
 	case IGenericCommandContext:
 		if stage, ok := ctx.GetParent().(IPipelineStageContext); ok {
+			if analysis := cachedMakeresults(stage); analysis != nil {
+				b.incomplete = b.incomplete || analysis.invalid
+				return nil
+			}
 			if recognized, valid := splAddinfoStage(stage, b.budget); recognized {
 				if !valid {
 					b.incomplete = true
