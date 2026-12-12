@@ -31,6 +31,9 @@ func FuzzSPLParser(f *testing.F) {
 		if result == nil {
 			t.Fatal("ExtractConditions returned nil")
 		}
+		if fuzzResultHasRecoveredParserPanic(result) {
+			t.Fatalf("unexpected recovered parser panic for %q: %+v", query, result)
+		}
 
 		// Conditions should be a valid slice (even if empty)
 		if result.Conditions == nil {

@@ -12,7 +12,9 @@
     "search_precedence_test.go": "e1f761a63b06efb966e071f1a8687cf444abf983f083f5bbe9b6145065b2ffcc",
     "predicate_recovery_completeness_test.go": "6c30270ad8e884b329d9a94ac9511b929da6e300456212527101f3cadac192a5",
     "malformed_not_test.go": "182b41c7e35e5a0c6dedd8caaaa7076ebb8c77ba34311c6f91fce1958866a900",
-    "fallback_completeness_test.go": "970e6df5b964d14f52c5b28f4817cda8c561bf33b2c885fa7a56bb35885ffc2a"
+    "fallback_completeness_test.go": "970e6df5b964d14f52c5b28f4817cda8c561bf33b2c885fa7a56bb35885ffc2a",
+    "fuzz_recovery_test.go": "51824efbf6701f84925ce76ffc0ea8b8c99d44bd8ca56548d5cf3ad120a2b7d6",
+    "fuzz_test.go": "d8c22c1f61f14be5494e6e3992254a13418d555aa79ff0ae8eec7636f85b4b16"
   },
   "capabilities": [
     {
@@ -166,13 +168,28 @@
           "path": "semantic_boolean_conformance_test.go",
           "symbol": "TestSPLBooleanOracleRejectsWrongMasks",
           "what_it_asserts": "Incorrect expected masks and grouping/negation countercontrols are rejected."
+        },
+        {
+          "path": "fuzz_recovery_test.go",
+          "symbol": "TestFuzzDetectorRejectsRecoveredParserPanic",
+          "what_it_asserts": "The existing native parser fuzz detector recognizes an actual public-boundary recovered panic, including direct subsearch and join child result edges."
+        },
+        {
+          "path": "fuzz_recovery_test.go",
+          "symbol": "TestFuzzDetectorAllowsExpectedFailures",
+          "what_it_asserts": "Valid, malformed, canceled and limited parsing remain accepted by the panic detector; echoed marker text away from diagnostic item start does not trigger it."
+        },
+        {
+          "path": "fuzz_test.go",
+          "symbol": "FuzzSPLParser",
+          "what_it_asserts": "Native parser mutation fails on reserved recovered-panic diagnostics while preserving existing input bounds and result checks."
         }
       ],
       "evidence_strength": [
         "semantic",
         "robustness"
       ],
-      "remaining_gap": "The discarded 360-query fuzz target added no query coverage and is not scheduled; present-string truth does not establish Splunk server execution."
+      "remaining_gap": "Recovered internal panics are mutation failures; expected syntax, cancellation and limit diagnostics remain valid outcomes. Bounded mutation and representation checks do not prove backend execution equivalence or hard resource isolation."
     }
   ],
   "fuzz_targets": [
