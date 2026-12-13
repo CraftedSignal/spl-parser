@@ -7,7 +7,7 @@
   ],
   "evidence_files": {
     "semantic_boolean_conformance_test.go": "3161a7f82904581b20db62ebfd7deb0a9011a7db9c6b99663ececc3d4801cef4",
-    "README.md": "bc7424b59f9d9e7a0bc3ab9397de67896a435946f8966fab6f9e2333107c6e1c",
+    "README.md": "e33ab4edbc6c6b2155e5423e4c0598c691a6f1e2e2018fe62f6f4d995bc9f5dd",
     "unknown_command_completeness_test.go": "2579096d2042dea182407b00eb210a96e93a7581f51f465ebfdaed41f35a922d",
     "limits_test.go": "7454c8623fe4bd1ec4526d68bedea990e95339b526d919cd447e5330ad452800",
     "PARSING_LIMITS.md": "dd4ee7b994272a27cc762157ac4c16cac134beef5b6842f85adb375a3e453029",
@@ -25,7 +25,8 @@
     "makeresults_finite_test.go": "f46114f508882cfbca5d2a739bfda0f3bf48f1b3bace40833ebec1b807b769f3",
     "testdata/makeresults-static-expectations.json": "9683399196026efd81b9148e25e8a20f04f11ffb03f3e015f220bb89dd90314b",
     "structured_stress_test.go": "1b56c1835f30140aed4e7b0ceae4a0a6240042c5585c4bf16f3eaa86de195741",
-    "structured_smoke_test.go": "21d820733340f63b5ec2f7063c99e1445e83bfab98cdb1c1a862c13ba3d31608"
+    "structured_smoke_test.go": "21d820733340f63b5ec2f7063c99e1445e83bfab98cdb1c1a862c13ba3d31608",
+    "inputlookup_dataflow_test.go": "1b3c647775f3bfda394d915343ba428e13081c3e48fb5a9417fc69ebb40af532"
   },
   "capabilities": [
     {
@@ -72,7 +73,7 @@
     },
     {
       "id": "spl.stage-lineage",
-      "contract": "Ordered dataflow describes represented field scopes and leaves unsupported stages opaque, independently of filter coverage.",
+      "contract": "Ordered dataflow describes represented field scopes and leaves unsupported stages opaque, independently of filter coverage. Native inputlookup WHERE predicates use a separate parentless opaque source scope and do not inherit upstream field-origin hints.",
       "declared_status": "partial",
       "doc_ref": "README.md:215-256",
       "evidence": [
@@ -110,12 +111,17 @@
           "path": "makeresults_dataflow_test.go",
           "symbol": "TestMakeresultsRecoveryProjectionPreservesMappedOwnership",
           "what_it_asserts": "Cached native source ownership survives portable recovery across Unicode/==/comment normalization and embedded payload pipes/brackets while preserving real search lookalikes and authored source."
+        },
+        {
+          "path": "inputlookup_dataflow_test.go",
+          "symbol": "TestInputlookupPredicateOwnership",
+          "what_it_asserts": "Nine source predicate ownership controls through four public JSON views; upstream bindings and origin hints do not attach."
         }
       ],
       "evidence_strength": [
         "shape"
       ],
-      "remaining_gap": "Static makeresults ownership covers closed default/annotated declarations and proven inline payload names with an opaque remainder. Inline metadata injection, complete CSV/JSON namespace and dialect rules, runtime values/presence, vendor Unicode threshold equivalence and backend execution remain unverified. Other inspected controls do not prove every binding through aggregation, joins or renames."
+      "remaining_gap": "Static makeresults ownership covers closed default/annotated declarations and proven inline payload names with an opaque remainder. Inline metadata injection, complete CSV/JSON namespace and dialect rules, runtime values/presence, vendor Unicode threshold equivalence and backend execution remain unverified. Other inspected controls do not prove every binding through aggregation, joins or renames. Lookup contents and schema, append execution, vendor placement of prefixed probes and backend equivalence are unverified."
     },
     {
       "id": "spl.incomplete",
