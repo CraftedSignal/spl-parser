@@ -2,9 +2,8 @@
 
 all: test
 
-# Match CI: run the full randomized workload normally and a bounded sample
-# with the race detector. Instrumenting all 100,000 stress cases can exceed
-# Go's default package timeout before the rest of the suite can finish.
+# Match ordinary CI: deterministic fixtures and native seed replay, then race.
+# Full structured generator sweeps are explicit SPL_STRESS=1 nightly/manual work.
 test:
 	$(MAKE) test-full
 	$(MAKE) test-race

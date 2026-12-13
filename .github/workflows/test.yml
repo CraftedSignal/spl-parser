@@ -43,8 +43,8 @@ jobs:
       - name: Build packages without test files
         run: go build ./...
 
-      # Keep every corpus and stress case in the full coverage run. Race
-      # instrumentation and atomic coverage make that dense workload costly.
+      # Keep deterministic fixtures, recipe smoke and native seeds in coverage.
+      # Full structured sweeps run separately in the nightly/manual fuzz workflow.
       - name: Run full tests with coverage
         run: go test -v -count=1 -timeout=10m -coverprofile=coverage.out ./...
 
@@ -78,7 +78,7 @@ jobs:
       - name: Download Go modules
         run: go mod download
 
-      # Short mode retains the full corpus, 1,000 stress cases and concurrent isolation checks.
+      # Short mode retains ordinary fixtures, recipe smoke, seeds and isolation checks.
       - name: Run short tests with race detection
         run: go test -short -race -count=1 -timeout=5m ./...
 

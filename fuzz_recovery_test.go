@@ -3,28 +3,35 @@ package spl
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 )
 
 func fuzzResultHasRecoveredParserPanic(result *ParseResult) bool {
+	return fuzzResultRecoveredParserPanic(result) != ""
+}
+
+// Return the diagnostic itself so a recovered child never degrades into a
+// pointer address when the robustness harness reports the owning root.
+func fuzzResultRecoveredParserPanic(result *ParseResult) string {
 	if result == nil {
-		return false
+		return ""
 	}
-	if fuzzDiagnosticsHaveRecoveredParserPanic(result.Errors) {
-		return true
+	if diagnostic := fuzzRecoveredParserPanicDiagnostic(result.Errors); diagnostic != "" {
+		return diagnostic
 	}
-	for _, child := range result.Subsearches {
-		if fuzzResultHasRecoveredParserPanic(child) {
-			return true
+	for i, child := range result.Subsearches {
+		if diagnostic := fuzzResultRecoveredParserPanic(child); diagnostic != "" {
+			return fmt.Sprintf("subsearches[%d]: %s", i, diagnostic)
 		}
 	}
-	for _, join := range result.Joins {
-		if fuzzResultHasRecoveredParserPanic(join.Subsearch) {
-			return true
+	for i, join := range result.Joins {
+		if diagnostic := fuzzResultRecoveredParserPanic(join.Subsearch); diagnostic != "" {
+			return fmt.Sprintf("joins[%d].subsearch: %s", i, diagnostic)
 		}
 	}
-	return false
+	return ""
 }
 
 // A recovered internal panic must fail mutation even though public parsing
@@ -159,23 +166,27 @@ func TestFuzzClassifierDetectorAllowsExpectedFailures(t *testing.T) {
 }
 
 func fuzzSemanticHasRecoveredParserPanic(result *SemanticQuery) bool {
+	return fuzzSemanticRecoveredParserPanic(result) != ""
+}
+
+func fuzzSemanticRecoveredParserPanic(result *SemanticQuery) string {
 	if result == nil {
-		return false
+		return ""
 	}
-	if fuzzDiagnosticsHaveRecoveredParserPanic(result.Errors) {
-		return true
+	if diagnostic := fuzzRecoveredParserPanicDiagnostic(result.Errors); diagnostic != "" {
+		return diagnostic
 	}
-	for _, child := range result.Subsearches {
-		if fuzzSemanticHasRecoveredParserPanic(child) {
-			return true
+	for i, child := range result.Subsearches {
+		if diagnostic := fuzzSemanticRecoveredParserPanic(child); diagnostic != "" {
+			return fmt.Sprintf("subsearches[%d]: %s", i, diagnostic)
 		}
 	}
-	for _, join := range result.Joins {
-		if fuzzSemanticHasRecoveredParserPanic(join.Subquery) {
-			return true
+	for i, join := range result.Joins {
+		if diagnostic := fuzzSemanticRecoveredParserPanic(join.Subquery); diagnostic != "" {
+			return fmt.Sprintf("joins[%d].subquery: %s", i, diagnostic)
 		}
 	}
-	return false
+	return ""
 }
 
 func fuzzErrorHasRecoveredParserPanic(err error) bool {
@@ -183,11 +194,15 @@ func fuzzErrorHasRecoveredParserPanic(err error) bool {
 }
 
 func fuzzDiagnosticsHaveRecoveredParserPanic(diagnostics []string) bool {
+	return fuzzRecoveredParserPanicDiagnostic(diagnostics) != ""
+}
+
+func fuzzRecoveredParserPanicDiagnostic(diagnostics []string) string {
 	for _, diagnostic := range diagnostics {
 		// Match only the reserved diagnostic item prefix, never echoed input.
 		if strings.HasPrefix(diagnostic, "parser panic: ") {
-			return true
+			return diagnostic
 		}
 	}
-	return false
+	return ""
 }

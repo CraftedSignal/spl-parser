@@ -4,7 +4,8 @@ The independent `Scheduled fuzzing` workflow runs nightly at 03:37 UTC or
 via **Actions → Scheduled fuzzing → Run workflow**. Each root target gets its own
 60-second mutation run with two workers and a three-minute test timeout. Matrix
 jobs run at most two at a time; each job has a ten-minute limit. Existing PR and
-release checks are unchanged.
+release check commands are unchanged. Ordinary generator sweeps now require
+explicit opt-in; deterministic recipe smoke stays in the ordinary suite.
 
 Targets: `FuzzSPLParser`.
 
@@ -73,6 +74,67 @@ coverage between runs. Before saving, recent cache entries are capped at 4,096
 files / 32 MiB per target; failing/checked-in inputs are never pruned. GitHub
 expires caches after seven days without access and applies repository storage
 limits. Artifacts retain the bounded cache independently, including on failure.
+
+## Deterministic smoke and explicit structured stress
+
+Ordinary tests enumerate the named recipe inventory in
+`structured_smoke_test.go`: comparisons on ordinary/numeric fields, leading-zero
+and wildcard-looking values, NOT/IN/same-field OR, each command template, all
+finite edge and real-world template skeletons, join/append/direct children,
+depth-five Boolean structures and selected ordered pipeline interactions. Exact
+duplicate query strings run once while retaining each recipe name. These are
+bounded robustness checks; selected authored predicate/ownership expectations
+and all existing independent Boolean, typed and scope fixtures remain separate.
+Fewer ordinary cases do not establish equal semantic coverage or equal discovery
+probability for structured random interactions.
+
+`TestRandomSPLQueries`, `TestParserStress`, `TestRandomBooleanExpressions` and
+`TestPipelineVariations` skip unless `SPL_STRESS=1`. Explicit runs retain their
+original nonshort counts (10,000 / 100,000 / 1,000 / 1,000); `-short` does not
+reduce an explicitly requested stress run. Every generator uses local default
+seed `123`, accepts `SPL_STRESS_SEED` as a signed 64-bit override and logs its replay
+command. No seed depends on local wall-clock time. After each 1,000 fully checked
+cases, progress records the test, family, seed, zero-based iteration and completed
+count. These bounded records contain no successful query bytes and make a stalled
+window visible in the retained JSON log; they do not prove hard per-input timing
+bounds or absence of hangs.
+
+The separate `Structured generator stress` job in this same nightly/manual
+workflow runs all 112,000 cases with the workflow run ID as a recorded replayable
+seed by default. Manual runs can set the optional `stress_seed` input to replay a
+prior seed; an empty input or scheduled run retains the run-ID default. The shared
+signed 64-bit parser validates either value. It uses Go 1.26.12, a thirty-minute
+test timeout and a thirty-five-minute job limit. Native arbitrary-string mutation
+remains an independent job with the same 1..10,000-byte callback bound, time budget
+and corpus handling.
+
+All three paths share test-only checks for nonnil extraction/semantic roots,
+extraction condition invariants and recursively recovered panic diagnostics,
+including the independent classifier error channel. Ordinary syntax/resource
+rejection is permitted. Explicit empty and over-native-cap controls also call
+the APIs without imposing native-only nonempty slice guarantees. Unexpected
+escaping panics fail with their original error; stress failure logs include the
+test, family, seed, iteration and full quoted input.
+
+Download the `structured-stress-<run>-<attempt>` artifact. `metadata.txt` records
+revision, Go version, seed, command and exit status; `tests.jsonl` is the raw Go
+test log. `failures/<test>.txt`, when present, contains the complete failing input
+in Go fuzz corpus format. Replay the structured sequence with the recorded seed:
+
+```sh
+SPL_STRESS=1 SPL_STRESS_SEED=123 go test . -run='^TestParserStress$' -count=1 -v -timeout=30m
+```
+
+Use the actual seed and failing test name from the artifact. For a hosted manual
+replay, set `stress_seed` to that value in **Run workflow**; changing only the
+workflow run ID would select a different structured sequence. To reproduce a
+single nonempty input of at most 10,000 bytes through native seed replay, copy
+the corpus file into `testdata/fuzz/FuzzSPLParser/structured-repro`, then run
+`go test . -run='^FuzzSPLParser/structured-repro$' -count=1 -timeout=3m`.
+Empty or larger inputs need the original structured replay or an explicit
+bounded fixture because the native callback intentionally skips them. Local
+runs can set `SPL_STRESS_FAILURE_DIR=/absolute/output/path` to retain input files;
+the full failing input remains in the test log even without that variable.
 
 ## Contract evidence and failure triage
 

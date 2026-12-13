@@ -497,12 +497,27 @@ Contributions are welcome! Please ensure:
 2. Code is formatted: `make fmt`
 3. Linter passes: `make lint`
 
-`make test` runs the full 100,000-query randomized stress test without race
-instrumentation and then the short suite with race detection, matching CI's
-test selection. `make test-full` and `make test-race` run each part separately.
-The stress test logs its seed; reproduce a failure with, for example,
-`SPL_STRESS_SEED=123 go test -run '^TestParserStress$' -v` (replace `123` with
-the logged seed). Add `-short` to replay the first 1,000 queries.
+`make test` runs deterministic ordinary tests and native fuzz seed replay, then
+runs the ordinary suite with race detection. `make test-full` and `make test-race`
+run each part separately. Named recipe smoke covers the structured generators;
+independently authored Boolean and field-ownership fixtures remain ordinary tests.
+
+The four deeper generator sweeps are explicit structured stress:
+
+```sh
+SPL_STRESS=1 SPL_STRESS_SEED=123 go test . -run='^(TestRandomSPLQueries|TestParserStress|TestRandomBooleanExpressions|TestPipelineVariations)$' -count=1 -v -timeout=30m
+```
+
+They retain 10,000 / 100,000 / 1,000 / 1,000 cases respectively, including with
+`-short` when explicitly enabled. All four use fixed local seed `123` by default;
+`SPL_STRESS_SEED` selects a signed 64-bit replay seed. Failures report the family,
+iteration, full input and error. Completed-case checkpoints every 1,000 inputs
+record the test, family, seed and iteration without logging each successful query.
+The existing nightly/manual fuzz workflow accepts an optional `stress_seed` input
+for exact structured replay (empty/scheduled runs use the recorded workflow run
+ID). It runs this structured job separately from native string mutation and
+retains logs and complete failing inputs. See [Fuzzing](docs/FUZZING.md) for replay details and
+coverage limits.
 
 ## License
 
