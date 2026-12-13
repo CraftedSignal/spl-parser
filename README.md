@@ -667,3 +667,7 @@ alias; `ChartEvaluatedField()` owns an `eval(...)` selector operand, which is
 therefore accessed through that getter instead of `Expression()`.
 `ChartAggregator.GetComplete()` reports whether the rule reached its final
 validation action, distinguishing a consumed selector from error recovery.
+
+### Corpus inventory integrity
+
+The frozen `testdata/corpus.json` inventory records 201 source occurrences and runs both `ExtractConditions` and `AnalyzeQuery` for each. The source labels are retained as categories; individual upstream origins and revisions are unresolved, and validity is unresolved. The generated Sigma corpus is separate. CI retains full public results and checks inventory integrity using the pinned shared verifier. Diagnostics and incomplete expressions in root and owned child queries remain visible debt; an inventory pass does not establish strict consumption, independent correctness, or Splunk execution equivalence. The explicit `--gate strict` remains a release-readiness check and cannot pass while those gaps remain.

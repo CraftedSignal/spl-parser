@@ -1,0 +1,2421 @@
+{
+  "schema_version": 1,
+  "language": "spl",
+  "source_files": {
+    "testdata/corpus.json": "9d15e1ac494c30415b731f22a468b9132bd51d8a4656d21522f95d87826bda7a"
+  },
+  "cases": [
+    {
+      "case_id": "testdata/corpus.json:0",
+      "display_name": "zerologon_detection",
+      "source_category": "realworld_test",
+      "input_sha256": "c4a56c4e3f7db3d015528789ece0a7c4c6429a74fa7ad2c0402fdd10eb01a25e",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:1",
+      "display_name": "brute_force_username_guessing",
+      "source_category": "realworld_test",
+      "input_sha256": "581ea9920b44dbbdb9b19c9a6718f620cd910857cd437593f661856f00c9fffa",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:2",
+      "display_name": "successful_file_access",
+      "source_category": "realworld_test",
+      "input_sha256": "e311d031187d3aa2425542f74d949270b7d203e96fa078b888e8db612e4b72ee",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:3",
+      "display_name": "successful_logons",
+      "source_category": "realworld_test",
+      "input_sha256": "9e838b6bb4ac253868c25191e6acd18a95d7026d94bfd20752d8cf9194ad8cba",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:4",
+      "display_name": "failed_logons",
+      "source_category": "realworld_test",
+      "input_sha256": "f0eee05521d80395b898bfca32df7a519c317753ff994ffc69f400d267351c00",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:5",
+      "display_name": "user_logon_duration",
+      "source_category": "realworld_test",
+      "input_sha256": "06a7721d598e1553cb750390ad985a51355d2973fb4e1fdb7dc53ebe1d237941",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:6",
+      "display_name": "locked_out_accounts",
+      "source_category": "realworld_test",
+      "input_sha256": "5ab76790e6226b411ca1bacbbf333e4aa82ebfabc98ea8290006eba685957e3f",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:7",
+      "display_name": "ad_password_changes",
+      "source_category": "realworld_test",
+      "input_sha256": "689aed69ecce23a7a2697d27fc279dcfca6357079a25a79b6eb4fce5e245a510",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:8",
+      "display_name": "pass_the_hash",
+      "source_category": "realworld_test",
+      "input_sha256": "f9caf95579a37491674819f306caa0da29f5e51223b134bed305df87e5c2a189",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:9",
+      "display_name": "passwords_as_usernames",
+      "source_category": "realworld_test",
+      "input_sha256": "9eec6158eb655851b49b34a8feb79e27a76ae0d0a082c4dabc342c98c8b33e70",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:10",
+      "display_name": "failed_login_disabled_account",
+      "source_category": "realworld_test",
+      "input_sha256": "911aca6661ebcdd00818dd6fb689670df07f5a6190bd85e25a628c9e30b284ea",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:11",
+      "display_name": "audit_logs_cleared",
+      "source_category": "realworld_test",
+      "input_sha256": "85dfe816e5042eb4cf783507ded24daeff76eb546938f3a2a03017c64a0e58d4",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:12",
+      "display_name": "failed_rdp",
+      "source_category": "realworld_test",
+      "input_sha256": "97567ca2b6f0a7662c760441ba6a991ae0f088f32caca8d0b1e38ec66c6f6963",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:13",
+      "display_name": "account_reenabled",
+      "source_category": "realworld_test",
+      "input_sha256": "6b921f0adab08fe45d336ac1bd765120a0407cdb707a4fc62998ceb7a080d2f6",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:14",
+      "display_name": "new_service_installation",
+      "source_category": "realworld_test",
+      "input_sha256": "9b95196286bd1f0d6ab8eb502a8b66623709df7a713f1b403f47854a8889d875",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:15",
+      "display_name": "group_membership_changes",
+      "source_category": "realworld_test",
+      "input_sha256": "ceb877e25b3594663fcb74e875a741ecff9e7b6367d8ba0ee21ec38825cf197d",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:16",
+      "display_name": "privilege_escalation",
+      "source_category": "realworld_test",
+      "input_sha256": "15c6fa2e337f1ffdfc75e04225bee5f3bf95a4c5cdad4d21dfe5fd7324ac0370",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:17",
+      "display_name": "weekend_activity",
+      "source_category": "realworld_test",
+      "input_sha256": "2e2476f3b4481a0a16d4e8d225686df8f8f3e941670a0e4efdca54cb497b2184",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:18",
+      "display_name": "crowdstrike_renamed_exe",
+      "source_category": "realworld_test",
+      "input_sha256": "98ddd75263af78aa6cf333a226b95e7eb3435c2c4117f2c978504a53a8950dca",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:19",
+      "display_name": "crowdstrike_lolbins_network",
+      "source_category": "realworld_test",
+      "input_sha256": "9add903671158b26b124bd0dea85aeac2e1135406e1ce5dc51c38932d5c98c0a",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:20",
+      "display_name": "linux_cron_urls",
+      "source_category": "realworld_test",
+      "input_sha256": "ba5448f2d252abcbaacc2a2971cfae21468c9bc8c695c4dcac1e0300ebd1a09e",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:21",
+      "display_name": "linux_audit_webserver",
+      "source_category": "realworld_test",
+      "input_sha256": "033683b26dca21b913935736adffe9ad4728b23ee97f1fbedaf5e92f4961dc04",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:22",
+      "display_name": "powershell_obfuscation",
+      "source_category": "realworld_test",
+      "input_sha256": "a9a6a68048ec33013d65699d62c819ef735fc5dcc56b614620eed91e9eb12d14",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:23",
+      "display_name": "suspicious_powershell_cmdlets",
+      "source_category": "realworld_test",
+      "input_sha256": "a33ce2d66decff49ca7e5dcf8a37f8a9ea2ac8c2db59ce52778bdc3101696d15",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:24",
+      "display_name": "powershell_webclient",
+      "source_category": "realworld_test",
+      "input_sha256": "9640d803b246c1f9e9ddbd3e7da7bb818e825dc77129306e5af73aa0e1920138",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:25",
+      "display_name": "base64_commands",
+      "source_category": "realworld_test",
+      "input_sha256": "f63fb43566094c4c2990abcce3d18b10df4e2f66a90fca5f4559cb5f4cae6d60",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:26",
+      "display_name": "account_creation_deletion",
+      "source_category": "realworld_test",
+      "input_sha256": "03cb5dd5f7451512beadf4ce1e362e7539040096ee1ffb768d57a4ce3b7d4f3f",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:27",
+      "display_name": "console_lock_duration",
+      "source_category": "realworld_test",
+      "input_sha256": "9e9abd9fbc8ebeab7681e8598d619b776a457f016c9966ebac83c936544ce025",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:28",
+      "display_name": "rdp_port_change",
+      "source_category": "realworld_test",
+      "input_sha256": "70a413d692d0d7609fcb1411426a92458e0069b5350f26f70e8a679469723b12",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:29",
+      "display_name": "dns_tunneling",
+      "source_category": "realworld_test",
+      "input_sha256": "99a83bd58917348f41ef6d600f823e804eea4479275b25fce7758c5a2ce99374",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:30",
+      "display_name": "network_beaconing",
+      "source_category": "realworld_test",
+      "input_sha256": "859e7ce9240c928cfeba0b967a20e130514ab78312c0eccc88a767c0565d3cfb",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:31",
+      "display_name": "sysmon_suspicious_parent",
+      "source_category": "realworld_test",
+      "input_sha256": "604a8ed33ca8153e261af568f46c3d13ba1d5254dbe0cbe34f312519d5198a7c",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:32",
+      "display_name": "o365_file_downloads",
+      "source_category": "realworld_test",
+      "input_sha256": "55ad188690ad2aa21e88f62d9a218eab2d62c2d95fe260f752e2cda14413cccc",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:33",
+      "display_name": "aws_unusual_logins",
+      "source_category": "realworld_test",
+      "input_sha256": "ea26b716385300e150e62ea4957f0a6176d5b8295c1cbcdcf02e1d0444ce9ec3",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:34",
+      "display_name": "gcp_iam_changes",
+      "source_category": "realworld_test",
+      "input_sha256": "e0edc29eaea6950be8406b3126f8cdcc19b56dbec6b19d3e0708dde9b0b77f29",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:35",
+      "display_name": "failed_auth_nonexistent",
+      "source_category": "realworld_test",
+      "input_sha256": "5925e5e9d6dfe27ca2e3dffca9786008065a618a23b1c1392c3b0e0b6a2891a0",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:36",
+      "display_name": "complex_nested_boolean",
+      "source_category": "realworld_test",
+      "input_sha256": "b34128cb742d7cadb71ac976b51b83461e84d46b7ea0de90df0c9954ee97cde1",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:37",
+      "display_name": "long_in_list",
+      "source_category": "realworld_test",
+      "input_sha256": "e52ac5de5471ac820b860aa3bfc21209fe72ea66d2fc71136360c28bdb834821",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:38",
+      "display_name": "many_or_conditions",
+      "source_category": "realworld_test",
+      "input_sha256": "946d9cfe28ef79f857515b1f1e515232426696aefa1394034b75da1f2459d2d2",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:39",
+      "display_name": "complex_eval_chain",
+      "source_category": "realworld_test",
+      "input_sha256": "b75aa3c1b531b051a699e9749bfe2fcb15114f7f2693aac62cfbb4c96c6d30ee",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:40",
+      "display_name": "multivalue_expansion",
+      "source_category": "realworld_test",
+      "input_sha256": "1cdda955a6ceefd2d22d31cc8b4694687a6f50d142e2557047d6da92fe8b99da",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:41",
+      "display_name": "coalesce_fields",
+      "source_category": "realworld_test",
+      "input_sha256": "45c146629b69ef9a0c96f15345f7874d57ed8357fc9fb9f89f3e8f8ce34412f3",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:42",
+      "display_name": "special_chars_path",
+      "source_category": "realworld_test",
+      "input_sha256": "f4abd52a26bf2b55c87b57fbebc399f7419b8ce3c2dbe490ee5bdaaddfd6fe6b",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:43",
+      "display_name": "rex_multiple_captures",
+      "source_category": "realworld_test",
+      "input_sha256": "11ad51c33734737c178679ee58cd5749b08ada7a73cd8a10189979d244c47dc4",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:44",
+      "display_name": "streamstats_session",
+      "source_category": "realworld_test",
+      "input_sha256": "0fa57695c5e32c87b0c97f18dbd1557d56d221d82ff141cfae1d4c2bd9596c0d",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:45",
+      "display_name": "eventstats_baseline",
+      "source_category": "realworld_test",
+      "input_sha256": "781ac13c6bd9b2c7860ae39c87d3cc76a99e08fe46d7ba8618b42a7a85ea5728",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:46",
+      "display_name": "mitre_scheduled_task",
+      "source_category": "realworld_test",
+      "input_sha256": "7dd20b6191d0944ef1e7339d9b1632fe4928c0bfd17add3e61a47f694517520a",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:47",
+      "display_name": "mitre_credential_dump",
+      "source_category": "realworld_test",
+      "input_sha256": "54a0080dd3b03948cb10e45369e542cb54eb5785b8b0f5450ccd4ee2699d2bbc",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:48",
+      "display_name": "mitre_command_scripting",
+      "source_category": "realworld_test",
+      "input_sha256": "acb3f81e18783d730cba22507314ce89810f1317c78395e3cea3c4c00cc62c0a",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:49",
+      "display_name": "advanced_subsearch_append",
+      "source_category": "realworld_test",
+      "input_sha256": "ca671c0e50cce2d77096d907865c384334e70741987563f2e669b15baf76078d",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:50",
+      "display_name": "fillnull_command",
+      "source_category": "realworld_test",
+      "input_sha256": "fb0698c7413acc13c22cfdbd7f1e9ca67d43baa00ca820c86f84e7a46845b453",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:51",
+      "display_name": "spath_json",
+      "source_category": "realworld_test",
+      "input_sha256": "296fb6df429d36c44c5a9dd36da120c52692c068a8ae574f016dc16a6da517ee",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:52",
+      "display_name": "transaction_maxspan",
+      "source_category": "realworld_test",
+      "input_sha256": "d0d20931c64dc2a37ac20981373d5ed7e817085d166afd8474ae11694d20ba76",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:53",
+      "display_name": "multiple_renames",
+      "source_category": "realworld_test",
+      "input_sha256": "c1b554a783463b60a7b99905c9e84cf8cb17e5f622d95142739edf4df33ea7c6",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:54",
+      "display_name": "lookup_output",
+      "source_category": "realworld_test",
+      "input_sha256": "da0e92a3453ccd82717d6f8560ec0e9a239807e0792600399c7c90c1058de83b",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:55",
+      "display_name": "complex_timechart",
+      "source_category": "realworld_test",
+      "input_sha256": "d78ad5bd9163b2d075b7bdc7753a0ed7926ba56e5fd5baf17569537ccd5c0d69",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:56",
+      "display_name": "regex_multi_capture",
+      "source_category": "realworld_test",
+      "input_sha256": "b0ba93c170e4ac239fde489920c1b46f112a6e117e0938bd2cf240d231776f3b",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:57",
+      "display_name": "eventstats_multi_agg",
+      "source_category": "realworld_test",
+      "input_sha256": "8eddc1f4526dc1f9a95b4c4affd7778ddc237df42bbe6bddcf4c8bee822347c8",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:58",
+      "display_name": "bin_span_time",
+      "source_category": "realworld_test",
+      "input_sha256": "3eb127df8aa7b132f0d48749a9a9f5203dc123f726261d0104fe1791d9f8ee04",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:59",
+      "display_name": "format_command",
+      "source_category": "realworld_test",
+      "input_sha256": "bfe7467942e95661cb05417dfdf6269b2671bf714296eb48bd510dd18f1be2ed",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:60",
+      "display_name": "makemv_delim",
+      "source_category": "realworld_test",
+      "input_sha256": "9bdaa68ec186fd8a59cb480e1378aaa161efae260a50eed2dc581b548a9f3a36",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:61",
+      "display_name": "dedup_sortby",
+      "source_category": "realworld_test",
+      "input_sha256": "b389fc676cef7f018ebde3db04091fed78814bf79979cb3f91d7b6eab40100fd",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:62",
+      "display_name": "chart_over",
+      "source_category": "realworld_test",
+      "input_sha256": "1f20d9130a68b4098ab3b140c4168eb80f4c7bb95c20375cb6dceb3011a69a08",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:63",
+      "display_name": "rare_command",
+      "source_category": "realworld_test",
+      "input_sha256": "51cd379d85f70bab62657d6eae8522258b8796d803c9bd84a80ff86de84800aa",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:64",
+      "display_name": "top_countfield",
+      "source_category": "realworld_test",
+      "input_sha256": "b25ef4ae8398c24d0a278eec894bd19c253ba69873ade43140e857e3b832308d",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:65",
+      "display_name": "complex_boolean_not_in",
+      "source_category": "realworld_test",
+      "input_sha256": "fc15fa7b9332e33a16d1c2b756c32a27b3f6a1f634b706e278756ef3802eed63",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:66",
+      "display_name": "streamstats_window",
+      "source_category": "realworld_test",
+      "input_sha256": "ad3a1a3546583c10ea01ca74468c2b83fd3422ade58f6ed3f78e17c91eb53dfc",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:67",
+      "display_name": "bucket_bins",
+      "source_category": "realworld_test",
+      "input_sha256": "404e3c6b97c07e8a88059df1f8dfe18d8a3918d68543d920a5488f84a081cade",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:68",
+      "display_name": "tstats_endpoint_processes",
+      "source_category": "realworld_test",
+      "input_sha256": "2d9215cf240cdebd24480c32adffb2f2247dc9a802ff06f689c8cb000241ed0e",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:69",
+      "display_name": "tstats_web_proxy",
+      "source_category": "realworld_test",
+      "input_sha256": "31d0bad38654a92fda8983054e953a52765a2d2c764ad7a7d822aa68336d15be",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:70",
+      "display_name": "tstats_network_traffic",
+      "source_category": "realworld_test",
+      "input_sha256": "e940869956673782207823a6fb04a3ab16db0cc5943f72c70b6ad831fbf5c494",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:71",
+      "display_name": "tstats_authentication",
+      "source_category": "realworld_test",
+      "input_sha256": "892a225ee933f240f42fa494a751422c40b19e11c23ff4367d52059fad8daebf",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:72",
+      "display_name": "tstats_where_time",
+      "source_category": "realworld_test",
+      "input_sha256": "dd354a4b75389527a606b20180e5cc3d49874a0d729348cfbabe8f2d9d289a83",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:73",
+      "display_name": "complex_eval_case",
+      "source_category": "realworld_test",
+      "input_sha256": "98cc58a7cfdfe78fd108686a4a3e1db647f7c5dc97ea3913e22d5a5aa3379e13",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:74",
+      "display_name": "multisearch",
+      "source_category": "realworld_test",
+      "input_sha256": "05a4ec2fa07cf0a476831e56a3e30a804cbedfa8a3dd93d2f44b186c5171359d",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:75",
+      "display_name": "map_command",
+      "source_category": "realworld_test",
+      "input_sha256": "812a2bacf8a3bbe2e6f9a395dd4b9edd8a1dbb63923a44b8777ebdd96e44a4b0",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:76",
+      "display_name": "inputlookup_where",
+      "source_category": "realworld_test",
+      "input_sha256": "d6272c325438aea49db3e9e8c5087da5e8bec157f1ba5e6b8fb8e5bb6c662a7d",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:77",
+      "display_name": "outputlookup",
+      "source_category": "realworld_test",
+      "input_sha256": "8e49dbfc672b9871ab0bbe0011d6eb288b97efa87811bbb038c74342197b93a7",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:78",
+      "display_name": "gentimes_daterange",
+      "source_category": "realworld_test",
+      "input_sha256": "463af5ae1175b2cdfb2b256e8e995d239d97ef7ac7b2da726d2ea5b27407c880",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:79",
+      "display_name": "return_subsearch",
+      "source_category": "realworld_test",
+      "input_sha256": "8e2fa9c0c2c0741d7d07b74aa7260ad04f525d44b75bcb24d5a92b8c195538a0",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:80",
+      "display_name": "foreach_command",
+      "source_category": "realworld_test",
+      "input_sha256": "4602855eff9bb7542a45f673ce3f234278db34847d5aa331186755312eecd23e",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:81",
+      "display_name": "accum_command",
+      "source_category": "realworld_test",
+      "input_sha256": "4b65cac6a6d094744dbc50dcb3e41933db1761ce1533a2658fcedcc8fe643430",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:82",
+      "display_name": "autoregress",
+      "source_category": "realworld_test",
+      "input_sha256": "021d8abcdde87ba0bd12779036b78e939dec80a1948518313fde1d01e0820b3a",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:83",
+      "display_name": "cluster_command",
+      "source_category": "realworld_test",
+      "input_sha256": "01b6d68179d9bc2111ac82f335f230ef865b4e6b51706bca34c5953407c2eab9",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:84",
+      "display_name": "kmeans_command",
+      "source_category": "realworld_test",
+      "input_sha256": "f129f0b56501b56b29a3ef5583bca9f29e2af8f030b8a1a04c2869d5b5773534",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:85",
+      "display_name": "anomalydetection",
+      "source_category": "realworld_test",
+      "input_sha256": "1a0480ad5ce2427ea7621b2a0b3a70b6e0fcd89b9a56dd6d31f23b27e9c8bae8",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:86",
+      "display_name": "predict_command",
+      "source_category": "realworld_test",
+      "input_sha256": "c69cd2010af6190c41231fec481dc358b078af1abffa959170a695f51a15c6b1",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:87",
+      "display_name": "trendline_command",
+      "source_category": "realworld_test",
+      "input_sha256": "1353598f8ee2cbd9f5b6d89b21bd98950936651a694e63ab505aa729d333ba3f",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:88",
+      "display_name": "xyseries_command",
+      "source_category": "realworld_test",
+      "input_sha256": "fd77fe5e292020b612a0338c61e90562a2daba5827296fccbc1ffff681dc411a",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:89",
+      "display_name": "untable_command",
+      "source_category": "realworld_test",
+      "input_sha256": "96415fe6a2b3c170522be3daab9d710db6e1b609a757bcb16709c4aee305fa29",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:90",
+      "display_name": "transpose_command",
+      "source_category": "realworld_test",
+      "input_sha256": "6db9f03be6be3025ba58508b8044b1c07ce73a3a5838d85f04ebdaac65180eb7",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:91",
+      "display_name": "7zip_smb_share",
+      "source_category": "realworld_test",
+      "input_sha256": "efbfa80610c0dd89080b38775d511482d9ff92f8b07b1f2e2ddfd619e8b4b9e1",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:92",
+      "display_name": "lsass_memory_dump",
+      "source_category": "realworld_test",
+      "input_sha256": "4212ec3e0f4cfd44a8b16a9d5fa368d360b39fcec2d3dfaab8762bf920dbee49",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:93",
+      "display_name": "ad_lateral_movement_risk",
+      "source_category": "realworld_test",
+      "input_sha256": "f50b6a8e6b5bb002f3874a8fe4e1a1fc8ff2b417e3b70686e1560e65282fa515",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:94",
+      "display_name": "active_setup_registry",
+      "source_category": "realworld_test",
+      "input_sha256": "b5a0042552e88bb73a54a0888cc85d00e0a4a2900a065608df0d9c30bbd75cf7",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:95",
+      "display_name": "defender_exclusion",
+      "source_category": "realworld_test",
+      "input_sha256": "45f873173dc4508a3a6cab97d3e7cec2ae3873ccf4b67935bd8b812a51bad4a3",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:96",
+      "display_name": "adsisearcher_discovery",
+      "source_category": "realworld_test",
+      "input_sha256": "aa008df00a865597e826fbfd784dec98c14b225b9d6068f8906706a4cc88c3f6",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:97",
+      "display_name": "firewall_inbound_allow",
+      "source_category": "realworld_test",
+      "input_sha256": "d28d88b8463307e4783d553b254e75452919d4f95829b89ee3daa75f12a14cf6",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:98",
+      "display_name": "attacker_tools_inputlookup",
+      "source_category": "realworld_test",
+      "input_sha256": "1f0ee6fcdd2c67db52062768508f7cf37e8f6a89fad13ce96591fe29b14f1d36",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:99",
+      "display_name": "batch_file_system32",
+      "source_category": "realworld_test",
+      "input_sha256": "494777d81a04ce046686543da9d9c807e83c71ae92dcb0b112703d75f4ca140a",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:100",
+      "display_name": "bcdedit_safeboot",
+      "source_category": "realworld_test",
+      "input_sha256": "46a7d067a6ef2d58e3f703ff08d0211048f2b9b708e39adff4c9e15b6e86b235",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:101",
+      "display_name": "indicator_removal",
+      "source_category": "realworld_test",
+      "input_sha256": "f9ec7d77b8b028b66f1e8512be129999254acfc9416e9f570329b4b1a68b3be4",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:102",
+      "display_name": "registry_modification_hunt",
+      "source_category": "realworld_test",
+      "input_sha256": "c23e210650f27ba95e5c3a6bf7506a96067c7d06a1e7eee157ba6262f7a44765",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:103",
+      "display_name": "network_share_discovery",
+      "source_category": "realworld_test",
+      "input_sha256": "6c9783b750340ca98a9d2f240052dbbd7bb69b6864db15ffd4d690f722237da6",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:104",
+      "display_name": "rdp_network",
+      "source_category": "realworld_test",
+      "input_sha256": "35fbf28d55cfe77fb5b40059469c879db47181bbaaf429a9c889d21cec6ae3c7",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:105",
+      "display_name": "wmi_process",
+      "source_category": "realworld_test",
+      "input_sha256": "783ce33f02aaadcf0f96c434b38b69c4be12b67ff5f65f68457b048128754155",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:106",
+      "display_name": "pass_the_hash_null_sid",
+      "source_category": "realworld_test",
+      "input_sha256": "82718f6c541992784595b567484a2e916e87bf572472d038540fb0871ac63ea0",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:107",
+      "display_name": "scheduled_task_fileaccess",
+      "source_category": "realworld_test",
+      "input_sha256": "0fc7185f6d5a3a46aee530c53bdbf5ceea27261638ef42d4cd48223bdc41a132",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:108",
+      "display_name": "uac_bypass_eventvwr",
+      "source_category": "realworld_test",
+      "input_sha256": "a28686979eb22230863c4fcf8f9c91e25e79de8e743d5c744ce020d2f1c51131",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:109",
+      "display_name": "rundll32_execution",
+      "source_category": "realworld_test",
+      "input_sha256": "ea3df6ec12a23a80cf37c21d2b132a71ed268917dd735c21dbdca2fe30c33a9b",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:110",
+      "display_name": "bits_job_network",
+      "source_category": "realworld_test",
+      "input_sha256": "0530c9fbb440e377a0b36f725a406c238e7948ae919691add989a14fdd340693",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:111",
+      "display_name": "sysmon_config_change",
+      "source_category": "realworld_test",
+      "input_sha256": "1ab0ac81a74089447e89cc6ae70b4a60229f4c64c3c5b1bf5b892c90fe07cefb",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:112",
+      "display_name": "outbound_suspicious_path",
+      "source_category": "realworld_test",
+      "input_sha256": "73b532401a0c42055431803c5121d05d75f01195be39a99ae49193de06edd9a5",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:113",
+      "display_name": "multisearch_service_state",
+      "source_category": "realworld_test",
+      "input_sha256": "3ed74dcf2cf69b8ba5c9caf40d46cb0e89a41f6e401a1c76128d11b410b655a9",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:114",
+      "display_name": "print_monitor_registry",
+      "source_category": "realworld_test",
+      "input_sha256": "dfef92f184c4d160a20e333c3ec5fa2fb31008eea80f5b68f809bca0fbdf3f4d",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:115",
+      "display_name": "appinit_dlls_registry",
+      "source_category": "realworld_test",
+      "input_sha256": "adf9e0fb9ce7e8189b67b5b1b72ef1fe09bc624dab0458df6a423d28bcba041e",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:116",
+      "display_name": "installutil_execution",
+      "source_category": "realworld_test",
+      "input_sha256": "8e993e388c644026cc3165a63c5aa6e28d473bada7ee677224a3ba90253e69c8",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:117",
+      "display_name": "com_object_hijacking",
+      "source_category": "realworld_test",
+      "input_sha256": "c5364b8257b6786f4aca4a95f4b4c5117a006ee6087687a2d32e52ba85c6294d",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:118",
+      "display_name": "app_shim_database",
+      "source_category": "realworld_test",
+      "input_sha256": "30b4888dbd9f8089d6161def4f8f4530b073da7fe9f5aed5acc4ab13e747610e",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:119",
+      "display_name": "control_panel_items",
+      "source_category": "realworld_test",
+      "input_sha256": "5be082ab027f0fe746faaa763002687f14575c48f7ef2f40e557061d2686ea10",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:120",
+      "display_name": "accessibility_persistence",
+      "source_category": "realworld_test",
+      "input_sha256": "105dfa452fd92c09dcf20dba180c6cf6820981a2e84bea031d959defdfad2a74",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:121",
+      "display_name": "regsvr32_network",
+      "source_category": "realworld_test",
+      "input_sha256": "940ecf726920749ea99fa7756d8ebc1e013cc397731334d49b1cbbd9ccfd8c7a",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:122",
+      "display_name": "time_providers_registry",
+      "source_category": "realworld_test",
+      "input_sha256": "56ca5d269fc88db74dc9cf4fe23a07f619e83c8cd959fecc614652151175ed93",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:123",
+      "display_name": "terminal_services_registry",
+      "source_category": "realworld_test",
+      "input_sha256": "eed6623c6924d95264d66de6b3209b3f8bb7dd664a173e706908bbac86ed41b5",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:124",
+      "display_name": "wmi_activescript",
+      "source_category": "realworld_test",
+      "input_sha256": "fb77bd8381923d30930a3f897c1a98088767641d96890c9185d423d8379c4cf9",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:125",
+      "display_name": "password_policy_discovery",
+      "source_category": "realworld_test",
+      "input_sha256": "579ea6c07e60b091db46a6586626a3cd0852a14eee7d7886821a1e4120f286d0",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:126",
+      "display_name": "appcertdlls_registry",
+      "source_category": "realworld_test",
+      "input_sha256": "af9f2b3e74a3857677bd52cf6a30e90e5650a6dd01d608c3b8fd9edb31aa96d7",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:127",
+      "display_name": "forced_auth_files",
+      "source_category": "realworld_test",
+      "input_sha256": "844cbc9fcf04de6526a90d674f5f04abfa75cd0ae0678b4d8e57d55f373bf903",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:128",
+      "display_name": "credentials_in_registry",
+      "source_category": "realworld_test",
+      "input_sha256": "a5337e3b0232f69b5da12d49c034f24b45d6a1d60110bb11f342693673b92f0f",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:129",
+      "display_name": "windows_admin_shares",
+      "source_category": "realworld_test",
+      "input_sha256": "9cd21266cd51c0ce366756fb65d39c0acf9b3ecdf1c1e7b96a107062cbdf22e6",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:130",
+      "display_name": "process_discovery_hunt",
+      "source_category": "realworld_test",
+      "input_sha256": "b36cf5149e9adabd00c1328d30405b7dc08b7593eb838b0ebfe8158c9fc60a28",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:131",
+      "display_name": "remote_session_enum",
+      "source_category": "realworld_test",
+      "input_sha256": "7c8c1c31851785d6bd840944898503a8f7c45385fe3a081043e13c6d165fcfbf",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:132",
+      "display_name": "network_config_discovery",
+      "source_category": "realworld_test",
+      "input_sha256": "b62d6ab339c24ce748b07f51475c787d9696a94f1f9db3873ba26c3020c0ab98",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:133",
+      "display_name": "rest_saved_searches",
+      "source_category": "realworld_test",
+      "input_sha256": "0ff695f24f6a110b8d5b1deaa00bc6605db771f078cbb9e6f824a54414bc0661",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:134",
+      "display_name": "rest_alerts",
+      "source_category": "realworld_test",
+      "input_sha256": "54d3bc0675669649575f69e6ad0ec7e2dab1590573a1c431f002df766630e23a",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:135",
+      "display_name": "indexes_sourcetypes_join",
+      "source_category": "realworld_test",
+      "input_sha256": "0b6b74a08a2d1d7c57e06176b96de5b956e0cf26eea790bfe1ded9db50bf00a2",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:136",
+      "display_name": "metadata_hosts",
+      "source_category": "realworld_test",
+      "input_sha256": "d8f46d77d4280ab124b459dc220bb9234dd386173504fe74181000d15792f3c4",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:137",
+      "display_name": "sourcetypes_convert",
+      "source_category": "realworld_test",
+      "input_sha256": "a8af93ecea55ebbf0e1c7232c9f1e02b9266c8dfa446bdb6b44ddddde4cd8148",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:138",
+      "display_name": "orphaned_searches",
+      "source_category": "realworld_test",
+      "input_sha256": "b421b3774e94eb31b8f1a80d373574aba6b50c527b729aa5f8efe4f649fe91ad",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:139",
+      "display_name": "truncation_rex",
+      "source_category": "realworld_test",
+      "input_sha256": "892a2f28fb3fabb4a40962018c8f9d4e29e0654e13e23ff78f87e0e29bd7828e",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:140",
+      "display_name": "missing_forwarders",
+      "source_category": "realworld_test",
+      "input_sha256": "fc12d7f308928af82cc1f43e4f5d3712d1b4047ea96a099a0f627574a6c2c960",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:141",
+      "display_name": "no_data_agents",
+      "source_category": "realworld_test",
+      "input_sha256": "887a64e84f48c6d53a311e6b1db9ca3dd4b1a8a55cb09ddf8eddaf6b88293888",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:142",
+      "display_name": "datamodel_coverage",
+      "source_category": "realworld_test",
+      "input_sha256": "7fd3b21d0d432f0494333e8ee272c572c434a1ac3767eb27b134ef09830b3e81",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:143",
+      "display_name": "ad_group_changes",
+      "source_category": "realworld_test",
+      "input_sha256": "f562521f810d48df1137bf5aefaa0f74f3d5c8375354e04cfacc89c374ef3903",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:144",
+      "display_name": "ad_console_logins",
+      "source_category": "realworld_test",
+      "input_sha256": "5e31488e2608b26eace60a8b04902efa7d32993d2fdd08cb2e61a6f318b102b2",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:145",
+      "display_name": "ad_rdp_case",
+      "source_category": "realworld_test",
+      "input_sha256": "a2d9e1c3c4866ecd4e69c0c6861a4d815bdff822a7b735b3019462a550325a3d",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:146",
+      "display_name": "ad_daily_activities",
+      "source_category": "realworld_test",
+      "input_sha256": "ec8f2b131ddcd56b9d72dc587cb73ee07d6c66c02cd0ca473237155bc77fd425",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:147",
+      "display_name": "ad_suspicious_activity",
+      "source_category": "realworld_test",
+      "input_sha256": "a8708445fbbf9474cb5664a6108007b56ad7f46623449290ba3e3f57b012c664",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:148",
+      "display_name": "ad_accounts_deleted_24h",
+      "source_category": "realworld_test",
+      "input_sha256": "3cf806672d302d36eb1a071e78c08c2fe2278c433ee5ecb689eef51c8b005313",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:149",
+      "display_name": "ad_session_duration",
+      "source_category": "realworld_test",
+      "input_sha256": "3f860d32e3fd8b6dcc7e57a95615ae6a8bcb596aa3b98453a9a79d61e947296e",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:150",
+      "display_name": "linux_ssh_join",
+      "source_category": "realworld_test",
+      "input_sha256": "3e82f0823d6493aff8b91db8a3fb544aa764e665a6d0032682fbbc65c5b31d26",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:151",
+      "display_name": "linux_failed_logins",
+      "source_category": "realworld_test",
+      "input_sha256": "5c0a6678a0756c80940978a536c1db72c211f980bf9cf6494a1b29d193fe20b9",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:152",
+      "display_name": "crowdstrike_malware",
+      "source_category": "realworld_test",
+      "input_sha256": "2a15380a4ed40a6893602e0df4cf1f1467c753addbe38438ab818192c2c9320c",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:153",
+      "display_name": "crowdstrike_devices_spath",
+      "source_category": "realworld_test",
+      "input_sha256": "8c321debdbd7445f12927810659438318656630329cbf1e9edf2127d43f1c05a",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:154",
+      "display_name": "f5_blocked_attacks",
+      "source_category": "realworld_test",
+      "input_sha256": "12085a50919aa5ac3d9963f7804058ea481f7063d3af154dab58b43ea183fb6c",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:155",
+      "display_name": "f5_multi_severity",
+      "source_category": "realworld_test",
+      "input_sha256": "78bd4f001d54ff10227b500a7d87b8ed743054405cf9514fd06965d6f4538162",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:156",
+      "display_name": "cisco_umbrella_dns",
+      "source_category": "realworld_test",
+      "input_sha256": "b0815b5336640a3ad703ec300ac87a9a16bc78516a8c906a56d3370b52641f87",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:157",
+      "display_name": "cisco_fmc_blocked",
+      "source_category": "realworld_test",
+      "input_sha256": "6c2ee26aa31460e9b571d8e862d82c32790329e2a912a01bcc45176397fb7b1a",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:158",
+      "display_name": "o365_attachment_policy",
+      "source_category": "realworld_test",
+      "input_sha256": "100e55838f8744c1811c8207f1520fe9b6b4b34a7b12ab67aa7c6998f0a3cb4a",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:159",
+      "display_name": "credit_card_luhn",
+      "source_category": "realworld_test",
+      "input_sha256": "1296aaf3eccfc3b569d04ee8bc9b2ab0a26b25ca49bdc8074dfc2ce1fee1de73",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:160",
+      "display_name": "modular_input_status",
+      "source_category": "realworld_test",
+      "input_sha256": "3d6517ecf3cb1e4887ab691bc83a9314c03e1c54760051077c7d1edce7ab76b2",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:161",
+      "display_name": "index_retention_join",
+      "source_category": "realworld_test",
+      "input_sha256": "9f325800d510ad890dfa636a3295f12c97a564c261cd5206761f9bc65cf34bf5",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:162",
+      "display_name": "license_usage",
+      "source_category": "realworld_test",
+      "input_sha256": "1e51884befa3935a746f1df9df5b78fb64de9a273b920a4845280c1771d3f061",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:163",
+      "display_name": "hosts_not_sending",
+      "source_category": "realworld_test",
+      "input_sha256": "7c917d204eed615e6550325b5be4edae539cfc68605defed35ead496f53f208b",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:164",
+      "display_name": "rex_special_chars",
+      "source_category": "realworld_test",
+      "input_sha256": "9213e62632bb23869d86bc9ae6cdaac414717f2a45532c79e85a8eea1f8fe1d4",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:165",
+      "display_name": "eval_case_multi",
+      "source_category": "realworld_test",
+      "input_sha256": "6e10e905df1a04dcaae3ecb2ba8a4e4df2c5efc8774c86af9f0d2048a2382012",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:166",
+      "display_name": "mvfilter_match",
+      "source_category": "realworld_test",
+      "input_sha256": "9fdd96dce4092002cedbe3f4bdafec860efa86859ea8a735d348b265adf59e79",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:167",
+      "display_name": "mstats_metrics",
+      "source_category": "realworld_test",
+      "input_sha256": "3c20078bb41a1001537af18db525269030edea589a95ba682102723027e8f212",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:168",
+      "display_name": "rex_sed_mode",
+      "source_category": "realworld_test",
+      "input_sha256": "aec9d83fd699fda28eae522dbbe20c819c6bceb595df8ff71fe5d1b32fc26ac9",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:169",
+      "display_name": "mvzip_complex",
+      "source_category": "realworld_test",
+      "input_sha256": "bb8b7bcb5ee83857b8d18ca15ade4aa51df2d9aba0de3a68c8580bc74f55704b",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:170",
+      "display_name": "subsearch_return",
+      "source_category": "realworld_test",
+      "input_sha256": "8dce726fd0a08984178d6b19163b98946c679bf55c35a0e5c210af8d1e87c35a",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:171",
+      "display_name": "eval_velocity",
+      "source_category": "realworld_test",
+      "input_sha256": "c040ca2e97a9e1b80765a56396981549606a062f26f88e1556d13280a5e24632",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:172",
+      "display_name": "eval_concat",
+      "source_category": "realworld_test",
+      "input_sha256": "55f7fafe1bf57b3633f5df09aa7e5b3edc5511d9a834153e8c12f1fba57cecfd",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:173",
+      "display_name": "timechart_avg",
+      "source_category": "realworld_test",
+      "input_sha256": "3c9e0fc9fbd423ad35cd5542aa8844a02ba6cb2027745d7310264ec0ea2d9f42",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:174",
+      "display_name": "top_limit",
+      "source_category": "realworld_test",
+      "input_sha256": "c2c8c9629bd83c4b8a9cf8a82af25dba84370bac027ccd675966befdfa7d8cd3",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:175",
+      "display_name": "eventstats_max",
+      "source_category": "realworld_test",
+      "input_sha256": "30bb80ac467c3b018550679b85ceb9348cdc7ad5089dccdfb4469b69acd5ab0e",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:176",
+      "display_name": "streamstats_cumulative",
+      "source_category": "realworld_test",
+      "input_sha256": "4b40a45365f34a57d8697a9354bb563e6590f81e69745c44dd364f4b0790bf94",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:177",
+      "display_name": "where_functions",
+      "source_category": "realworld_test",
+      "input_sha256": "b158b13684a33a6232b2918d5ea7751974e0eb3576974650d0b11ba7da29762a",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:178",
+      "display_name": "dedup_sortby_multi",
+      "source_category": "realworld_test",
+      "input_sha256": "67dec6d154ebc13e13fdabddd0dc8a2df3256ab36248de5d5cdde9b828000db7",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:179",
+      "display_name": "append_multi",
+      "source_category": "realworld_test",
+      "input_sha256": "e21de7fc90bb6212c1cfa4559389698c44cfa376215591b295e51539d1598dc2",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:180",
+      "display_name": "transaction_maxspan_multi",
+      "source_category": "realworld_test",
+      "input_sha256": "dbe287fcced83d4a865cf0ebe12a885b3730702d077d4d04c3ee2412bdf56fc3",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:181",
+      "display_name": "lookup_output_multi",
+      "source_category": "realworld_test",
+      "input_sha256": "6a3e5d3cc10f506de0bfb218892dcd38872c1d27f68383e6879b8ef293128567",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:182",
+      "display_name": "rex_max_match",
+      "source_category": "realworld_test",
+      "input_sha256": "8ba42f3741264f1d20f8b811a4aef7b01539f8c8023b7dc411d8c765335b3b54",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:183",
+      "display_name": "eval_coalesce_null",
+      "source_category": "realworld_test",
+      "input_sha256": "fb42a6912c13f4940d7a8b007258a3238d9924c64cd02639a164152fff515259",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:184",
+      "display_name": "stats_multi_agg",
+      "source_category": "realworld_test",
+      "input_sha256": "7f4538b5c85bff1e7676c04714eac613da90339e2a6ce4c704ff31aac09dec16",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:185",
+      "display_name": "bin_span_hour",
+      "source_category": "realworld_test",
+      "input_sha256": "90ab1f525965bc849b235acc3220b15312fc6ca82dcdffd789994906dfac03c8",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:186",
+      "display_name": "makemv_tokenizer",
+      "source_category": "realworld_test",
+      "input_sha256": "decffd296f308bbb5255caf10b61f4fd2b62220cd453e9cf60fd400062bb7d1c",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:187",
+      "display_name": "chart_over_by",
+      "source_category": "realworld_test",
+      "input_sha256": "8627168c2ef520a12aa2246a0ce43f0a6e525833afad0a654231ac041bdb0dfb",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:188",
+      "display_name": "search_complex_bool",
+      "source_category": "realworld_test",
+      "input_sha256": "572c03bc6983ce27c560fdb8873b298112a98599d06958bf96fef0bd6ff1aa77",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:189",
+      "display_name": "eval_substr_len",
+      "source_category": "realworld_test",
+      "input_sha256": "f22ce70753d95ffcc8144179f4fbc4df5276c1a1e96e440ca859213e3a86958d",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:190",
+      "display_name": "rare_countfield",
+      "source_category": "realworld_test",
+      "input_sha256": "ece051ad2961dc9a455c5aab1e9ca9c2015fc30d31bcd1eeb56947fe1355ac5f",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:191",
+      "display_name": "fields_minus_multi",
+      "source_category": "realworld_test",
+      "input_sha256": "9dbe558e97b3375c37424fc0786ac0fd446ec569edea9f3c02252d341dc3071d",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:192",
+      "display_name": "rename_fields",
+      "source_category": "realworld_test",
+      "input_sha256": "c42c3f9cce684a1970f6947a1090cb6e8d444e946c6c50d9384eca8749b16902",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:193",
+      "display_name": "outputcsv_command",
+      "source_category": "realworld_test",
+      "input_sha256": "c0e4537dd9ae6734a4eba0f77a68704920318e0343587f98d3e5fe4a395a6d21",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:194",
+      "display_name": "inputcsv_command",
+      "source_category": "realworld_test",
+      "input_sha256": "36c8b683a3f229d45e4a7a50f528da85c37983ea1795bf887ae691e5fdaff204",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:195",
+      "display_name": "bare_wildcard_search",
+      "source_category": "grammar_test",
+      "input_sha256": "c51509c1618fe8a662a02fb6b93a337cd692107ec86404d79aaa62b4fae971d5",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:196",
+      "display_name": "bare_wildcard_with_where",
+      "source_category": "grammar_test",
+      "input_sha256": "7fde1332b5df5cfc2c6a96d04e8c8e4cb8087cf8c38614d6ae29138ec0ed7b92",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:197",
+      "display_name": "wildcard_or_condition",
+      "source_category": "grammar_test",
+      "input_sha256": "69b4e3d0458214652a07236b65e7ded8d9dbe83399082a9b5814fd2f60dd74ad",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:198",
+      "display_name": "stats_count_eval",
+      "source_category": "grammar_test",
+      "input_sha256": "2f7c13bbe1b8983f486d04ca5f07897c7358b6f9094a8aae0468ef27d1e09fa5",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:199",
+      "display_name": "where_not_subsearch",
+      "source_category": "grammar_test",
+      "input_sha256": "1853bf9290b1dad1986e6fa63ccd6eafcfc73bea603e8639b930f4c35d6a7a7b",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    },
+    {
+      "case_id": "testdata/corpus.json:200",
+      "display_name": "where_field_in_subsearch",
+      "source_category": "grammar_test",
+      "input_sha256": "da875dadd5bfa2de138c99e773dac725d8fcb1078e5a756eb17e79977c4a3f8b",
+      "classification": "unresolved",
+      "provenance": "unresolved",
+      "apis": [
+        "ExtractConditions",
+        "AnalyzeQuery"
+      ]
+    }
+  ]
+}
