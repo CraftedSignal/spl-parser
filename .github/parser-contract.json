@@ -7,7 +7,7 @@
   ],
   "evidence_files": {
     "semantic_boolean_conformance_test.go": "3161a7f82904581b20db62ebfd7deb0a9011a7db9c6b99663ececc3d4801cef4",
-    "README.md": "584009db8327f660602d3738b6a79eebf908a33329fcada4d0bda995e3b60e22",
+    "README.md": "bf146665ebdd8d2d163ebf95936e48ee8e2e7ba95c2165c412a4d1e9e2c5ddef",
     "unknown_command_completeness_test.go": "2579096d2042dea182407b00eb210a96e93a7581f51f465ebfdaed41f35a922d",
     "limits_test.go": "7454c8623fe4bd1ec4526d68bedea990e95339b526d919cd447e5330ad452800",
     "PARSING_LIMITS.md": "dd4ee7b994272a27cc762157ac4c16cac134beef5b6842f85adb375a3e453029",
@@ -28,7 +28,10 @@
     "structured_smoke_test.go": "21d820733340f63b5ec2f7063c99e1445e83bfab98cdb1c1a862c13ba3d31608",
     "inputlookup_dataflow_test.go": "1b3c647775f3bfda394d915343ba428e13081c3e48fb5a9417fc69ebb40af532",
     "compatibility_report_test.go": "d97a876928fe17d47f992ec8133ec9e3c5af631de8170f949c1a9efea9409ae5",
-    ".github/real-query-corpus.json": "f154c130190215a9fa6816a790c7448c02dc85d10038b836c6bdc714c7f8d522"
+    ".github/real-query-corpus.json": "f154c130190215a9fa6816a790c7448c02dc85d10038b836c6bdc714c7f8d522",
+    "outputcsv_role_test.go": "a15bd0b9a6cb2cbaf12c6c568a4f329961143d7c51dafc3303c36f163658f1de",
+    "testdata/outputcsv-role-expectations.json": "91cd29829e6af7f8c988ec08c66b75575208fac5c709a7580b8741740a8a707b",
+    "outputcsv.go": "0fa0d4575967f0bbbe5f0b99d889f28b965eccf75e6e01da1531bd84809e31fa"
   },
   "capabilities": [
     {
@@ -66,6 +69,11 @@
           "path": "semantic_boolean_conformance_test.go",
           "symbol": "TestSPLSearchMissingFieldOracleRejectsDamage",
           "what_it_asserts": "Changed operators, negation, context, fields and typed literals fail strict SEARCH evaluators."
+        },
+        {
+          "path": "outputcsv_role_test.go",
+          "symbol": "TestOutputcsvReviewBooleanTruth",
+          "what_it_asserts": "Independent finite assignments check search and WHERE Boolean structure around a resource-bearing outputcsv stage across four JSON views."
         }
       ],
       "evidence_strength": [
@@ -118,12 +126,17 @@
           "path": "inputlookup_dataflow_test.go",
           "symbol": "TestInputlookupPredicateOwnership",
           "what_it_asserts": "Nine source predicate ownership controls through four public JSON views; upstream bindings and origin hints do not attach."
+        },
+        {
+          "path": "outputcsv_role_test.go",
+          "symbol": "TestOutputcsvReviewXMLAndChildScopes",
+          "what_it_asserts": "Four public JSON views preserve opaque output scopes, generated _xml overwrite input identity and independently owned dynamic filename child output scopes."
         }
       ],
       "evidence_strength": [
         "shape"
       ],
-      "remaining_gap": "Static makeresults ownership covers closed default/annotated declarations and proven inline payload names with an opaque remainder. Inline metadata injection, complete CSV/JSON namespace and dialect rules, runtime values/presence, vendor Unicode threshold equivalence and backend execution remain unverified. Other inspected controls do not prove every binding through aggregation, joins or renames. Lookup contents and schema, append execution, vendor placement of prefixed probes and backend equivalence are unverified."
+      "remaining_gap": "Static makeresults ownership covers closed default/annotated declarations and proven inline payload names with an opaque remainder. Inline metadata injection, complete CSV/JSON namespace and dialect rules, runtime values/presence, vendor Unicode threshold equivalence and backend execution remain unverified. Other inspected controls do not prove every binding through aggregation, joins or renames. Lookup contents and schema, append execution, vendor placement of prefixed probes and backend equivalence are unverified. Outputcsv output retains an opaque remainder; CSV contents, runtime field values and backend execution remain unverified."
     },
     {
       "id": "spl.incomplete",
@@ -165,6 +178,11 @@
           "path": "stats_alias_reuse_test.go",
           "symbol": "TestStatsAliasReuseChildOwnership",
           "what_it_asserts": "Invalid stats aliases remain independently owned by direct, join and append children, retaining diagnostics and incompleteness without parent or child authoritative output bindings."
+        },
+        {
+          "path": "outputcsv_role_test.go",
+          "symbol": "TestOutputcsvReviewOwnershipRegressions",
+          "what_it_asserts": "Query-local recovery ownership retains independent child predicates and diagnostics across repeated dynamic output stages, preceding child stages and malformed sibling controls."
         }
       ],
       "evidence_strength": [
@@ -192,6 +210,16 @@
           "path": "stats_alias_reuse_test.go",
           "symbol": "TestStatsAliasReusePreservesDistinctCalculations",
           "what_it_asserts": "Independent finite controls preserve distinct functions, arguments, quoted operand case, eval expressions, stage history, shorthand boundaries and unchanged eventstats/streamstats behavior."
+        },
+        {
+          "path": "outputcsv_role_test.go",
+          "symbol": "TestOutputcsvAuthoredFixture",
+          "what_it_asserts": "Eight independently authored command-role fixtures check native validation, classifier behavior and four JSON views; Boolean aliases and quote boundaries have separate deterministic controls."
+        },
+        {
+          "path": "outputcsv.go",
+          "symbol": "analyzeOutputcsvStage",
+          "what_it_asserts": "Native cached stage analysis acquires source and child ownership before bounded argument validation; source structure alone does not establish backend execution."
         }
       ],
       "evidence_strength": [

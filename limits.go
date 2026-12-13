@@ -166,6 +166,7 @@ type budgetTokenStream struct {
 	reparsedChild             bool
 	authoritativeCommandError bool
 	makeresults               map[*PipelineStageContext]*makeresultsAnalysis
+	outputcsv                 map[*PipelineStageContext]*outputcsvAnalysis
 }
 
 func (s *budgetTokenStream) LA(i int) int         { s.budget.step(); return s.CommonTokenStream.LA(i) }

@@ -1,0 +1,233 @@
+{
+  "scope": "Bounded role expectations derived from retained Splunk Enterprise 10.6 source; not execution validation",
+  "cases": [
+    {
+      "id": "original",
+      "query": "index=threats | stats count by indicator type severity | outputcsv threat_report.csv",
+      "query_sha256": "c0e4537dd9ae6734a4eba0f77a68704920318e0343587f98d3e5fe4a395a6d21",
+      "source_derived_before_probe": {
+        "mode": "static",
+        "parent_event_leaves": [
+          {
+            "field": "index",
+            "operator": "=",
+            "value": "threats",
+            "context": "search",
+            "pipe_stage": 0
+          }
+        ],
+        "parent_expression": "only index=threats",
+        "resource": {
+          "field": "_spl.outputcsv",
+          "context": "resource",
+          "value": "threat_report.csv",
+          "stage": 2
+        },
+        "child_count": 0,
+        "forbidden": [
+          "options or filename as event predicates",
+          "resource metadata in Boolean tree",
+          "implicit complete schema from command name"
+        ],
+        "notes": "Output resource is authored filename; .csv extension inference and actual write execution are outside this task."
+      }
+    },
+    {
+      "id": "reduced",
+      "query": "index=threats | outputcsv threat_report.csv",
+      "query_sha256": "98a95d27c1db30532a16d1349bb9b12ee3604b08204148bd542d03b5805891c6",
+      "source_derived_before_probe": {
+        "mode": "static",
+        "parent_event_leaves": [
+          {
+            "field": "index",
+            "operator": "=",
+            "value": "threats",
+            "context": "search",
+            "pipe_stage": 0
+          }
+        ],
+        "parent_expression": "only index=threats",
+        "resource": {
+          "field": "_spl.outputcsv",
+          "context": "resource",
+          "value": "threat_report.csv",
+          "stage": 1
+        },
+        "child_count": 0,
+        "forbidden": [
+          "options or filename as event predicates",
+          "resource metadata in Boolean tree",
+          "implicit complete schema from command name"
+        ],
+        "notes": "Output resource is authored filename; .csv extension inference and actual write execution are outside this task."
+      }
+    },
+    {
+      "id": "outputlookup_control",
+      "query": "index=threats | outputlookup threat_report.csv",
+      "query_sha256": "97c2777aebbc7008435c9cab3fd9686246ee394814a50e3785c9c00a55f940bf",
+      "source_derived_before_probe": {
+        "mode": "control",
+        "parent_event_leaves": [
+          {
+            "field": "index",
+            "operator": "=",
+            "value": "threats",
+            "context": "search",
+            "pipe_stage": 0
+          }
+        ],
+        "parent_expression": "only index=threats",
+        "resource": {
+          "field": "_spl.outputlookup",
+          "context": "resource",
+          "value": "threat_report.csv",
+          "stage": 1
+        },
+        "child_count": 0,
+        "forbidden": [
+          "options or filename as event predicates",
+          "resource metadata in Boolean tree",
+          "implicit complete schema from command name"
+        ],
+        "notes": "Existing behavior control; its command semantics are not newly audited."
+      }
+    },
+    {
+      "id": "append_true",
+      "query": "index=threats | outputcsv append=true threat_report.csv",
+      "query_sha256": "76d969456ddaccebfa95eabe189c890b0ce373fe561ae03360bc6d0be0a7f88b",
+      "source_derived_before_probe": {
+        "mode": "static",
+        "parent_event_leaves": [
+          {
+            "field": "index",
+            "operator": "=",
+            "value": "threats",
+            "context": "search",
+            "pipe_stage": 0
+          }
+        ],
+        "parent_expression": "only index=threats",
+        "resource": {
+          "field": "_spl.outputcsv",
+          "context": "resource",
+          "value": "threat_report.csv",
+          "stage": 1
+        },
+        "child_count": 0,
+        "forbidden": [
+          "options or filename as event predicates",
+          "resource metadata in Boolean tree",
+          "implicit complete schema from command name"
+        ],
+        "notes": "Output resource is authored filename; .csv extension inference and actual write execution are outside this task."
+      }
+    },
+    {
+      "id": "no_filename",
+      "query": "index=threats | outputcsv",
+      "query_sha256": "e0079bd1326ebcb9dc6bab18bfdc487e15de855dce7a75cb216383956ae391c5",
+      "source_derived_before_probe": {
+        "mode": "xml",
+        "parent_event_leaves": [
+          {
+            "field": "index",
+            "operator": "=",
+            "value": "threats",
+            "context": "search",
+            "pipe_stage": 0
+          }
+        ],
+        "parent_expression": "only index=threats",
+        "resource": null,
+        "child_count": 0,
+        "forbidden": [
+          "options or filename as event predicates",
+          "resource metadata in Boolean tree",
+          "implicit complete schema from command name"
+        ],
+        "notes": "No destination resource; source documents _xml rewriting; keep output scope opaque until separately modeled."
+      }
+    },
+    {
+      "id": "directory_separator",
+      "query": "index=threats | outputcsv bad/report.csv",
+      "query_sha256": "ba521bfc2ce90bfd22344f5e0da602b41e90383bcd10e2ade854c2b0212ff073",
+      "source_derived_before_probe": {
+        "mode": "invalid",
+        "parent_event_leaves": [
+          {
+            "field": "index",
+            "operator": "=",
+            "value": "threats",
+            "context": "search",
+            "pipe_stage": 0
+          }
+        ],
+        "parent_expression": "unavailable; malformed command",
+        "resource": null,
+        "child_count": 0,
+        "forbidden": [
+          "options or filename as event predicates",
+          "resource metadata in Boolean tree",
+          "implicit complete schema from command name"
+        ],
+        "notes": "Reject authoritative valid-command role; retain stage source and sibling search best effort."
+      }
+    },
+    {
+      "id": "invalid_bool",
+      "query": "index=threats | outputcsv append=banana threat_report.csv",
+      "query_sha256": "3393eebe650eb30c00e498bbb039f6817eaca1a36845b9769e43a2ed36a0c758",
+      "source_derived_before_probe": {
+        "mode": "invalid",
+        "parent_event_leaves": [
+          {
+            "field": "index",
+            "operator": "=",
+            "value": "threats",
+            "context": "search",
+            "pipe_stage": 0
+          }
+        ],
+        "parent_expression": "unavailable; malformed command",
+        "resource": null,
+        "child_count": 0,
+        "forbidden": [
+          "options or filename as event predicates",
+          "resource metadata in Boolean tree",
+          "implicit complete schema from command name"
+        ],
+        "notes": "Reject authoritative valid-command role; retain stage source and sibling search best effort."
+      }
+    },
+    {
+      "id": "dynamic_filename",
+      "query": "index=threats | outputcsv [stats count | eval search=strftime(now(), \"mysearch-%y%m%d-%H%M%S.csv\")]",
+      "query_sha256": "ec00cc60f3fadac7a0db440ca4373632c919c84ee32054ff4ddc201e1d408298",
+      "source_derived_before_probe": {
+        "mode": "dynamic",
+        "parent_event_leaves": [
+          {
+            "field": "index",
+            "operator": "=",
+            "value": "threats",
+            "context": "search",
+            "pipe_stage": 0
+          }
+        ],
+        "parent_expression": "only index=threats",
+        "resource": null,
+        "child_count": 1,
+        "forbidden": [
+          "options or filename as event predicates",
+          "resource metadata in Boolean tree",
+          "implicit complete schema from command name"
+        ],
+        "notes": "Independent filename subquery; no fabricated static resource or parent Boolean subsearch leaf; no parent field import of child count/search."
+      }
+    }
+  ]
+}

@@ -230,6 +230,13 @@ attach to lookup-row predicates. The command output remains opaque; lookup
 contents, schema, append execution, and backend equivalence are unverified.
 Prefixed and append-option examples are parser structure controls, not claims
 about vendor-supported command placement.
+The bounded native `outputcsv` role validates documented Boolean options and
+identifies a single static destination as resource metadata, separate from
+search predicates. A filename subsearch remains independently owned. Without
+a filename, `_xml` is a generated binding; every output mode retains an opaque
+remainder because returned field schema and runtime behavior are unverified.
+Macro expansion, duplicate option precedence, and unsupported argument syntax
+remain unresolved rather than inferred as complete.
 `ExpressionIncomplete` remains a separate indicator of
 predicate coverage, and `SemanticQuery` carries it unchanged. A complete
 dataflow describes binding and rowset order; it does not certify that a

@@ -118,6 +118,10 @@ func (b *splExpressionBuilder) tree(node antlr.Tree) *ConditionExpression {
 		return nil
 	case ISearchCommandContext:
 		if stage, ok := ctx.GetParent().(IPipelineStageContext); ok {
+			if analysis := cachedOutputcsv(stage); analysis != nil {
+				b.incomplete = b.incomplete || analysis.status != "valid"
+				return nil
+			}
 			if analysis := cachedMakeresults(stage); analysis != nil {
 				b.incomplete = b.incomplete || analysis.invalid
 				return nil
@@ -147,6 +151,10 @@ func (b *splExpressionBuilder) tree(node antlr.Tree) *ConditionExpression {
 		return b.searchExpression(ctx.SearchExpression())
 	case IGenericCommandContext:
 		if stage, ok := ctx.GetParent().(IPipelineStageContext); ok {
+			if analysis := cachedOutputcsv(stage); analysis != nil {
+				b.incomplete = b.incomplete || analysis.status != "valid"
+				return nil
+			}
 			if analysis := cachedMakeresults(stage); analysis != nil {
 				b.incomplete = b.incomplete || analysis.invalid
 				return nil
@@ -438,8 +446,13 @@ func adjacentBareSearchTerms(left, right ISearchTermContext, budget *parseBudget
 
 func hasUnsupportedSearchOperand(node antlr.Tree, budget *parseBudget) bool {
 	budget.step()
-	if search, ok := node.(ISearchCommandContext); ok && search.SEARCH() == nil && search.GetStart().GetTokenIndex() > 0 {
-		return false
+	if search, ok := node.(ISearchCommandContext); ok && search.SEARCH() == nil {
+		if stage, ok := search.GetParent().(IPipelineStageContext); ok && cachedOutputcsv(stage) != nil {
+			return false
+		}
+		if search.GetStart().GetTokenIndex() > 0 {
+			return false
+		}
 	}
 	if term, ok := node.(ISearchTermContext); ok && (term.MACRO() != nil || term.Subsearch() != nil) {
 		return true

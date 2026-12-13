@@ -627,6 +627,10 @@ func (b *splDataflowBuilder) addStandaloneChildren(ctx *PipelineStageContext, st
 }
 
 func (b *splDataflowBuilder) stageCommand(ctx *PipelineStageContext, stage *DataflowStage) {
+	if cachedOutputcsv(ctx) != nil {
+		stage.Command = "outputcsv"
+		return
+	}
 	if cachedMakeresults(ctx) != nil {
 		stage.Command = "makeresults"
 		return
@@ -780,6 +784,13 @@ func dedupKeepsFieldValues(ctx IDedupCommandContext, budget *parseBudget) bool {
 
 func (b *splDataflowBuilder) stageEffect(ctx *PipelineStageContext, stage *DataflowStage, input string) {
 	switch {
+	case cachedOutputcsv(ctx) != nil:
+		a := cachedOutputcsv(ctx)
+		b.opaque(stage, input)
+		if a.status == "valid" && a.mode == "xml" {
+			b.binding(stage, "_xml", "generated", "outputcsv", input)
+			stage.OutputScopeID = b.scope("opaque", input, stage.BindingIDs, nil)
+		}
 	case cachedMakeresults(ctx) != nil:
 		analysis := cachedMakeresults(ctx)
 		stage.Effect = "generate"

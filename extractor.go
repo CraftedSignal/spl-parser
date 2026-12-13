@@ -765,18 +765,22 @@ var (
 	tstatsDatamodelValuePattern        = regexp.MustCompile(`(?is)^\bfrom\s+datamodel(?:=|:)([A-Za-z0-9_.:-]+)`)
 )
 
-func extractPortableSPLConditions(query string, budget *parseBudget) []Condition {
+func extractPortableSPLConditions(query string, budget *parseBudget, owned map[int]bool) []Condition {
 	budget.step()
 
 	normalized := normalizeSPLQuery(query)
-	conditions := extractPortableSPLConditionsDepth(normalized, 0, budget)
+	conditions := extractPortableSPLConditionsDepth(normalized, 0, budget, owned)
 	if len(conditions) > 0 {
 		return conditions
 	}
 	return nil
 }
 
-func extractPortableSPLConditionsDepth(normalized string, depth int, budget *parseBudget) []Condition {
+func extractPortableSPLConditionsDepth(normalized string, depth int, budget *parseBudget, ownedMaps ...map[int]bool) []Condition {
+	var owned map[int]bool
+	if len(ownedMaps) > 0 {
+		owned = ownedMaps[0]
+	}
 	defer budget.enterInterpretation(normalized)()
 	budget.step()
 
@@ -796,11 +800,14 @@ func extractPortableSPLConditionsDepth(normalized string, depth int, budget *par
 		}
 		conditions = budget.appendConditions(conditions, extractPortablePredicatesFromText(text, stage, budget)...)
 	}
-	conditions = budget.appendConditions(conditions, extractLDAPSearchConditions(normalized, budget)...)
-	conditions = budget.appendConditions(conditions, extractDatasetPowerQueryConditions(normalized, budget)...)
-	conditions = budget.appendConditions(conditions, extractQuotedSearchOptionConditions(normalized, depth, budget)...)
-	for _, segment := range splitSPLPipelineSegments(normalized) {
+	conditions = budget.appendConditions(conditions, extractLDAPSearchConditions(normalized, budget, owned)...)
+	conditions = budget.appendConditions(conditions, extractDatasetPowerQueryConditions(normalized, budget, owned)...)
+	conditions = budget.appendConditions(conditions, extractQuotedSearchOptionConditions(normalized, depth, budget, owned)...)
+	for stage, segment := range splitSPLPipelineSegments(normalized) {
 		budget.step()
+		if owned[stage] {
+			continue
+		}
 
 		// A join or append subsearch filters its own rows, as JoinInfo records.
 		if trimmed := strings.TrimSpace(segment); hasWordAt(trimmed, 0, "join") || hasWordAt(trimmed, 0, "append") {
@@ -1387,19 +1394,28 @@ func isPortableWordRune(r rune) bool {
 		unicode.IsLetter(r) || unicode.IsNumber(r) || unicode.IsMark(r)
 }
 
-func extractQuotedSearchOptionConditions(query string, depth int, budget *parseBudget) []Condition {
+func extractQuotedSearchOptionConditions(query string, depth int, budget *parseBudget, ownedMaps ...map[int]bool) []Condition {
+	var owned map[int]bool
+	if len(ownedMaps) > 0 {
+		owned = ownedMaps[0]
+	}
 	budget.step()
 
 	var conditions []Condition
-	for _, literal := range extractQuotedSearchValues(query) {
-		budget.step()
-
-		value := decodeSPLStringLiteral(literal)
-		trimmed := strings.TrimSpace(value)
-		if !looksLikeEmbeddedSearch(trimmed) {
+	for stage, segment := range splitSPLPipelineSegments(query) {
+		if owned[stage] {
 			continue
 		}
-		conditions = budget.appendConditions(conditions, extractPortableSPLConditionsDepth(normalizeSPLQuery(trimmed), depth+1, budget)...)
+		for _, literal := range extractQuotedSearchValues(segment) {
+			budget.step()
+
+			value := decodeSPLStringLiteral(literal)
+			trimmed := strings.TrimSpace(value)
+			if !looksLikeEmbeddedSearch(trimmed) {
+				continue
+			}
+			conditions = budget.appendConditions(conditions, extractPortableSPLConditionsDepth(normalizeSPLQuery(trimmed), depth+1, budget, nil)...)
+		}
 	}
 	return conditions
 }
@@ -1414,12 +1430,19 @@ func looksLikeEmbeddedSearch(value string) bool {
 		strings.Contains(lower, " method=powerquery ")
 }
 
-func extractDatasetPowerQueryConditions(query string, budget *parseBudget) []Condition {
+func extractDatasetPowerQueryConditions(query string, budget *parseBudget, ownedMaps ...map[int]bool) []Condition {
+	var owned map[int]bool
+	if len(ownedMaps) > 0 {
+		owned = ownedMaps[0]
+	}
 	budget.step()
 
 	var conditions []Condition
 	for stage, segment := range splitSPLPipelineSegments(query) {
 		budget.step()
+		if owned[stage] {
+			continue
+		}
 
 		lower := strings.ToLower(segment)
 		if !strings.Contains(lower, "dataset") || !strings.Contains(lower, "method=powerquery") {
@@ -1625,7 +1648,7 @@ func extractSubsearchConditions(query string, depth int, budget *parseBudget) []
 	for _, subsearch := range splitBracketedSubsearches(query) {
 		budget.step()
 
-		conditions = budget.appendConditions(conditions, extractPortableSPLConditionsDepth(normalizeSPLQuery(subsearch), depth+1, budget)...)
+		conditions = budget.appendConditions(conditions, extractPortableSPLConditionsDepth(normalizeSPLQuery(subsearch), depth+1, budget, nil)...)
 	}
 	return conditions
 }
@@ -1670,12 +1693,19 @@ func splitBracketedSubsearches(query string) []string {
 	return subsearches
 }
 
-func extractLDAPSearchConditions(query string, budget *parseBudget) []Condition {
+func extractLDAPSearchConditions(query string, budget *parseBudget, ownedMaps ...map[int]bool) []Condition {
+	var owned map[int]bool
+	if len(ownedMaps) > 0 {
+		owned = ownedMaps[0]
+	}
 	budget.step()
 
 	var conditions []Condition
 	for stage, segment := range splitSPLPipelineSegments(query) {
 		budget.step()
+		if owned[stage] {
+			continue
+		}
 
 		if !strings.Contains(strings.ToLower(segment), "ldapsearch") {
 			continue
@@ -2318,7 +2348,17 @@ func extractConditionsWithRole(query string, budget *parseBudget, child bool) (r
 	root := parser.Root()
 	tree := root.Query()
 	unparsed := hasUnparsedTail(root)
+	preserveOutputcsvChild := false
 	if parserErrors.truncatedNativeWherePredicate {
+		for _, stage := range tree.AllPipelineStage() {
+			budget.step()
+			if analysis := cachedOutputcsv(stage); analysis != nil && len(analysis.children) > 0 {
+				preserveOutputcsvChild = true
+				break
+			}
+		}
+	}
+	if parserErrors.truncatedNativeWherePredicate && !preserveOutputcsvChild {
 		budget.check()
 		allErrors := append(lexerErrors.errors, parserErrors.errors...)
 		return &ParseResult{
@@ -2441,24 +2481,67 @@ func extractConditionsWithRole(query string, budget *parseBudget, child bool) (r
 	}
 	conditions, conditionIndexMap := groupORConditionsByExpression(rawConditions, rawExpression, budget)
 	expression := remapConditionExpression(rawExpression, conditionIndexMap, budget)
+	var outputcsvRecoveryStages map[int]bool
+	invalidOutputcsv := false
+	for ordinal, ownedStage := range tree.AllPipelineStage() {
+		budget.step()
+		analysis := cachedOutputcsv(ownedStage)
+		if analysis == nil {
+			continue
+		}
+		invalidOutputcsv = invalidOutputcsv || analysis.status == "invalid"
+		if len(analysis.children) > 0 {
+			if outputcsvRecoveryStages == nil {
+				budget.reserveOutput(1)
+				outputcsvRecoveryStages = make(map[int]bool)
+			}
+			budget.reserveOutput(1)
+			outputcsvRecoveryStages[ordinal] = true
+		}
+	}
 	recoveredWithPortableExtraction := false
 	if len(allErrors) > 0 && containsScalarExpression(expression) {
 		incomplete = true
-	} else if len(allErrors) > 0 && !extractor.opaqueXOR {
+	} else if len(allErrors) > 0 && !extractor.opaqueXOR && !invalidOutputcsv {
 		if !extractor.unsupportedIndexTimeSearch && !extractor.unsupportedCaseModifier {
-			if portableConditions := extractPortableSPLConditions(nativePredicateRecoverySource(query, tree, sourceMap, budget), budget); len(portableConditions) > 0 {
+			if portableConditions := extractPortableSPLConditions(nativePredicateRecoverySource(query, tree, sourceMap, budget), budget, outputcsvRecoveryStages); len(portableConditions) > 0 {
 				conditions = portableConditions
 				expression = nil
 				recoveredWithPortableExtraction = true
 			}
 		}
 	} else if len(conditions) == 0 && !containsScalarExpression(expression) && !extractor.unsupportedIndexTimeSearch && !extractor.unsupportedCaseModifier {
-		if portableConditions := extractPortableSPLConditions(nativePredicateRecoverySource(query, tree, sourceMap, budget), budget); len(portableConditions) > 0 {
+		if portableConditions := extractPortableSPLConditions(nativePredicateRecoverySource(query, tree, sourceMap, budget), budget, outputcsvRecoveryStages); len(portableConditions) > 0 {
 			conditions = portableConditions
 			expression = nil
 		}
 	}
 	resourceConditions := extractCommandResourceConditions(normalizedQuery, budget)
+	for _, ownedStage := range tree.AllPipelineStage() {
+		budget.step()
+		stage, ok := ownedStage.(*PipelineStageContext)
+		if !ok {
+			continue
+		}
+		analysis := cachedOutputcsv(stage)
+		if analysis == nil {
+			continue
+		}
+		if analysis.status != "valid" || analysis.mode != "static" || !extractor.ownsDataflow(stage) {
+			continue
+		}
+		source := sourceMap.source(analysis.filenameStart, analysis.filenameStop)
+		kind := OperandBare
+		if analysis.filenameQuoted {
+			kind = OperandString
+		}
+		resourceConditions = budget.appendConditions(resourceConditions, Condition{
+			Field: "_spl.outputcsv", Context: PredicateResource,
+			LHS:      &Operand{Kind: OperandField, Value: "_spl.outputcsv"},
+			RHS:      &Operand{Kind: kind, Source: source, Value: analysis.filenameValue},
+			Operator: "=", Value: analysis.filenameValue, PipeStage: extractor.stageNumbers[stage], LogicalOp: "AND",
+		})
+	}
 	for _, condition := range extractor.fromResourceConditions {
 		budget.step()
 		budget.reserveOutput(1 + len(condition.Alternatives) + operandNodeCount(condition.LHS, budget) + operandNodeCount(condition.RHS, budget))
@@ -2571,6 +2654,9 @@ func (e *conditionExtractor) EnterPipelineStage(ctx *PipelineStageContext) {
 	if e.ownsDataflow(ctx) {
 		e.currentStage = e.nextStage
 		e.stageNumbers[ctx] = e.currentStage
+		if cachedOutputcsv(ctx) != nil {
+			e.commands = append(e.commands, "outputcsv")
+		}
 		if cachedMakeresults(ctx) != nil {
 			e.commands = append(e.commands, "makeresults")
 		}
@@ -4777,7 +4863,7 @@ func startsWithDigit(s string) bool {
 // EnterBareWord extracts fulltext search terms, preserving their authored case
 // and wildcard patterns in the same representation as quoted keywords.
 func (e *conditionExtractor) EnterBareWord(ctx *BareWordContext) {
-	if e.conditionSources[ctx].suppressed || makeresultsOwnsNode(ctx, e.budget) {
+	if e.conditionSources[ctx].suppressed || (makeresultsOwnsNode(ctx, e.budget) || outputcsvOwnsNode(ctx, e.budget)) {
 		return
 	}
 	// Skip inside subsearches
@@ -4843,7 +4929,7 @@ func (e *conditionExtractor) EnterCondition(ctx *ConditionContext) {
 	}
 	for parent := ctx.GetParent(); parent != nil; parent = parent.GetParent() {
 		if stage, ok := parent.(IPipelineStageContext); ok {
-			if cachedMakeresults(stage) != nil {
+			if cachedMakeresults(stage) != nil || cachedOutputcsv(stage) != nil {
 				return
 			}
 			if _, recognized := splAddtotalsStage(stage, e.budget); recognized {
