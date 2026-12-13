@@ -26,7 +26,7 @@
     "testdata/makeresults-static-expectations.json": "9683399196026efd81b9148e25e8a20f04f11ffb03f3e015f220bb89dd90314b",
     "structured_stress_test.go": "1b56c1835f30140aed4e7b0ceae4a0a6240042c5585c4bf16f3eaa86de195741",
     "structured_smoke_test.go": "21d820733340f63b5ec2f7063c99e1445e83bfab98cdb1c1a862c13ba3d31608",
-    "inputlookup_dataflow_test.go": "0aa2d1250ec7ca25633b7bfb96fc810ce114e7a593d286b7c885d665929f70f0"
+    "inputlookup_dataflow_test.go": "ff2b8e09e88c6bbeb183afb573ccd341b40a7c6cc876f9fee6f0de777478b67b"
   },
   "capabilities": [
     {
