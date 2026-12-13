@@ -1,6 +1,13 @@
-.PHONY: all test test-full test-race lint fmt generate clean scrape-corpus
+.DEFAULT_GOAL := build
+
+.PHONY: build all test test-full test-race lint fmt generate clean scrape-corpus
 
 all: test
+
+build:
+	GOWORK=off go build -mod=readonly ./...
+	# Select the existing parser dependency too so multiple-package builds discard output.
+	cd cmd/generated-corpus && GOWORK=off go build -mod=readonly ./... github.com/craftedsignal/spl-parser
 
 # Match ordinary CI: deterministic fixtures and native seed replay, then race.
 # Full structured generator sweeps are explicit SPL_STRESS=1 nightly/manual work.
