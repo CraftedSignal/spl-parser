@@ -497,6 +497,10 @@ Contributions are welcome! Please ensure:
 2. Code is formatted: `make fmt`
 3. Linter passes: `make lint`
 
+Bare `make` and `make build` compile both the root and generated-corpus modules
+without running tests. Previously, bare `make` ran the test suites; use `make all`
+or `make test` to retain that behavior.
+
 `make test` runs deterministic ordinary tests and native fuzz seed replay, then
 runs the ordinary suite with race detection. `make test-full` and `make test-race`
 run each part separately. Named recipe smoke covers the structured generators;
