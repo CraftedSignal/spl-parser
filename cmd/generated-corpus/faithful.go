@@ -35,16 +35,16 @@ type faithfulNode struct {
 	children []*faithfulNode
 }
 
-const sigmaModuleSum = "h1:X5D99gfbQpALgzHgGrTMnTz8R5h8PatCyZwE9N4JCwQ="
+const sigmaModuleSum = "h1:1PyYHeWG/sKJk+IQYZZofPp6NXaVyZ55U46KMCfv7nM="
 
 func checkSigmaDependency(info *debug.BuildInfo) error {
 	if info != nil {
 		for _, dep := range info.Deps {
 			if dep.Path == "github.com/craftedsignal/sigma-parser" {
-				if dep.Version == "v0.4.24" && dep.Sum == sigmaModuleSum && dep.Replace == nil {
+				if dep.Version == "v0.8.0" && dep.Sum == sigmaModuleSum && dep.Replace == nil {
 					return nil
 				}
-				return fmt.Errorf("requires the checksum-pinned sigma-parser v0.4.24 module without replacements; use GOWORK=off")
+				return fmt.Errorf("requires the checksum-pinned sigma-parser v0.8.0 module without replacements; use GOWORK=off")
 			}
 		}
 	}

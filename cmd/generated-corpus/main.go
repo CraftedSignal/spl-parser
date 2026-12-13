@@ -202,7 +202,7 @@ func runMain() (exitCode int) {
 	if err := checkSigmaDependency(info); err != nil {
 		fatalf("%v", err)
 	}
-	fmt.Printf("mode=%s sigma_parser=v0.4.24 checksum=%s; inventory mode does not verify query semantics\n", verificationMode, sigmaModuleSum)
+	fmt.Printf("mode=%s sigma_parser=v0.8.0 checksum=%s; inventory mode does not verify query semantics\n", verificationMode, sigmaModuleSum)
 	if verificationMode == "faithful" {
 		fmt.Println("domain: one WHERE filter; present single-line ASCII strings or exact bounded integer fields; target PCRE UTF")
 	}
