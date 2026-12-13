@@ -7,7 +7,7 @@
   ],
   "evidence_files": {
     "semantic_boolean_conformance_test.go": "3161a7f82904581b20db62ebfd7deb0a9011a7db9c6b99663ececc3d4801cef4",
-    "README.md": "e33ab4edbc6c6b2155e5423e4c0598c691a6f1e2e2018fe62f6f4d995bc9f5dd",
+    "README.md": "aa859199dc95b13c28381fe30b9e782c319ad0607b993996c6c203c79777da8c",
     "unknown_command_completeness_test.go": "2579096d2042dea182407b00eb210a96e93a7581f51f465ebfdaed41f35a922d",
     "limits_test.go": "7454c8623fe4bd1ec4526d68bedea990e95339b526d919cd447e5330ad452800",
     "PARSING_LIMITS.md": "dd4ee7b994272a27cc762157ac4c16cac134beef5b6842f85adb375a3e453029",
@@ -26,7 +26,9 @@
     "testdata/makeresults-static-expectations.json": "9683399196026efd81b9148e25e8a20f04f11ffb03f3e015f220bb89dd90314b",
     "structured_stress_test.go": "1b56c1835f30140aed4e7b0ceae4a0a6240042c5585c4bf16f3eaa86de195741",
     "structured_smoke_test.go": "21d820733340f63b5ec2f7063c99e1445e83bfab98cdb1c1a862c13ba3d31608",
-    "inputlookup_dataflow_test.go": "1b3c647775f3bfda394d915343ba428e13081c3e48fb5a9417fc69ebb40af532"
+    "inputlookup_dataflow_test.go": "1b3c647775f3bfda394d915343ba428e13081c3e48fb5a9417fc69ebb40af532",
+    "compatibility_report_test.go": "03e3ce458bb75931ace0bc47c8214334f2c97e14cb02ed4a344559ee20159e1e",
+    ".github/real-query-corpus.json": "f154c130190215a9fa6816a790c7448c02dc85d10038b836c6bdc714c7f8d522"
   },
   "capabilities": [
     {
@@ -307,6 +309,28 @@
         "robustness"
       ],
       "remaining_gap": "Recovered internal panics fail shared robustness checks; expected syntax, cancellation and limit diagnostics remain valid outcomes. Deterministic recipes do not exhaust cross-stage interactions or establish equal discovery probability to structured random stress. Bounded stress/mutation and representation checks do not prove backend execution equivalence or hard resource isolation."
+    },
+    {
+      "id": "spl.corpus-inventory",
+      "contract": "The frozen native corpus is enumerated through extraction and semantic analysis; inventory integrity is separate from strict consumption and independently verified correctness.",
+      "declared_status": "partial",
+      "doc_ref": "README.md:671-673",
+      "evidence": [
+        {
+          "path": "compatibility_report_test.go",
+          "symbol": "TestCompatibilityReport",
+          "what_it_asserts": "Validates the pinned source occurrence inventory and emits full public results for both APIs when requested."
+        },
+        {
+          "path": "compatibility_report_test.go",
+          "symbol": "TestCompatibilityInventoryIntegrity",
+          "what_it_asserts": "Rejects missing occurrences and changed inputs."
+        }
+      ],
+      "evidence_strength": [
+        "robustness"
+      ],
+      "remaining_gap": "Origins and validity are unresolved; recovery prevents a strict consumption claim and no corpus-wide independent correctness oracle is supplied."
     }
   ],
   "fuzz_targets": [
