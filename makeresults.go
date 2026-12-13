@@ -478,7 +478,7 @@ func nativePredicateRecoverySource(source string, query IQueryContext, sourceMap
 		return source
 	}
 	stream, ok := ctx.GetParser().GetTokenStream().(*budgetTokenStream)
-	if !ok || len(stream.makeresults) == 0 {
+	if !ok || (len(stream.makeresults) == 0 && len(stream.outputcsv) == 0) {
 		return source
 	}
 	var projection []byte
@@ -507,6 +507,28 @@ func nativePredicateRecoverySource(source string, query IQueryContext, sourceMap
 		for i := from; i < through; i++ {
 			budget.step()
 			projection[i] = ' '
+		}
+	}
+	for _, analysis := range stream.outputcsv {
+		for _, span := range analysis.owned {
+			budget.step()
+			if span[0] < 0 || span[1] >= len(sourceMap.spans) {
+				panic(budgetAbort{fmt.Errorf("native command recovery source association failed")})
+			}
+			from, through := sourceMap.spans[span[0]].start, sourceMap.spans[span[1]].end
+			if from < 0 || through < from || through > len(source) {
+				panic(budgetAbort{fmt.Errorf("native command recovery source association failed")})
+			}
+			if projection == nil {
+				for range len(source) {
+					budget.step()
+				}
+				projection = []byte(source)
+			}
+			for i := from; i < through; i++ {
+				budget.step()
+				projection[i] = ' '
+			}
 		}
 	}
 	if projection == nil {
