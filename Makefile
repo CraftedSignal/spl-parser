@@ -1,10 +1,16 @@
-.PHONY: all test test-full test-race lint fmt generate clean scrape-corpus
+.DEFAULT_GOAL := build
+
+.PHONY: build all test test-full test-race lint fmt generate clean scrape-corpus
 
 all: test
 
-# Match CI: run the full randomized workload normally and a bounded sample
-# with the race detector. Instrumenting all 100,000 stress cases can exceed
-# Go's default package timeout before the rest of the suite can finish.
+build:
+	GOWORK=off go build -mod=readonly ./...
+	# Select the existing parser dependency too so multiple-package builds discard output.
+	cd cmd/generated-corpus && GOWORK=off go build -mod=readonly ./... github.com/craftedsignal/spl-parser
+
+# Match ordinary CI: deterministic fixtures and native seed replay, then race.
+# Full structured generator sweeps are explicit SPL_STRESS=1 nightly/manual work.
 test:
 	$(MAKE) test-full
 	$(MAKE) test-race

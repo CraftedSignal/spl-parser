@@ -1,0 +1,372 @@
+{
+  "schema_version": 2,
+  "language": "spl",
+  "go_modules": [
+    "go.mod",
+    "cmd/generated-corpus/go.mod"
+  ],
+  "evidence_files": {
+    "semantic_boolean_conformance_test.go": "3161a7f82904581b20db62ebfd7deb0a9011a7db9c6b99663ececc3d4801cef4",
+    "README.md": "bf146665ebdd8d2d163ebf95936e48ee8e2e7ba95c2165c412a4d1e9e2c5ddef",
+    "unknown_command_completeness_test.go": "2579096d2042dea182407b00eb210a96e93a7581f51f465ebfdaed41f35a922d",
+    "limits_test.go": "7454c8623fe4bd1ec4526d68bedea990e95339b526d919cd447e5330ad452800",
+    "PARSING_LIMITS.md": "dd4ee7b994272a27cc762157ac4c16cac134beef5b6842f85adb375a3e453029",
+    "docs/FUZZING.md": "b89447545c259216646ba0c28341010cddea5e0f90747ce8504d6deb9ff9e26e",
+    ".github/workflows/fuzz.yml": "d86caa7b7b4cc660c6b415e5055cb085d0db08728a38b1102d53777270ceee34",
+    "search_precedence_test.go": "e1f761a63b06efb966e071f1a8687cf444abf983f083f5bbe9b6145065b2ffcc",
+    "predicate_recovery_completeness_test.go": "6c30270ad8e884b329d9a94ac9511b929da6e300456212527101f3cadac192a5",
+    "malformed_not_test.go": "182b41c7e35e5a0c6dedd8caaaa7076ebb8c77ba34311c6f91fce1958866a900",
+    "fallback_completeness_test.go": "970e6df5b964d14f52c5b28f4817cda8c561bf33b2c885fa7a56bb35885ffc2a",
+    "fuzz_recovery_test.go": "ece1a3c2cd13f1c34f172f00c8ba95b7b0be80432a43bc082d93e4c5f7d43382",
+    "fuzz_test.go": "e76330b18f8e22648ed4e59479b78ffa9ef922beecaa36dc184f30c584f60494",
+    "stats_alias_reuse_test.go": "7b29843a3ef5cad7ec32912c5c7ee33680d281c914d0b497efec07d999105387",
+    "generic_stage_dataflow_test.go": "81879f783490d0200375f0a90e4af3c3c0a9c6dfa1e5600e3df4619780b471b9",
+    "makeresults_dataflow_test.go": "d34623c0a1e05a81e200572c0cb0be7de9d5c2a35e8bad6a88319446626a8a80",
+    "makeresults_finite_test.go": "f46114f508882cfbca5d2a739bfda0f3bf48f1b3bace40833ebec1b807b769f3",
+    "testdata/makeresults-static-expectations.json": "9683399196026efd81b9148e25e8a20f04f11ffb03f3e015f220bb89dd90314b",
+    "structured_stress_test.go": "1b56c1835f30140aed4e7b0ceae4a0a6240042c5585c4bf16f3eaa86de195741",
+    "structured_smoke_test.go": "21d820733340f63b5ec2f7063c99e1445e83bfab98cdb1c1a862c13ba3d31608",
+    "inputlookup_dataflow_test.go": "1b3c647775f3bfda394d915343ba428e13081c3e48fb5a9417fc69ebb40af532",
+    "compatibility_report_test.go": "d97a876928fe17d47f992ec8133ec9e3c5af631de8170f949c1a9efea9409ae5",
+    ".github/real-query-corpus.json": "f154c130190215a9fa6816a790c7448c02dc85d10038b836c6bdc714c7f8d522",
+    "outputcsv_role_test.go": "a15bd0b9a6cb2cbaf12c6c568a4f329961143d7c51dafc3303c36f163658f1de",
+    "testdata/outputcsv-role-expectations.json": "91cd29829e6af7f8c988ec08c66b75575208fac5c709a7580b8741740a8a707b",
+    "outputcsv.go": "0fa0d4575967f0bbbe5f0b99d889f28b965eccf75e6e01da1531bd84809e31fa"
+  },
+  "capabilities": [
+    {
+      "id": "spl.boolean-literals",
+      "contract": "Grouped WHERE equality preserves Boolean meaning, exact case-sensitive strings and literal wildcard characters; bounded SEARCH predicates preserve grouping and distinguish NOT equality from != for missing fields.",
+      "declared_status": "supported",
+      "doc_ref": "README.md:130-170",
+      "evidence": [
+        {
+          "path": "semantic_boolean_conformance_test.go",
+          "symbol": "TestSPLBooleanConformance",
+          "what_it_asserts": "Exhausts 360 fixtures, four APIs and eight assignments against independent authored masks."
+        },
+        {
+          "path": "semantic_boolean_conformance_test.go",
+          "symbol": "TestSPLBooleanOracleRejectsDamage",
+          "what_it_asserts": "Damaged branches, predicates, references and typed literals fail strict evaluators."
+        },
+        {
+          "path": "search_precedence_test.go",
+          "symbol": "TestSearchBooleanPrecedence",
+          "what_it_asserts": "Exhausts ten independent SEARCH formulas over sixteen present-field assignments in bare, explicit root search and pipe search placements."
+        },
+        {
+          "path": "semantic_boolean_conformance_test.go",
+          "symbol": "TestSPLSearchMissingFieldConformance",
+          "what_it_asserts": "Two guarded SEARCH predicates, three placements and four APIs preserve exact operators, negation, search context and typed leaves against independently authored six-event missing/present scalar-string truth masks."
+        },
+        {
+          "path": "semantic_boolean_conformance_test.go",
+          "symbol": "TestSPLSearchMissingFieldOracleRejectsWrongMasks",
+          "what_it_asserts": "Swapped missing-field masks and collapsing != into NOT equality fail both raw and semantic truth checks."
+        },
+        {
+          "path": "semantic_boolean_conformance_test.go",
+          "symbol": "TestSPLSearchMissingFieldOracleRejectsDamage",
+          "what_it_asserts": "Changed operators, negation, context, fields and typed literals fail strict SEARCH evaluators."
+        },
+        {
+          "path": "outputcsv_role_test.go",
+          "symbol": "TestOutputcsvReviewBooleanTruth",
+          "what_it_asserts": "Independent finite assignments check search and WHERE Boolean structure around a resource-bearing outputcsv stage across four JSON views."
+        }
+      ],
+      "evidence_strength": [
+        "semantic"
+      ],
+      "remaining_gap": "Missing-field evidence is limited to guarded exact SEARCH string equality negation and inequality. Null, multivalue, numeric/coercion, computed operands, regex and XOR execution remain outside this domain; no live Splunk or whole-backend execution equivalence is claimed."
+    },
+    {
+      "id": "spl.stage-lineage",
+      "contract": "Ordered dataflow describes represented field scopes and leaves unsupported stages opaque, independently of filter coverage. Native inputlookup WHERE predicates use a separate parentless opaque source scope and do not inherit upstream field-origin hints.",
+      "declared_status": "partial",
+      "doc_ref": "README.md:215-256",
+      "evidence": [
+        {
+          "path": "unknown_command_completeness_test.go",
+          "symbol": "TestKnownPipelineCommandsStayComplete",
+          "what_it_asserts": "Known stage controls retain complete predicate coverage and selected complete dataflow; opaque commands retain dataflow warnings."
+        },
+        {
+          "path": "makeresults_finite_test.go",
+          "symbol": "TestMakeresultsIndependentFiniteExpectations",
+          "what_it_asserts": "Checks 58 independently authored static source/provenance fixtures through four public JSON views plus native parsing and classification; inline namespaces remain explicitly unverified."
+        },
+        {
+          "path": "makeresults_dataflow_test.go",
+          "symbol": "TestMakeresultsNativeAnalysisCacheAndSource",
+          "what_it_asserts": "Native analysis is cached per stage, command source survives normalization, and classifier metadata agrees."
+        },
+        {
+          "path": "makeresults_dataflow_test.go",
+          "symbol": "TestMakeresultsCancellationAndPayloadBudgets",
+          "what_it_asserts": "Cancellation and shared work/output/nesting limits reject generated payload analysis without partial output."
+        },
+        {
+          "path": "makeresults_dataflow_test.go",
+          "symbol": "TestMakeresultsChildRecoveryNeverPromotesOptions",
+          "what_it_asserts": "Default/annotated/JSON/CSV sources in direct, append and join children never emit source-option predicates, with and without legitimate downstream WHERE conditions across four public JSON views."
+        },
+        {
+          "path": "makeresults_dataflow_test.go",
+          "symbol": "TestMakeresultsCSVHeaderAuthorityUsesConsumedRecord",
+          "what_it_asserts": "Quoted/multiline and skipped-leading-physical-line CSV headers retain no proven names across LF/CRLF prefixes; downstream references remain unknown while ordinary physical-line-one headers retain ownership."
+        },
+        {
+          "path": "makeresults_dataflow_test.go",
+          "symbol": "TestMakeresultsRecoveryProjectionPreservesMappedOwnership",
+          "what_it_asserts": "Cached native source ownership survives portable recovery across Unicode/==/comment normalization and embedded payload pipes/brackets while preserving real search lookalikes and authored source."
+        },
+        {
+          "path": "inputlookup_dataflow_test.go",
+          "symbol": "TestInputlookupPredicateOwnership",
+          "what_it_asserts": "Nine source predicate ownership controls through four public JSON views; upstream bindings and origin hints do not attach."
+        },
+        {
+          "path": "outputcsv_role_test.go",
+          "symbol": "TestOutputcsvReviewXMLAndChildScopes",
+          "what_it_asserts": "Four public JSON views preserve opaque output scopes, generated _xml overwrite input identity and independently owned dynamic filename child output scopes."
+        }
+      ],
+      "evidence_strength": [
+        "shape"
+      ],
+      "remaining_gap": "Static makeresults ownership covers closed default/annotated declarations and proven inline payload names with an opaque remainder. Inline metadata injection, complete CSV/JSON namespace and dialect rules, runtime values/presence, vendor Unicode threshold equivalence and backend execution remain unverified. Other inspected controls do not prove every binding through aggregation, joins or renames. Lookup contents and schema, append execution, vendor placement of prefixed probes and backend equivalence are unverified. Outputcsv output retains an opaque remainder; CSV contents, runtime field values and backend execution remain unverified."
+    },
+    {
+      "id": "spl.incomplete",
+      "contract": "Unknown stages and malformed predicate recovery withhold complete expressions while preserving best-effort typed sibling predicates and nested-query diagnostics.",
+      "declared_status": "partial",
+      "doc_ref": "README.md:137-165; README.md:215-231",
+      "evidence": [
+        {
+          "path": "unknown_command_completeness_test.go",
+          "symbol": "TestUnknownPipelineCommandIsIncomplete",
+          "what_it_asserts": "Unknown root commands set incomplete, omit expression and retain typed known conditions."
+        },
+        {
+          "path": "unknown_command_completeness_test.go",
+          "symbol": "TestUnknownNestedPipelineCommandIsIncomplete",
+          "what_it_asserts": "Nested unknown stages retain independent incomplete subquery analysis."
+        },
+        {
+          "path": "predicate_recovery_completeness_test.go",
+          "symbol": "TestPredicateLexerRecoveryMarksExpressionIncompleteAcrossPublicAPIs",
+          "what_it_asserts": "Malformed predicate recovery withholds authoritative expressions across extraction/analysis and both context APIs."
+        },
+        {
+          "path": "malformed_not_test.go",
+          "symbol": "TestMalformedNOTRecoveryAcrossAPIs",
+          "what_it_asserts": "Damaged NOT recovery preserves incomplete state and best-effort data through public APIs."
+        },
+        {
+          "path": "malformed_not_test.go",
+          "symbol": "TestMalformedNOTSubsearchRecovery",
+          "what_it_asserts": "Subsearch recovery retains independent child ownership and incompleteness."
+        },
+        {
+          "path": "fallback_completeness_test.go",
+          "symbol": "TestRecoveredExtractionReportsWhatItMisses",
+          "what_it_asserts": "Recovered extraction explicitly reports incomplete predicate ownership instead of presenting a complete fallback root."
+        },
+        {
+          "path": "stats_alias_reuse_test.go",
+          "symbol": "TestStatsAliasReuseChildOwnership",
+          "what_it_asserts": "Invalid stats aliases remain independently owned by direct, join and append children, retaining diagnostics and incompleteness without parent or child authoritative output bindings."
+        },
+        {
+          "path": "outputcsv_role_test.go",
+          "symbol": "TestOutputcsvReviewOwnershipRegressions",
+          "what_it_asserts": "Query-local recovery ownership retains independent child predicates and diagnostics across repeated dynamic output stages, preceding child stages and malformed sibling controls."
+        }
+      ],
+      "evidence_strength": [
+        "shape"
+      ],
+      "remaining_gap": "Unknown-stage, malformed predicate and NOT/subquery recovery have direct bounded evidence; special command-local execution and whole-pipeline event equivalence are outside this model."
+    },
+    {
+      "id": "spl.syntax-commands",
+      "contract": "The grammar recognizes a broad command surface while command source remains authoritative for unmodeled execution details.",
+      "declared_status": "partial",
+      "doc_ref": "README.md:284-297; README.md:416-440; README.md:528-547",
+      "evidence": [
+        {
+          "path": "unknown_command_completeness_test.go",
+          "symbol": "TestKnownPipelineCommandsStayComplete",
+          "what_it_asserts": "Known head/table/stats/search controls stay represented while other command sources can remain opaque."
+        },
+        {
+          "path": "stats_alias_reuse_test.go",
+          "symbol": "TestStatsAliasReuseNativeAndPublicAPIs",
+          "what_it_asserts": "The prohibited repeated stats calculation with distinct explicit aliases produces a native diagnostic, classifier rejection and incomplete extraction/semantic output across context APIs and JSON round trips."
+        },
+        {
+          "path": "stats_alias_reuse_test.go",
+          "symbol": "TestStatsAliasReusePreservesDistinctCalculations",
+          "what_it_asserts": "Independent finite controls preserve distinct functions, arguments, quoted operand case, eval expressions, stage history, shorthand boundaries and unchanged eventstats/streamstats behavior."
+        },
+        {
+          "path": "outputcsv_role_test.go",
+          "symbol": "TestOutputcsvAuthoredFixture",
+          "what_it_asserts": "Eight independently authored command-role fixtures check native validation, classifier behavior and four JSON views; Boolean aliases and quote boundaries have separate deterministic controls."
+        },
+        {
+          "path": "outputcsv.go",
+          "symbol": "analyzeOutputcsvStage",
+          "what_it_asserts": "Native cached stage analysis acquires source and child ownership before bounded argument validation; source structure alone does not establish backend execution."
+        }
+      ],
+      "evidence_strength": [
+        "syntax",
+        "shape"
+      ],
+      "remaining_gap": "A supported grammar feature does not imply executable field lineage or event-result equivalence for every command option. Stats alias reuse validation compares authored argument token streams with function case folding only; shorthand, function synonyms and equivalent quote/eval spellings are not normalized."
+    },
+    {
+      "id": "spl.resource",
+      "contract": "Context cancellation and shared input/nesting/token/work/output limits fail atomically without partial conditions.",
+      "declared_status": "supported",
+      "doc_ref": "PARSING_LIMITS.md",
+      "evidence": [
+        {
+          "path": "limits_test.go",
+          "symbol": "TestExtractionRejectsTinyBudgetsWithoutPartialConditions",
+          "what_it_asserts": "Small injected limits diagnose exhaustion and return no conditions."
+        },
+        {
+          "path": "limits_test.go",
+          "symbol": "TestExtractContextRejectsCanceledRequest",
+          "what_it_asserts": "Canceled extraction returns errors without conditions."
+        }
+      ],
+      "evidence_strength": [
+        "robustness"
+      ],
+      "remaining_gap": "Cooperative resource protection is not a hard CPU/heap/deadline isolation guarantee."
+    },
+    {
+      "id": "spl.automation",
+      "contract": "Ordinary tests exhaust the finite truth catalog and retain named deterministic generator recipe smoke; scheduled native mutation and explicit structured stress remain separate for non-enumerated interactions.",
+      "declared_status": "supported",
+      "doc_ref": "docs/FUZZING.md",
+      "evidence": [
+        {
+          "path": "semantic_boolean_conformance_test.go",
+          "symbol": "TestSPLBooleanOracleRejectsWrongMasks",
+          "what_it_asserts": "Incorrect expected masks and grouping/negation countercontrols are rejected."
+        },
+        {
+          "path": "fuzz_recovery_test.go",
+          "symbol": "TestFuzzDetectorRejectsRecoveredParserPanic",
+          "what_it_asserts": "The existing native parser fuzz detector recognizes an actual public-boundary recovered panic, including direct subsearch and join child result edges."
+        },
+        {
+          "path": "fuzz_recovery_test.go",
+          "symbol": "TestFuzzDetectorRejectsRecoveredSemanticPanic",
+          "what_it_asserts": "An actual public semantic recovery is detected at the root and projected recursively through semantic join/subsearch child edges."
+        },
+        {
+          "path": "fuzz_recovery_test.go",
+          "symbol": "TestFuzzDetectorRejectsRecoveredClassifierPanic",
+          "what_it_asserts": "An actual public classifier recovery error is rejected by the reserved diagnostic-prefix detector."
+        },
+        {
+          "path": "fuzz_recovery_test.go",
+          "symbol": "TestFuzzSemanticDetectorAllowsExpectedFailures",
+          "what_it_asserts": "Valid, malformed, canceled and limited semantic results and echoed marker diagnostics are accepted; absent optional children are safe."
+        },
+        {
+          "path": "fuzz_recovery_test.go",
+          "symbol": "TestFuzzClassifierDetectorAllowsExpectedFailures",
+          "what_it_asserts": "Valid classification, nil/no-error grammar rejection, cancellation, limits and echoed marker text are accepted."
+        },
+        {
+          "path": "fuzz_recovery_test.go",
+          "symbol": "TestFuzzDetectorAllowsExpectedFailures",
+          "what_it_asserts": "Valid, malformed, canceled and limited parsing remain accepted by the panic detector; echoed marker text away from diagnostic item start does not trigger it."
+        },
+        {
+          "path": "fuzz_test.go",
+          "symbol": "FuzzSPLParser",
+          "what_it_asserts": "Each bounded input reaches extraction/shared native dataflow, semantic root/child conversion and independent context pipeline classification; reserved recovered-panic diagnostics fail mutation while existing bounds and extraction checks remain."
+        },
+        {
+          "path": "structured_smoke_test.go",
+          "symbol": "TestSPLStructuredSmoke",
+          "what_it_asserts": "Enumerates deduplicated named comparisons, command templates, finite edge/real-world skeletons, child routes and selected depth/order boundaries through shared robustness checks; does not exhaust interactions."
+        },
+        {
+          "path": "structured_smoke_test.go",
+          "symbol": "TestSPLStructuredSmokeAuthoredProperties",
+          "what_it_asserts": "Independently authored exact numeric-field predicates and rename/project ownership survive representative smoke queries."
+        },
+        {
+          "path": "structured_stress_test.go",
+          "symbol": "TestSPLRobustnessCheckerRejectsDamage",
+          "what_it_asserts": "Shared checker rejects nil roots, damaged extraction leaves and real public recovered panic results at extraction, semantic child and classifier channels."
+        },
+        {
+          "path": "structured_stress_test.go",
+          "symbol": "TestSPLRobustnessCheckerAllowsExpectedRejection",
+          "what_it_asserts": "Shared checker allows empty/malformed/over-native-cap API outcomes without imposing nonempty native slice invariants on explicit bounded controls."
+        },
+        {
+          "path": "structured_stress_test.go",
+          "symbol": "TestStructuredStressSeed",
+          "what_it_asserts": "Fixed default and signed replay seed parsing reject invalid/overflow overrides."
+        },
+        {
+          "path": "structured_stress_test.go",
+          "symbol": "TestSPLRobustnessCheckerPreservesNestedDiagnostics",
+          "what_it_asserts": "The shared error retains the actual reserved diagnostic from real public recovered extraction/semantic results projected through both direct and join child edges."
+        },
+        {
+          "path": "structured_stress_test.go",
+          "symbol": "TestStructuredStressCompletedProgress",
+          "what_it_asserts": "Completed thousand-case boundaries retain exact test/family/seed/iteration/count fields while adjacent non-boundaries emit no checkpoint; no parser timing or no-hang claim."
+        }
+      ],
+      "evidence_strength": [
+        "semantic",
+        "robustness"
+      ],
+      "remaining_gap": "Recovered internal panics fail shared robustness checks; expected syntax, cancellation and limit diagnostics remain valid outcomes. Deterministic recipes do not exhaust cross-stage interactions or establish equal discovery probability to structured random stress. Bounded stress/mutation and representation checks do not prove backend execution equivalence or hard resource isolation."
+    },
+    {
+      "id": "spl.corpus-inventory",
+      "contract": "The frozen native corpus is enumerated through extraction and semantic analysis; inventory integrity is separate from strict consumption and independently verified correctness.",
+      "declared_status": "partial",
+      "doc_ref": "README.md:671-673",
+      "evidence": [
+        {
+          "path": "compatibility_report_test.go",
+          "symbol": "TestCompatibilityReport",
+          "what_it_asserts": "Validates the pinned source occurrence inventory and emits full public results for both APIs when requested."
+        },
+        {
+          "path": "compatibility_report_test.go",
+          "symbol": "TestCompatibilityInventoryIntegrity",
+          "what_it_asserts": "Rejects missing occurrences and changed inputs."
+        },
+        {
+          "path": "compatibility_report_test.go",
+          "symbol": "TestCompatibilityNestedDebt",
+          "what_it_asserts": "Summarizes diagnostics and incompleteness over native owned child queries, with a field-name false-positive control and a retained corpus counterexample."
+        }
+      ],
+      "evidence_strength": [
+        "robustness"
+      ],
+      "remaining_gap": "Origins and validity are unresolved; recovery prevents a strict consumption claim and no corpus-wide independent correctness oracle is supplied."
+    }
+  ],
+  "fuzz_targets": [
+    "FuzzSPLParser"
+  ]
+}

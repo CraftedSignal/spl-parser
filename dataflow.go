@@ -323,7 +323,7 @@ func (b *splDataflowBuilder) legacyProvenance(ref FieldBindingRef) (computed boo
 	return false, "", true
 }
 
-func (b *splDataflowBuilder) annotateStage(stageCtx antlr.ParserRuleContext, stage *DataflowStage, input string) {
+func (b *splDataflowBuilder) annotateStage(stageCtx antlr.ParserRuleContext, stage *DataflowStage, input string, isolatedSourcePredicate bool) {
 	var walk func(antlr.Tree)
 	walk = func(node antlr.Tree) {
 		b.budget.step()
@@ -344,6 +344,10 @@ func (b *splDataflowBuilder) annotateStage(stageCtx antlr.ParserRuleContext, sta
 				b.referenceDiagnostic(condition.pendingFieldBinding.value, stage, condition.Field)
 				b.annotateOperand(condition.LHS, input, stage, false)
 				b.annotateOperand(condition.RHS, input, stage, true)
+				if isolatedSourcePredicate {
+					condition.IsComputed, condition.SourceField = false, ""
+					continue
+				}
 				switch condition.pendingFieldBinding.value.Kind {
 				case "binding":
 					computed, source, sourceKnown := b.legacyProvenance(condition.pendingFieldBinding.value)
@@ -551,7 +555,7 @@ func (b *splDataflowBuilder) build(tree antlr.Tree) (*QueryDataflow, []string) {
 			Inputs: []ScopeReference{{ScopeID: input}},
 		}
 		b.stageCommand(ctx, &stage)
-		if ctx.FromCommand() != nil {
+		if ctx.FromCommand() != nil || cachedMakeresults(ctx) != nil {
 			// FROM is a generating command. It starts a new relation and must
 			// not inherit the search input scope as a dataflow parent.
 			stage.Inputs = nil
@@ -571,14 +575,15 @@ func (b *splDataflowBuilder) build(tree antlr.Tree) (*QueryDataflow, []string) {
 		}
 		b.stages[ctx] = len(b.flow.Stages)
 		predicateInput := input
-		if ctx.TstatsCommand() != nil || ctx.MstatsCommand() != nil {
-			// tstats/mstats WHERE filters describe the indexed source query, not
+		isolatedSourcePredicate := ctx.TstatsCommand() != nil || ctx.MstatsCommand() != nil || ctx.InputlookupCommand() != nil
+		if isolatedSourcePredicate {
+			// Source-command WHERE filters describe the source rows, not
 			// the preceding pipeline stream. Keep stage.Inputs intact (append
 			// options may consume it), but do not resolve source predicates
 			// through earlier stream bindings.
 			predicateInput = b.scope("opaque", "", nil, nil)
 		}
-		b.annotateStage(ctx, &stage, predicateInput)
+		b.annotateStage(ctx, &stage, predicateInput, isolatedSourcePredicate)
 		b.flow.Stages = append(b.flow.Stages, stage)
 		b.current = stage.OutputScopeID
 		b.extractor.dataflowOwners[0].InputScopeID = input
@@ -622,6 +627,14 @@ func (b *splDataflowBuilder) addStandaloneChildren(ctx *PipelineStageContext, st
 }
 
 func (b *splDataflowBuilder) stageCommand(ctx *PipelineStageContext, stage *DataflowStage) {
+	if cachedOutputcsv(ctx) != nil {
+		stage.Command = "outputcsv"
+		return
+	}
+	if cachedMakeresults(ctx) != nil {
+		stage.Command = "makeresults"
+		return
+	}
 	if splAppendpipeStage(ctx, b.budget) {
 		stage.Command = "appendpipe"
 		return
@@ -771,6 +784,26 @@ func dedupKeepsFieldValues(ctx IDedupCommandContext, budget *parseBudget) bool {
 
 func (b *splDataflowBuilder) stageEffect(ctx *PipelineStageContext, stage *DataflowStage, input string) {
 	switch {
+	case cachedOutputcsv(ctx) != nil:
+		a := cachedOutputcsv(ctx)
+		b.opaque(stage, input)
+		if a.status == "valid" && a.mode == "xml" {
+			b.binding(stage, "_xml", "generated", "outputcsv", input)
+			stage.OutputScopeID = b.scope("opaque", input, stage.BindingIDs, nil)
+		}
+	case cachedMakeresults(ctx) != nil:
+		analysis := cachedMakeresults(ctx)
+		stage.Effect = "generate"
+		for _, field := range analysis.fields {
+			b.binding(stage, field, "generated", "makeresults", "")
+		}
+		mode := "closed"
+		if analysis.schemaUnknown || analysis.invalid {
+			mode = "opaque"
+			stage.Effect = "opaque"
+			b.diagnostic("unverified_generated_schema", stage.ID, "makeresults generated namespace is not fully represented")
+		}
+		stage.OutputScopeID = b.scope(mode, "", stage.BindingIDs, nil)
 	case stage.Command == "appendpipe":
 		// The child pipeline can transform fields and rows; preserve the input
 		// only as an opaque relation until appendpipe semantics are modeled.
@@ -1643,7 +1676,10 @@ func finalizeDataflow(result *ParseResult, budget *parseBudget) error {
 			return fmt.Errorf("binding %s has missing stage", binding.ID)
 		}
 		if _, ok := scopes[binding.InputScopeID]; !ok {
-			return fmt.Errorf("binding %s has missing input scope", binding.ID)
+			stage := stages[binding.StageID]
+			if binding.Kind != "generated" || binding.InputScopeID != "" || len(stage.Inputs) != 0 || scopes[stage.OutputScopeID].ParentID != "" {
+				return fmt.Errorf("binding %s has missing input scope", binding.ID)
+			}
 		}
 	}
 	if _, ok := scopes[flow.OutputScopeID]; !ok {

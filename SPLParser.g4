@@ -8,6 +8,9 @@ func (p *SPLParser) validateSortCount(ctx ISortCommandContext) { validateSortCou
 func (p *SPLParser) validateEventstatsOptions(ctx IEventstatsCommandContext) {
     validateEventstatsOptions(p, ctx)
 }
+func (p *SPLParser) validateStatsAliasReuse(ctx IStatsCommandContext) bool {
+    return validateStatsAliasReuse(p, ctx)
+}
 func (p *SPLParser) isLookupOutput() bool {
     token := p.GetTokenStream().LT(1)
     text := token.GetText()
@@ -274,6 +277,7 @@ query
 // search condition on a field named "where". Explicit search keeps field roles.
 // A single stage in the pipeline
 pipelineStage
+@after {analyzeMakeresultsStage(p, $ctx); analyzeOutputcsvStage(p, $ctx)}
     : whereCommand
     | searchCommand
     | evalCommand
@@ -353,7 +357,9 @@ fieldformatCommand
 
 // Stats command
 statsCommand
+locals [bool invalidAliasReuse]
     : STATS streamstatsOption* statsFunction (COMMA? statsFunction)* (BY fieldList)? streamstatsOption*
+      {$invalidAliasReuse = p.validateStatsAliasReuse($ctx)}
     ;
 
 statsFunction

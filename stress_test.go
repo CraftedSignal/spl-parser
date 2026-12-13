@@ -3,75 +3,16 @@ package spl
 import (
 	"fmt"
 	"math/rand"
-	"os"
-	"strconv"
 	"strings"
 	"testing"
-	"time"
 )
 
 // TestParserStress generates 100k random queries to find edge cases
 func TestParserStress(t *testing.T) {
-	seed := time.Now().UnixNano()
-	if text, set := os.LookupEnv("SPL_STRESS_SEED"); set {
-		var err error
-		seed, err = strconv.ParseInt(text, 10, 64)
-		if err != nil {
-			t.Fatalf("invalid SPL_STRESS_SEED %q: %v", text, err)
-		}
-	}
-	rng := rand.New(rand.NewSource(seed))
-	t.Logf("Seed: %d", seed)
-
-	iterations := 100000
-	if testing.Short() {
-		// Keep a bounded randomized sample alongside the concurrent isolation
-		// regression in race runs; full coverage still executes all 100k cases.
-		iterations = 1000
-	}
-	var (
-		total          int
-		panics         int
-		parseErrors    int
-		withConditions int
-		panicQueries   []string
-	)
-
-	for i := 0; i < iterations; i++ {
-		query := generateStressQuery(rng)
-		total++
-
-		// Catch panics
-		func() {
-			defer func() {
-				if r := recover(); r != nil {
-					panics++
-					if len(panicQueries) < 10 {
-						panicQueries = append(panicQueries, fmt.Sprintf("%q: %v", truncateStr(query, 100), r))
-					}
-				}
-			}()
-
-			result := ExtractConditions(query)
-			if len(result.Errors) > 0 {
-				parseErrors++
-			}
-			if len(result.Conditions) > 0 {
-				withConditions++
-			}
-		}()
-	}
-
-	t.Logf("Results (%d iterations):", total)
-	t.Logf("  Panics: %d", panics)
-	t.Logf("  Parse errors: %d (%.1f%%)", parseErrors, float64(parseErrors)*100/float64(total))
-	t.Logf("  With conditions: %d (%.1f%%)", withConditions, float64(withConditions)*100/float64(total))
-
-	if panics > 0 {
-		t.Errorf("Parser panicked %d times!", panics)
-		for _, q := range panicQueries {
-			t.Logf("  Panic query: %s", q)
-		}
+	rng, seed := structuredStressRNG(t)
+	for i := 0; i < 100000; i++ {
+		family, query := generateStressCase(rng)
+		checkStructuredQuery(t, seed, family, i, query)
 	}
 }
 
@@ -205,56 +146,36 @@ func TestEdgeCasePatterns(t *testing.T) {
 
 // TestRandomBooleanExpressions tests complex boolean logic
 func TestRandomBooleanExpressions(t *testing.T) {
-	seed := time.Now().UnixNano()
-	rng := rand.New(rand.NewSource(seed))
-	t.Logf("Seed: %d", seed)
-
+	rng, seed := structuredStressRNG(t)
 	for i := 0; i < 1000; i++ {
-		query := generateBooleanExpression(rng, 5)
-
-		defer func() {
-			if r := recover(); r != nil {
-				t.Fatalf("Panic on iteration %d, query %q: %v", i, query, r)
-			}
-		}()
-
-		result := ExtractConditions(query)
-		if len(result.Conditions) == 0 && !isMetadataOnlyQuery(query) {
-			// Log but don't fail - some complex expressions might not extract cleanly
-			if i < 10 {
-				t.Logf("Empty conditions for: %q", truncateStr(query, 100))
-			}
-		}
+		checkStructuredQuery(t, seed, "boolean_depth5", i, generateBooleanExpression(rng, 5))
 	}
 }
 
 // TestPipelineVariations tests various pipeline command combinations
+var pipelineVariationCommands = []string{
+	"stats count by %s",
+	"stats sum(%s) as total",
+	"eval new_%s=lower(%s)",
+	"where %s > 100",
+	"where %s = \"test\"",
+	"search %s=\"value*\"",
+	"table %s",
+	"fields %s",
+	"fields - %s",
+	"dedup %s",
+	"sort - %s",
+	"sort + %s",
+	"head 100",
+	"tail 50",
+	"rename %s as new_field",
+	"rex field=%s \"(?<extract>\\w+)\"",
+	"fillnull value=\"N/A\" %s",
+	"transaction %s",
+}
+
 func TestPipelineVariations(t *testing.T) {
-	seed := time.Now().UnixNano()
-	rng := rand.New(rand.NewSource(seed))
-	t.Logf("Seed: %d", seed)
-
-	commands := []string{
-		"stats count by %s",
-		"stats sum(%s) as total",
-		"eval new_%s=lower(%s)",
-		"where %s > 100",
-		"where %s = \"test\"",
-		"search %s=\"value*\"",
-		"table %s",
-		"fields %s",
-		"fields - %s",
-		"dedup %s",
-		"sort - %s",
-		"sort + %s",
-		"head 100",
-		"tail 50",
-		"rename %s as new_field",
-		"rex field=%s \"(?<extract>\\w+)\"",
-		"fillnull value=\"N/A\" %s",
-		"transaction %s",
-	}
-
+	rng, seed := structuredStressRNG(t)
 	for i := 0; i < 1000; i++ {
 		// Start with a base search
 		field := randomField(rng)
@@ -263,7 +184,7 @@ func TestPipelineVariations(t *testing.T) {
 		// Add 1-5 random pipeline stages
 		numStages := rng.Intn(5) + 1
 		for j := 0; j < numStages; j++ {
-			cmd := commands[rng.Intn(len(commands))]
+			cmd := pipelineVariationCommands[rng.Intn(len(pipelineVariationCommands))]
 			pipeField := randomField(rng)
 			if strings.Contains(cmd, "%s") {
 				// Count occurrences
@@ -277,35 +198,23 @@ func TestPipelineVariations(t *testing.T) {
 			query += " | " + cmd
 		}
 
-		defer func() {
-			if r := recover(); r != nil {
-				t.Fatalf("Panic on iteration %d, query %q: %v", i, query, r)
-			}
-		}()
-
-		result := ExtractConditions(query)
-
-		// The base search condition should be found
-		if len(result.Conditions) == 0 {
-			t.Logf("No conditions extracted from: %s", truncateStr(query, 100))
-		}
+		checkStructuredQuery(t, seed, "pipeline_variations", i, query)
 	}
 }
 
 // Helper functions
 
-func generateStressQuery(rng *rand.Rand) string {
-	generators := []func(*rand.Rand) string{
-		generateSimpleSearch,
-		generateComplexBoolean,
-		generatePipelineQuery,
-		generateSubsearchQuery,
-		generateEdgeCaseQuery,
-		generateRealWorldQuery,
+func generateStressCase(rng *rand.Rand) (string, string) {
+	generators := []struct {
+		name     string
+		generate func(*rand.Rand) string
+	}{
+		{"simple_search", generateSimpleSearch}, {"complex_boolean", generateComplexBoolean},
+		{"pipeline", generatePipelineQuery}, {"subsearch", generateSubsearchQuery},
+		{"edge_case", generateEdgeCaseQuery}, {"real_world", generateRealWorldQuery},
 	}
-
 	gen := generators[rng.Intn(len(generators))]
-	return gen(rng)
+	return gen.name, gen.generate(rng)
 }
 
 func generateSimpleSearch(rng *rand.Rand) string {
@@ -373,41 +282,42 @@ func generateSubsearchQuery(rng *rand.Rand) string {
 	}
 }
 
+var stressEdgeCases = []string{
+	"",
+	" ",
+	"|",
+	"index=main",
+	"index=main |",
+	"| stats count",
+	"NOT NOT NOT status=200",
+	"((((field=value))))",
+	`field="value with spaces and \"quotes\""`,
+	"field=*",
+	"field=**wildcard**",
+	"field IN ()",
+	"field IN (\"a\")",
+	"field IN (\"a\", \"b\", \"c\", \"d\", \"e\")",
+	"`macro`",
+	"index=main `macro` status=200",
+	"a=1 b=2 c=3 d=4 e=5 f=6 g=7 h=8 i=9 j=10",
+}
+
 func generateEdgeCaseQuery(rng *rand.Rand) string {
-	cases := []string{
-		"",
-		" ",
-		"|",
-		"index=main",
-		"index=main |",
-		"| stats count",
-		"NOT NOT NOT status=200",
-		"((((field=value))))",
-		`field="value with spaces and \"quotes\""`,
-		"field=*",
-		"field=**wildcard**",
-		"field IN ()",
-		"field IN (\"a\")",
-		"field IN (\"a\", \"b\", \"c\", \"d\", \"e\")",
-		"`macro`",
-		"index=main `macro` status=200",
-		"a=1 b=2 c=3 d=4 e=5 f=6 g=7 h=8 i=9 j=10",
-	}
-	return cases[rng.Intn(len(cases))]
+	return stressEdgeCases[rng.Intn(len(stressEdgeCases))]
+}
+
+var stressRealWorldTemplates = []string{
+	`index=windows EventCode=%d CommandLine="*%s*" NOT user="SYSTEM"`,
+	`index=sysmon EventType=ProcessCreate Image="*%s*" | stats count by ParentImage`,
+	`index=firewall action="%s" src_ip="%d.%d.%d.*" | where bytes > %d`,
+	`index=dns query="*.%s.com" query_type IN ("A", "AAAA", "CNAME")`,
+	`index=web status>=%d status<%d | stats count by uri_path`,
+	`index=auth user="%s" action IN ("login", "logout", "failed") | transaction user`,
+	`index=o365:management:activity Operation="%s" | eval risk=if(match(UserId, "admin"), "high", "low")`,
 }
 
 func generateRealWorldQuery(rng *rand.Rand) string {
-	templates := []string{
-		`index=windows EventCode=%d CommandLine="*%s*" NOT user="SYSTEM"`,
-		`index=sysmon EventType=ProcessCreate Image="*%s*" | stats count by ParentImage`,
-		`index=firewall action="%s" src_ip="%d.%d.%d.*" | where bytes > %d`,
-		`index=dns query="*.%s.com" query_type IN ("A", "AAAA", "CNAME")`,
-		`index=web status>=%d status<%d | stats count by uri_path`,
-		`index=auth user="%s" action IN ("login", "logout", "failed") | transaction user`,
-		`index=o365:management:activity Operation="%s" | eval risk=if(match(UserId, "admin"), "high", "low")`,
-	}
-
-	template := templates[rng.Intn(len(templates))]
+	template := stressRealWorldTemplates[rng.Intn(len(stressRealWorldTemplates))]
 
 	// Fill in random values
 	result := template
@@ -494,34 +404,6 @@ func randomPipeCommand(rng *rand.Rand) string {
 		fmt.Sprintf("rename %s as renamed_%s", field, field),
 	}
 	return commands[rng.Intn(len(commands))]
-}
-
-func isMetadataOnlyQuery(query string) bool {
-	// Check if query only contains metadata fields
-	metadataOnly := []string{"index=", "sourcetype=", "source=", "host=", "earliest=", "latest="}
-	lower := strings.ToLower(query)
-
-	hasMetadata := false
-	for _, m := range metadataOnly {
-		if strings.Contains(lower, m) {
-			hasMetadata = true
-			break
-		}
-	}
-
-	if !hasMetadata {
-		return false
-	}
-
-	// Check for non-metadata conditions
-	nonMetadata := []string{"status", "action", "user", "event", "command", "process", "query", "bytes"}
-	for _, nm := range nonMetadata {
-		if strings.Contains(lower, nm+"=") || strings.Contains(lower, nm+">") || strings.Contains(lower, nm+"<") {
-			return false
-		}
-	}
-
-	return true
 }
 
 func truncateStr(s string, max int) string {

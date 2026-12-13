@@ -4,7 +4,6 @@ import (
 	"math/rand"
 	"strings"
 	"testing"
-	"time"
 )
 
 // FuzzSPLParser tests the parser with random inputs
@@ -24,68 +23,17 @@ func FuzzSPLParser(f *testing.F) {
 			return
 		}
 
-		// The parser should not panic on any input
-		result := ExtractConditions(query)
-
-		// Basic sanity checks - these should never fail
-		if result == nil {
-			t.Fatal("ExtractConditions returned nil")
-		}
-
-		// Conditions should be a valid slice (even if empty)
-		if result.Conditions == nil {
-			t.Error("Conditions slice is nil")
-		}
-
-		// Each condition should have required fields
-		for i, cond := range result.Conditions {
-			if cond.Field == "" {
-				t.Errorf("Condition %d has empty field", i)
-			}
-			if cond.Operator == "" {
-				t.Errorf("Condition %d has empty operator", i)
-			}
+		if _, err := runSPLRobustness(query); err != nil {
+			t.Fatalf("query=%q: %v", query, err)
 		}
 	})
 }
 
 // TestRandomSPLQueries generates and tests random SPL-like queries
 func TestRandomSPLQueries(t *testing.T) {
-	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
-
-	var passed, failed, panicked int
-	var failures []string
-
+	rng, seed := structuredStressRNG(t)
 	for i := 0; i < 10000; i++ {
-		query := generateRandomQuery(rng)
-
-		func() {
-			defer func() {
-				if r := recover(); r != nil {
-					panicked++
-					failures = append(failures, "PANIC: "+query)
-				}
-			}()
-
-			result := ExtractConditions(query)
-			if len(result.Errors) > 0 {
-				failed++
-			} else {
-				passed++
-			}
-		}()
-	}
-
-	t.Logf("=== Random Query Fuzzing Summary ===")
-	t.Logf("Passed: %d", passed)
-	t.Logf("Failed (parse errors): %d", failed)
-	t.Logf("Panicked: %d", panicked)
-
-	if panicked > 0 {
-		t.Errorf("Parser panicked on %d queries", panicked)
-		for _, f := range failures[:min(10, len(failures))] {
-			t.Logf("  %s", f)
-		}
+		checkStructuredQuery(t, seed, "random_search_pipeline", i, generateRandomQuery(rng))
 	}
 }
 
@@ -431,6 +379,14 @@ func TestConditionCompleteness(t *testing.T) {
 // These are shared across all fuzz targets so the fuzzer can discover
 // interesting mutations from any of them.
 var fuzzSeeds = []string{
+	// Generated source decoding and bare-child portable recovery boundaries.
+	`| makeresults`,
+	`| makeresults format=json data="[{\"name\":null}]"`,
+	`| makeresults format=csv data="name\nAlice"`,
+	`index=x [makeresults annotate=true]`,
+	// Bounded stats alias validation and malformed native recovery.
+	`index=x | stats first(host) AS site, first(host) AS report | where report="x"`,
+	`index=x | stats first(host) AS site, first(host) AS`,
 	// === Basic field=value ===
 	`index=main`,
 	`index=main status=200`,
@@ -771,11 +727,4 @@ func truncate(s string, max int) string {
 		return s
 	}
 	return s[:max] + "..."
-}
-
-func min(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
 }

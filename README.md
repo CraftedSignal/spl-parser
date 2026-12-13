@@ -216,19 +216,58 @@ Check `Dataflow.Complete` before using these scopes to plan field access.
 An opaque stage retains its source and emits a `dataflow:` warning and a
 machine-readable diagnostic; later field references through its output have
 unknown provenance. Unmodeled command-shaped stages accepted through the search
-fallback, such as `map`, `iplocation`, `appendcols`, and a leading-pipe
-`makeresults`, retain their command names and have opaque dataflow. Explicit
+fallback, such as `map`, `iplocation`, and `appendcols`, retain their command
+names and have opaque dataflow. Explicit
 searches and field comparisons remain search stages. Existing resource sinks
 and commands with stricter dedicated recognizers retain their own contracts.
 Unresolved macros in search terms make that search's dataflow opaque because
 the expansion can introduce pipeline commands; its command metadata remains
 `search`. Backticks inside quoted strings or comments do not trigger macro
 opacity.
+Native `inputlookup` WHERE predicates read a separate parentless opaque
+source scope, so earlier pipeline field bindings and origin hints do not
+attach to lookup-row predicates. The command output remains opaque; lookup
+contents, schema, append execution, and backend equivalence are unverified.
+Prefixed and append-option examples are parser structure controls, not claims
+about vendor-supported command placement.
+The bounded native `outputcsv` role validates documented Boolean options and
+identifies a single static destination as resource metadata, separate from
+search predicates. A filename subsearch remains independently owned. Without
+a filename, `_xml` is a generated binding; every output mode retains an opaque
+remainder because returned field schema and runtime behavior are unverified.
+Macro expansion, duplicate option precedence, and unsupported argument syntax
+remain unresolved rather than inferred as complete.
 `ExpressionIncomplete` remains a separate indicator of
 predicate coverage, and `SemanticQuery` carries it unchanged. A complete
 dataflow describes binding and rowset order; it does not certify that a
 backend can evaluate every expression or command. `Aggregations` are also
 available on `SemanticQuery` with the same stage and binding IDs.
+`makeresults` is represented as a zero-input generating source when it is the
+first command after a leading pipe, or the bare first command of a child query.
+Root bare searches, explicit `search`, and field predicates keep their search
+roles. Child reparsing preserves the child role without inserting a pipe.
+Default output has the closed declared schema `_time`; `annotate=true` has the
+seven documented fields `_raw`, `_time`, `host`, `source`, `sourcetype`,
+`splunk_server`, and `splunk_server_group`. Generated bindings have no input
+scope, and their output scope has no parent. This identifies the producing
+command, not runtime values, non-null presence, row counts, or execution.
+
+With `format=csv|json` and `data`, payload mode overrides default/annotated
+schema selection. Complete payload validation precedes publication of field
+ownership. Unquoted CSV headers support plain names and a single ASCII space
+after a comma; skipped leading lines, other whitespace and quoted/empty/duplicate rules remain
+unverified. JSON ownership preserves representable top-level keys, including
+null, sparse and nested-valued keys, without inventing descendant paths.
+Malformed Unicode name substitutions do not establish an authored field name.
+Inline output retains proven names plus an opaque remainder and always has
+`Dataflow.Complete=false`: automatic `_raw`/`_time` injection, metadata collisions,
+and the full backend namespace remain unverified. Missing inline names resolve
+as unknown, rather than absent. The vendor's 29,999-character threshold is not
+claimed as a parser-equivalent Unicode limit; shared parser budgets still apply.
+Native command diagnostics survive portable predicate recovery; unsupported
+schema details instead retain source and dataflow warnings. See the
+[Splunk 9.4 reference](https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference/9.4/search-commands/makeresults).
+
 `rename` accepts quoted field names on either side of `AS`, for example
 `rename "old field" AS "new field"`; quoted escapes are decoded before
 aliases and bindings are recorded. Rename patterns containing wildcards remain
@@ -254,6 +293,21 @@ stage source. These options can affect aggregation and grouping results, so
 consumers interpreting the pipeline need to use that source as well as the
 aggregate bindings. Unknown or invalid option forms are not treated as a
 fully parsed stage.
+
+`stats` rejects assigning the same authored calculation two distinct explicit
+aliases in one stage, such as `stats first(host) AS site, first(host) AS report`,
+following Splunk's [stats renaming restriction](https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference/9.4/search-commands/stats#renaming-fields).
+The diagnostic is shared by native parsing, extraction, semantic conversion,
+and stage classification. Extraction withholds the complete expression and
+dataflow graph; invalid-stage aggregation records retain `AuthoredAlias` without
+asserting `Column` or binding IDs. Later valid stage metadata remains available.
+This bounded check compares native argument token streams after existing public
+normalization (including `==` to `=`), folding only the function name's case.
+Argument token boundaries, text, quotes and case remain distinct; decoded aliases
+are case-sensitive. It does not equate shorthand (`count` and `count()`), function synonyms, or
+different quoted/eval spellings. Distinct functions, arguments, stages and child
+queries remain independent. This restriction is not applied to `eventstats` or
+`streamstats` and does not establish backend execution equivalence.
 
 `streamstats` accepts `current`, `global`, `allnum`, and `reset_on_change`
 Boolean options, an integer `window`, and a time-span `time_window` in its
@@ -456,12 +510,31 @@ Contributions are welcome! Please ensure:
 2. Code is formatted: `make fmt`
 3. Linter passes: `make lint`
 
-`make test` runs the full 100,000-query randomized stress test without race
-instrumentation and then the short suite with race detection, matching CI's
-test selection. `make test-full` and `make test-race` run each part separately.
-The stress test logs its seed; reproduce a failure with, for example,
-`SPL_STRESS_SEED=123 go test -run '^TestParserStress$' -v` (replace `123` with
-the logged seed). Add `-short` to replay the first 1,000 queries.
+Bare `make` and `make build` compile both the root and generated-corpus modules
+without running tests. Previously, bare `make` ran the test suites; use `make all`
+or `make test` to retain that behavior.
+
+`make test` runs deterministic ordinary tests and native fuzz seed replay, then
+runs the ordinary suite with race detection. `make test-full` and `make test-race`
+run each part separately. Named recipe smoke covers the structured generators;
+independently authored Boolean and field-ownership fixtures remain ordinary tests.
+
+The four deeper generator sweeps are explicit structured stress:
+
+```sh
+SPL_STRESS=1 SPL_STRESS_SEED=123 go test . -run='^(TestRandomSPLQueries|TestParserStress|TestRandomBooleanExpressions|TestPipelineVariations)$' -count=1 -v -timeout=30m
+```
+
+They retain 10,000 / 100,000 / 1,000 / 1,000 cases respectively, including with
+`-short` when explicitly enabled. All four use fixed local seed `123` by default;
+`SPL_STRESS_SEED` selects a signed 64-bit replay seed. Failures report the family,
+iteration, full input and error. Completed-case checkpoints every 1,000 inputs
+record the test, family, seed and iteration without logging each successful query.
+The existing nightly/manual fuzz workflow accepts an optional `stress_seed` input
+for exact structured replay (empty/scheduled runs use the recorded workflow run
+ID). It runs this structured job separately from native string mutation and
+retains logs and complete failing inputs. See [Fuzzing](docs/FUZZING.md) for replay details and
+coverage limits.
 
 ## License
 
@@ -601,3 +674,7 @@ alias; `ChartEvaluatedField()` owns an `eval(...)` selector operand, which is
 therefore accessed through that getter instead of `Expression()`.
 `ChartAggregator.GetComplete()` reports whether the rule reached its final
 validation action, distinguishing a consumed selector from error recovery.
+
+### Corpus inventory integrity
+
+The frozen `testdata/corpus.json` inventory records 201 source occurrences and runs both `ExtractConditions` and `AnalyzeQuery` for each. The source labels are retained as categories; individual upstream origins and revisions are unresolved, and validity is unresolved. The generated Sigma corpus is separate. CI retains full public results and checks inventory integrity using the pinned shared verifier. Diagnostics and incomplete expressions in root and owned child queries remain visible debt; an inventory pass does not establish strict consumption, independent correctness, or Splunk execution equivalence. The explicit `--gate strict` remains a release-readiness check and cannot pass while those gaps remain.

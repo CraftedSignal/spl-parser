@@ -1,0 +1,158 @@
+name: Scheduled fuzzing
+
+on:
+  schedule:
+    - cron: '37 3 * * *'
+  workflow_dispatch:
+    inputs:
+      stress_seed:
+        description: 'Structured-stress signed int64 seed (empty: workflow run ID)'
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fuzz-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  targets:
+    name: Fuzz target inventory
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      targets: ${{ steps.contract.outputs.fuzz-targets }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Validate contract and select targets
+        id: contract
+        uses: CraftedSignal/parser-testkit/contracts@73b4d3d328ba6c8274154f7eb745e658d7de73e5
+
+  fuzz:
+    needs: targets
+    name: ${{ matrix.target }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        target: ${{ fromJSON(needs.targets.outputs.targets) }}
+    env:
+      GOWORK: 'off'
+      GOFLAGS: -mod=readonly
+      FUZZ_TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Isolate writable caches
+        run: |
+          {
+            echo "GOCACHE=$RUNNER_TEMP/go-build"
+            echo "GOMODCACHE=$RUNNER_TEMP/go-mod"
+            echo "CORPUS_DIR=$RUNNER_TEMP/go-build/fuzz/github.com/craftedsignal/spl-parser/$FUZZ_TARGET"
+          } >> "$GITHUB_ENV"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - name: Restore mutation corpus
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ env.CORPUS_DIR }}
+          key: fuzz-v1-${{ github.repository }}-${{ runner.os }}-go1.26.12-${{ matrix.target }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            fuzz-v1-${{ github.repository }}-${{ runner.os }}-go1.26.12-${{ matrix.target }}-
+      - name: Verify target exists
+        run: |
+          go test . -run='^$' -list='^Fuzz' -timeout=3m > "$RUNNER_TEMP/fuzz-targets.txt"
+          cat "$RUNNER_TEMP/fuzz-targets.txt"
+          grep -Fx -- "$FUZZ_TARGET" "$RUNNER_TEMP/fuzz-targets.txt"
+      - name: Mutate one target
+        id: mutation
+        run: |
+          set +e
+          go test . -run='^$' -fuzz="^${FUZZ_TARGET}$" -fuzztime=60s -parallel=2 -timeout=3m > "$RUNNER_TEMP/fuzz.log" 2>&1
+          result=$?
+          cat "$RUNNER_TEMP/fuzz.log"
+          echo "exit-code=$result" >> "$GITHUB_OUTPUT"
+          exit "$result"
+      - name: Collect actionable fuzz report
+        if: always()
+        uses: CraftedSignal/parser-testkit/fuzz-report@7b0da14c9b60136702eaa1e77e710adec3738698
+        with:
+          target: ${{ matrix.target }}
+          corpus: ${{ env.CORPUS_DIR }}
+          artifact: ${{ runner.temp }}/fuzz-artifact
+          log: ${{ runner.temp }}/fuzz.log
+          exit-code: ${{ steps.mutation.outputs.exit-code }}
+      - name: Save mutation corpus
+        if: always()
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ env.CORPUS_DIR }}
+          key: fuzz-v1-${{ github.repository }}-${{ runner.os }}-go1.26.12-${{ matrix.target }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Retain reproducer and corpus
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: fuzz-${{ matrix.target }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/fuzz-artifact/
+          if-no-files-found: error
+          retention-days: 7
+
+  structured-stress:
+    name: Structured generator stress
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      GOWORK: 'off'
+      GOFLAGS: -mod=readonly
+      SPL_STRESS: '1'
+      # Manual replay overrides the recorded run ID used by empty/scheduled runs.
+      # ParseInt in the shared test helper remains the signed int64 validator.
+      SPL_STRESS_SEED: ${{ inputs.stress_seed || github.run_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - name: Isolate writable stress caches and evidence
+        run: |
+          {
+            echo "GOCACHE=$RUNNER_TEMP/stress-go-build"
+            echo "GOMODCACHE=$RUNNER_TEMP/stress-go-mod"
+            echo "SPL_STRESS_FAILURE_DIR=$RUNNER_TEMP/structured-stress/failures"
+          } >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/structured-stress"
+      - name: Run all 112000 structured cases
+        run: |
+          {
+            go version
+            git rev-parse HEAD
+            printf 'SPL_STRESS=1 SPL_STRESS_SEED=%s\n' "$SPL_STRESS_SEED"
+            printf '%s\n' "go test . -run='^(TestRandomSPLQueries|TestParserStress|TestRandomBooleanExpressions|TestPipelineVariations)$' -count=1 -json -timeout=30m"
+          } > "$RUNNER_TEMP/structured-stress/metadata.txt"
+          set +e
+          go test . -run='^(TestRandomSPLQueries|TestParserStress|TestRandomBooleanExpressions|TestPipelineVariations)$' -count=1 -json -timeout=30m > "$RUNNER_TEMP/structured-stress/tests.jsonl" 2>&1
+          result=$?
+          printf 'exit-code=%s\n' "$result" >> "$RUNNER_TEMP/structured-stress/metadata.txt"
+          cat "$RUNNER_TEMP/structured-stress/tests.jsonl"
+          exit "$result"
+      - name: Retain structured stress logs and complete failing inputs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: structured-stress-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/structured-stress/
+          if-no-files-found: error
+          retention-days: 7
