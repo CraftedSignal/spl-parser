@@ -11,7 +11,7 @@ func assertLookupScope(t *testing.T, flow *QueryDataflow, stageID, scopeID strin
 	t.Helper()
 	var stage DataflowStage
 	var scope FieldScope
-	var index int = -1
+	index := -1
 	for i, s := range flow.Stages {
 		if s.ID == stageID {
 			stage = s
