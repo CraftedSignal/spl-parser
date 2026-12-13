@@ -7,7 +7,7 @@
   ],
   "evidence_files": {
     "semantic_boolean_conformance_test.go": "3161a7f82904581b20db62ebfd7deb0a9011a7db9c6b99663ececc3d4801cef4",
-    "README.md": "aa859199dc95b13c28381fe30b9e782c319ad0607b993996c6c203c79777da8c",
+    "README.md": "584009db8327f660602d3738b6a79eebf908a33329fcada4d0bda995e3b60e22",
     "unknown_command_completeness_test.go": "2579096d2042dea182407b00eb210a96e93a7581f51f465ebfdaed41f35a922d",
     "limits_test.go": "7454c8623fe4bd1ec4526d68bedea990e95339b526d919cd447e5330ad452800",
     "PARSING_LIMITS.md": "dd4ee7b994272a27cc762157ac4c16cac134beef5b6842f85adb375a3e453029",
@@ -27,7 +27,7 @@
     "structured_stress_test.go": "1b56c1835f30140aed4e7b0ceae4a0a6240042c5585c4bf16f3eaa86de195741",
     "structured_smoke_test.go": "21d820733340f63b5ec2f7063c99e1445e83bfab98cdb1c1a862c13ba3d31608",
     "inputlookup_dataflow_test.go": "1b3c647775f3bfda394d915343ba428e13081c3e48fb5a9417fc69ebb40af532",
-    "compatibility_report_test.go": "03e3ce458bb75931ace0bc47c8214334f2c97e14cb02ed4a344559ee20159e1e",
+    "compatibility_report_test.go": "d97a876928fe17d47f992ec8133ec9e3c5af631de8170f949c1a9efea9409ae5",
     ".github/real-query-corpus.json": "f154c130190215a9fa6816a790c7448c02dc85d10038b836c6bdc714c7f8d522"
   },
   "capabilities": [
@@ -325,6 +325,11 @@
           "path": "compatibility_report_test.go",
           "symbol": "TestCompatibilityInventoryIntegrity",
           "what_it_asserts": "Rejects missing occurrences and changed inputs."
+        },
+        {
+          "path": "compatibility_report_test.go",
+          "symbol": "TestCompatibilityNestedDebt",
+          "what_it_asserts": "Summarizes diagnostics and incompleteness over native owned child queries, with a field-name false-positive control and a retained corpus counterexample."
         }
       ],
       "evidence_strength": [

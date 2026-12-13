@@ -123,8 +123,7 @@ func runCompatibilityCase(i int, c compatibilityCase, api, revision string) (row
 			return
 		}
 		row.RawResult = result
-		row.Errors = append(row.Errors, result.Errors...)
-		row.ExpressionIncomplete = result.ExpressionIncomplete
+		row.ExpressionIncomplete, row.Errors = compatibilityParseDebt(result)
 		row.ExpressionPresent = result.Expression != nil
 		row.ConditionCount = len(result.Conditions)
 		row.InternalFailure = fuzzResultHasRecoveredParserPanic(result)
@@ -135,8 +134,7 @@ func runCompatibilityCase(i int, c compatibilityCase, api, revision string) (row
 			return
 		}
 		row.RawResult = result
-		row.Errors = append(row.Errors, result.Errors...)
-		row.ExpressionIncomplete = result.ExpressionIncomplete
+		row.ExpressionIncomplete, row.Errors = compatibilitySemanticDebt(result)
 		row.ExpressionPresent = result.Expression != nil
 		row.ConditionCount = len(result.Conditions)
 		row.InternalFailure = fuzzSemanticHasRecoveredParserPanic(result)
@@ -195,4 +193,115 @@ func TestCompatibilityContinuesAfterDiagnostic(t *testing.T) {
 	if len(rows) != 4 || rows[2].CaseID != "testdata/corpus.json:1" || rows[2].InternalFailure {
 		t.Fatalf("second case not processed: %+v", rows)
 	}
+}
+
+func TestCompatibilityNestedDebt(t *testing.T) {
+	parse := &ParseResult{ComputedFields: map[string]string{"errors": "ordinary field"}, Joins: []JoinInfo{{Subsearch: &ParseResult{Subsearches: []*ParseResult{{ExpressionIncomplete: true, Errors: []string{"child diagnostic"}}}}}}}
+	semantic := &SemanticQuery{ComputedFields: map[string]string{"errors": "ordinary field"}, Joins: []SemanticJoin{{Subquery: &SemanticQuery{Subsearches: []*SemanticQuery{{ExpressionIncomplete: true, Errors: []string{"child diagnostic"}}}}}}}
+	for name, result := range map[string]struct {
+		incomplete bool
+		errors     []string
+	}{
+		"extract":  {func() bool { incomplete, _ := compatibilityParseDebt(parse); return incomplete }(), func() []string { _, errors := compatibilityParseDebt(parse); return errors }()},
+		"semantic": {func() bool { incomplete, _ := compatibilitySemanticDebt(semantic); return incomplete }(), func() []string { _, errors := compatibilitySemanticDebt(semantic); return errors }()},
+	} {
+		if !result.incomplete || len(result.errors) != 1 || !strings.Contains(result.errors[0], "child diagnostic") {
+			t.Fatalf("%s lost child debt: %+v", name, result)
+		}
+	}
+	for _, result := range []struct {
+		incomplete bool
+		errors     []string
+	}{
+		func() struct {
+			incomplete bool
+			errors     []string
+		} {
+			b, e := compatibilityParseDebt(&ParseResult{ComputedFields: map[string]string{"errors": "ordinary"}})
+			return struct {
+				incomplete bool
+				errors     []string
+			}{b, e}
+		}(),
+		func() struct {
+			incomplete bool
+			errors     []string
+		} {
+			b, e := compatibilitySemanticDebt(&SemanticQuery{ComputedFields: map[string]string{"errors": "ordinary"}})
+			return struct {
+				incomplete bool
+				errors     []string
+			}{b, e}
+		}(),
+	} {
+		if result.incomplete || len(result.errors) != 0 {
+			t.Fatalf("ordinary field classified as debt: %+v", result)
+		}
+	}
+	cases, err := readCompatibilityCorpus()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, api := range []string{"ExtractConditions", "AnalyzeQuery"} {
+		row := runCompatibilityCase(142, cases[142], api, "revision")
+		if !row.ExpressionIncomplete {
+			t.Fatalf("%s missed datamodel_coverage child", api)
+		}
+		control := runCompatibilityCase(182, cases[182], api, "revision")
+		if len(control.Errors) != 0 {
+			t.Fatalf("%s classified computed field as error: %v", api, control.Errors)
+		}
+	}
+}
+
+// Aggregate only native owned query edges; arbitrary result fields may be named errors.
+func compatibilityParseDebt(result *ParseResult) (bool, []string) {
+	errors := []string{}
+	var visit func(*ParseResult, string) bool
+	visit = func(node *ParseResult, path string) bool {
+		if node == nil {
+			return false
+		}
+		for _, e := range node.Errors {
+			errors = append(errors, path+e)
+		}
+		incomplete := node.ExpressionIncomplete
+		for i, child := range node.Subsearches {
+			if visit(child, fmt.Sprintf("%ssubsearches[%d]: ", path, i)) {
+				incomplete = true
+			}
+		}
+		for i, join := range node.Joins {
+			if visit(join.Subsearch, fmt.Sprintf("%sjoins[%d].subsearch: ", path, i)) {
+				incomplete = true
+			}
+		}
+		return incomplete
+	}
+	return visit(result, ""), errors
+}
+func compatibilitySemanticDebt(result *SemanticQuery) (bool, []string) {
+	errors := []string{}
+	var visit func(*SemanticQuery, string) bool
+	visit = func(node *SemanticQuery, path string) bool {
+		if node == nil {
+			return false
+		}
+		for _, e := range node.Errors {
+			errors = append(errors, path+e)
+		}
+		incomplete := node.ExpressionIncomplete
+		for i, child := range node.Subsearches {
+			if visit(child, fmt.Sprintf("%ssubsearches[%d]: ", path, i)) {
+				incomplete = true
+			}
+		}
+		for i, join := range node.Joins {
+			if visit(join.Subquery, fmt.Sprintf("%sjoins[%d].subquery: ", path, i)) {
+				incomplete = true
+			}
+		}
+		return incomplete
+	}
+	return visit(result, ""), errors
 }
