@@ -1,6 +1,7 @@
 package spl
 
 import (
+	"fmt"
 	"strings"
 	"unicode"
 
@@ -14,6 +15,7 @@ type outputcsvAnalysis struct {
 	filenameValue               string
 	filenameQuoted              bool
 	owned                       [][2]int
+	children                    []*SubsearchContext
 }
 
 func cachedOutputcsv(stage IPipelineStageContext) *outputcsvAnalysis {
@@ -103,6 +105,41 @@ func analyzeOutputcsvStage(p *SPLParser, stage *PipelineStageContext) {
 	}
 	for i := start; i <= stop; i++ {
 		budget.step()
+	}
+	// Acquire syntax ownership before validating any argument. Descendant
+	// subsearches are independently parsed queries and must remain visible.
+	var collect func(antlr.Tree)
+	collect = func(node antlr.Tree) {
+		budget.step()
+		if sub, ok := node.(*SubsearchContext); ok {
+			budget.reserveOutput(1)
+			a.children = append(a.children, sub)
+			return
+		}
+		for i := 0; i < node.GetChildCount(); i++ {
+			collect(node.GetChild(i))
+		}
+	}
+	collect(stage)
+	cursor := stage.GetStart().GetStop() + 1
+	for _, child := range a.children {
+		budget.step()
+		if child.GetStart() == nil || child.GetStop() == nil {
+			panic(budgetAbort{fmt.Errorf("outputcsv child source association failed")})
+		}
+		first, last := child.GetStart().GetStart(), child.GetStop().GetStop()
+		if first < cursor || last < first || last > stop {
+			panic(budgetAbort{fmt.Errorf("outputcsv child source association failed")})
+		}
+		if cursor < first {
+			budget.reserveOutput(1)
+			a.owned = append(a.owned, [2]int{cursor, first - 1})
+		}
+		cursor = last + 1
+	}
+	if cursor <= stop {
+		budget.reserveOutput(1)
+		a.owned = append(a.owned, [2]int{cursor, stop})
 	}
 	raw := []rune(stage.GetStart().GetInputStream().GetText(start, stop))
 	at := len([]rune(stage.GetStart().GetText()))
@@ -208,8 +245,6 @@ func analyzeOutputcsvStage(p *SPLParser, stage *PipelineStageContext) {
 				text += string(raw[valueStart:at])
 			}
 		}
-		a.owned = append(a.owned, [2]int{start + from, start + at - 1})
-		budget.reserveOutput(1)
 		if strings.Contains(text, "`") {
 			a.status = "unresolved"
 			continue
@@ -241,6 +276,35 @@ func analyzeOutputcsvStage(p *SPLParser, stage *PipelineStageContext) {
 		if a.mode != "xml" {
 			fail()
 			return
+		}
+		// A filename is one complete token, not concatenated quote fragments.
+		if strings.ContainsAny(text, "\"'") {
+			valid := len(text) >= 2 && (text[0] == '"' || text[0] == '\'')
+			if valid {
+				quote := text[0]
+				closeAt := -1
+				escaped := false
+				for i := 1; i < len(text); i++ {
+					budget.step()
+					if escaped {
+						escaped = false
+						continue
+					}
+					if text[i] == '\\' {
+						escaped = true
+						continue
+					}
+					if text[i] == quote {
+						closeAt = i
+						break
+					}
+				}
+				valid = closeAt == len(text)-1
+			}
+			if !valid {
+				a.status = "unresolved"
+				continue
+			}
 		}
 		decoded := text
 		if len(decoded) >= 2 && (decoded[0] == '"' || decoded[0] == '\'') {

@@ -512,7 +512,7 @@ func nativePredicateRecoverySource(source string, query IQueryContext, sourceMap
 	for _, analysis := range stream.outputcsv {
 		for _, span := range analysis.owned {
 			budget.step()
-			if span[0] < 0 || span[1] >= len(sourceMap.spans) {
+			if span[0] < 0 || span[1] < span[0] || span[1] >= len(sourceMap.spans) {
 				panic(budgetAbort{fmt.Errorf("native command recovery source association failed")})
 			}
 			from, through := sourceMap.spans[span[0]].start, sourceMap.spans[span[1]].end

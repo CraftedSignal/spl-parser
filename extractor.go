@@ -2348,7 +2348,17 @@ func extractConditionsWithRole(query string, budget *parseBudget, child bool) (r
 	root := parser.Root()
 	tree := root.Query()
 	unparsed := hasUnparsedTail(root)
+	preserveOutputcsvChild := false
 	if parserErrors.truncatedNativeWherePredicate {
+		for _, stage := range tree.AllPipelineStage() {
+			budget.step()
+			if analysis := cachedOutputcsv(stage); analysis != nil && len(analysis.children) > 0 {
+				preserveOutputcsvChild = true
+				break
+			}
+		}
+	}
+	if parserErrors.truncatedNativeWherePredicate && !preserveOutputcsvChild {
 		budget.check()
 		allErrors := append(lexerErrors.errors, parserErrors.errors...)
 		return &ParseResult{
@@ -2471,18 +2481,28 @@ func extractConditionsWithRole(query string, budget *parseBudget, child bool) (r
 	}
 	conditions, conditionIndexMap := groupORConditionsByExpression(rawConditions, rawExpression, budget)
 	expression := remapConditionExpression(rawExpression, conditionIndexMap, budget)
-	outputcsvRecoveryStages := make(map[int]bool)
-	for _, ownedStage := range tree.AllPipelineStage() {
-		if stage, ok := ownedStage.(*PipelineStageContext); ok {
-			if analysis := cachedOutputcsv(stage); analysis != nil && analysis.mode == "dynamic" {
-				outputcsvRecoveryStages[extractor.stageNumbers[stage]] = true
+	var outputcsvRecoveryStages map[int]bool
+	invalidOutputcsv := false
+	for ordinal, ownedStage := range tree.AllPipelineStage() {
+		budget.step()
+		analysis := cachedOutputcsv(ownedStage)
+		if analysis == nil {
+			continue
+		}
+		invalidOutputcsv = invalidOutputcsv || analysis.status == "invalid"
+		if len(analysis.children) > 0 {
+			if outputcsvRecoveryStages == nil {
+				budget.reserveOutput(1)
+				outputcsvRecoveryStages = make(map[int]bool)
 			}
+			budget.reserveOutput(1)
+			outputcsvRecoveryStages[ordinal] = true
 		}
 	}
 	recoveredWithPortableExtraction := false
 	if len(allErrors) > 0 && containsScalarExpression(expression) {
 		incomplete = true
-	} else if len(allErrors) > 0 && !extractor.opaqueXOR {
+	} else if len(allErrors) > 0 && !extractor.opaqueXOR && !invalidOutputcsv {
 		if !extractor.unsupportedIndexTimeSearch && !extractor.unsupportedCaseModifier {
 			if portableConditions := extractPortableSPLConditions(nativePredicateRecoverySource(query, tree, sourceMap, budget), budget, outputcsvRecoveryStages); len(portableConditions) > 0 {
 				conditions = portableConditions

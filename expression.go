@@ -446,8 +446,13 @@ func adjacentBareSearchTerms(left, right ISearchTermContext, budget *parseBudget
 
 func hasUnsupportedSearchOperand(node antlr.Tree, budget *parseBudget) bool {
 	budget.step()
-	if search, ok := node.(ISearchCommandContext); ok && search.SEARCH() == nil && search.GetStart().GetTokenIndex() > 0 {
-		return false
+	if search, ok := node.(ISearchCommandContext); ok && search.SEARCH() == nil {
+		if stage, ok := search.GetParent().(IPipelineStageContext); ok && cachedOutputcsv(stage) != nil {
+			return false
+		}
+		if search.GetStart().GetTokenIndex() > 0 {
+			return false
+		}
 	}
 	if term, ok := node.(ISearchTermContext); ok && (term.MACRO() != nil || term.Subsearch() != nil) {
 		return true
