@@ -93,12 +93,12 @@ func literalSigmaTruth(t *testing.T, expr *sigma.Expression, event map[string]st
 }
 
 func TestSigmaDependencyIdentity(t *testing.T) {
-	pinned := debug.Module{Path: "github.com/craftedsignal/sigma-parser", Version: "v0.4.24", Sum: sigmaModuleSum}
+	pinned := debug.Module{Path: "github.com/craftedsignal/sigma-parser", Version: "v0.8.0", Sum: "h1:1PyYHeWG/sKJk+IQYZZofPp6NXaVyZ55U46KMCfv7nM="}
 	if err := checkSigmaDependency(&debug.BuildInfo{Deps: []*debug.Module{&pinned}}); err != nil {
 		t.Fatal(err)
 	}
 	for _, dep := range []debug.Module{
-		{Path: pinned.Path, Version: "v0.4.23", Sum: pinned.Sum},
+		{Path: pinned.Path, Version: "v0.4.24", Sum: "h1:X5D99gfbQpALgzHgGrTMnTz8R5h8PatCyZwE9N4JCwQ="},
 		{Path: pinned.Path, Version: pinned.Version, Sum: "wrong"},
 		{Path: pinned.Path, Version: pinned.Version, Sum: pinned.Sum, Replace: &debug.Module{Path: "../sigma-parser"}},
 	} {

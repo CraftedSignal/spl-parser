@@ -1,8 +1,8 @@
 # Offline Sigma roundtrip checks
 
-Run this separate Go module with `GOWORK=off`. It pins Sigma parser **v0.4.24**
-(tag commit `4b32a61ba1fd26d14c8e5c1e63da3bc29b45ea31`, checksum
-`h1:X5D99gfbQpALgzHgGrTMnTz8R5h8PatCyZwE9N4JCwQ=`). The CLI checks compiled
+Run this separate Go module with `GOWORK=off`. It pins Sigma parser **v0.8.0**
+(tag commit `f9fdc65bb1b0f476e968d4eb97b70d5ba0c5f072`, checksum
+`h1:1PyYHeWG/sKJk+IQYZZofPp6NXaVyZ55U46KMCfv7nM=`). The CLI checks compiled
 module metadata and rejects workspace/local replacements or another release.
 The SPL dependency intentionally points to the current checkout.
 
