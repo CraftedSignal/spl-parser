@@ -323,7 +323,7 @@ func (b *splDataflowBuilder) legacyProvenance(ref FieldBindingRef) (computed boo
 	return false, "", true
 }
 
-func (b *splDataflowBuilder) annotateStage(stageCtx antlr.ParserRuleContext, stage *DataflowStage, input string) {
+func (b *splDataflowBuilder) annotateStage(stageCtx antlr.ParserRuleContext, stage *DataflowStage, input string, isolatedSourcePredicate bool) {
 	var walk func(antlr.Tree)
 	walk = func(node antlr.Tree) {
 		b.budget.step()
@@ -344,6 +344,10 @@ func (b *splDataflowBuilder) annotateStage(stageCtx antlr.ParserRuleContext, sta
 				b.referenceDiagnostic(condition.pendingFieldBinding.value, stage, condition.Field)
 				b.annotateOperand(condition.LHS, input, stage, false)
 				b.annotateOperand(condition.RHS, input, stage, true)
+				if isolatedSourcePredicate {
+					condition.IsComputed, condition.SourceField = false, ""
+					continue
+				}
 				switch condition.pendingFieldBinding.value.Kind {
 				case "binding":
 					computed, source, sourceKnown := b.legacyProvenance(condition.pendingFieldBinding.value)
@@ -571,14 +575,15 @@ func (b *splDataflowBuilder) build(tree antlr.Tree) (*QueryDataflow, []string) {
 		}
 		b.stages[ctx] = len(b.flow.Stages)
 		predicateInput := input
-		if ctx.TstatsCommand() != nil || ctx.MstatsCommand() != nil {
-			// tstats/mstats WHERE filters describe the indexed source query, not
+		isolatedSourcePredicate := ctx.TstatsCommand() != nil || ctx.MstatsCommand() != nil || ctx.InputlookupCommand() != nil
+		if isolatedSourcePredicate {
+			// Source-command WHERE filters describe the source rows, not
 			// the preceding pipeline stream. Keep stage.Inputs intact (append
 			// options may consume it), but do not resolve source predicates
 			// through earlier stream bindings.
 			predicateInput = b.scope("opaque", "", nil, nil)
 		}
-		b.annotateStage(ctx, &stage, predicateInput)
+		b.annotateStage(ctx, &stage, predicateInput, isolatedSourcePredicate)
 		b.flow.Stages = append(b.flow.Stages, stage)
 		b.current = stage.OutputScopeID
 		b.extractor.dataflowOwners[0].InputScopeID = input

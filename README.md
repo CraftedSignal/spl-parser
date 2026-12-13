@@ -224,6 +224,12 @@ Unresolved macros in search terms make that search's dataflow opaque because
 the expansion can introduce pipeline commands; its command metadata remains
 `search`. Backticks inside quoted strings or comments do not trigger macro
 opacity.
+Native `inputlookup` WHERE predicates read a separate parentless opaque
+source scope, so earlier pipeline field bindings and origin hints do not
+attach to lookup-row predicates. The command output remains opaque; lookup
+contents, schema, append execution, and backend equivalence are unverified.
+Prefixed and append-option examples are parser structure controls, not claims
+about vendor-supported command placement.
 `ExpressionIncomplete` remains a separate indicator of
 predicate coverage, and `SemanticQuery` carries it unchanged. A complete
 dataflow describes binding and rowset order; it does not certify that a
