@@ -586,3 +586,7 @@ func (v *BaseSPLParserVisitor) VisitValueList(ctx *ValueListContext) interface{}
 func (v *BaseSPLParserVisitor) VisitArithmeticPathSuffix(ctx *ArithmeticPathSuffixContext) interface{} {
 	return v.VisitChildren(ctx)
 }
+
+func (v *BaseSPLParserVisitor) VisitSignedSearchValue(ctx *SignedSearchValueContext) interface{} {
+	return v.VisitChildren(ctx)
+}

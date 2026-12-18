@@ -4876,7 +4876,8 @@ func (e *conditionExtractor) EnterCondition(ctx *ConditionContext) {
 	}
 
 	// Check for field comparison: field op value
-	if conditionHasField(ctx) && ctx.ComparisonOp() != nil && ctx.Value() != nil {
+	valueNode := conditionValueNode(ctx)
+	if conditionHasField(ctx) && ctx.ComparisonOp() != nil && valueNode != nil {
 		syntax := predicateContextFor(ctx, e.budget)
 		if syntax == "" {
 			return
@@ -4886,7 +4887,7 @@ func (e *conditionExtractor) EnterCondition(ctx *ConditionContext) {
 			return
 		}
 		lhs.Source = e.conditionFieldSource(ctx)
-		rhs.Source = e.sourceOf(ctx.Value())
+		rhs.Source = e.sourceOf(valueNode)
 		field := lhs.Value
 
 		// Parsed command-name fields remain predicates. Only search modifiers
@@ -4896,7 +4897,10 @@ func (e *conditionExtractor) EnterCondition(ctx *ConditionContext) {
 		}
 
 		op := e.extractComparisonOperator(ctx)
-		value := extractValue(ctx.Value())
+		value := rhs.Value
+		if ctx.Value() != nil {
+			value = extractValue(ctx.Value())
+		}
 		wildcardParts := e.searchWildcardParts[ctx]
 		if len(wildcardParts) > 0 {
 			value = wildcardParts[0].value
@@ -5148,8 +5152,9 @@ func (e *conditionExtractor) conditionFieldSource(ctx IConditionContext) string 
 
 func (e *conditionExtractor) extractComparisonOperator(ctx *ConditionContext) string {
 	op := ctx.ComparisonOp().GetText()
-	if op != "=" || !conditionHasField(ctx) || ctx.Value() == nil ||
-		conditionFieldNode(ctx) == nil || ctx.Value().GetStart() == nil {
+	value := conditionValueNode(ctx)
+	if op != "=" || !conditionHasField(ctx) || value == nil ||
+		conditionFieldNode(ctx) == nil || value.GetStart() == nil {
 		return op
 	}
 	left := -1
@@ -5161,7 +5166,7 @@ func (e *conditionExtractor) extractComparisonOperator(ctx *ConditionContext) st
 	if left < 0 {
 		return op
 	}
-	right := ctx.Value().GetStart().GetStart()
+	right := value.GetStart().GetStart()
 	return e.authoredComparisonOperator(op, ctx.ComparisonOp().GetStart().GetStart(), left, right)
 }
 

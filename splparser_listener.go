@@ -442,6 +442,9 @@ type SPLParserListener interface {
 	// EnterArithmeticPathSuffix is called when entering the arithmeticPathSuffix production.
 	EnterArithmeticPathSuffix(c *ArithmeticPathSuffixContext)
 
+	// EnterSignedSearchValue is called when entering the signedSearchValue production.
+	EnterSignedSearchValue(c *SignedSearchValueContext)
+
 	// ExitRoot is called when exiting the root production.
 	ExitRoot(c *RootContext)
 
@@ -876,4 +879,7 @@ type SPLParserListener interface {
 
 	// ExitArithmeticPathSuffix is called when exiting the arithmeticPathSuffix production.
 	ExitArithmeticPathSuffix(c *ArithmeticPathSuffixContext)
+
+	// ExitSignedSearchValue is called when exiting the signedSearchValue production.
+	ExitSignedSearchValue(c *SignedSearchValueContext)
 }

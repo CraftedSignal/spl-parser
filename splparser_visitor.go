@@ -441,4 +441,7 @@ type SPLParserVisitor interface {
 
 	// Visit a parse tree produced by SPLParser#arithmeticPathSuffix.
 	VisitArithmeticPathSuffix(ctx *ArithmeticPathSuffixContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#signedSearchValue.
+	VisitSignedSearchValue(ctx *SignedSearchValueContext) interface{}
 }

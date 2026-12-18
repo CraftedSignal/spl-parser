@@ -893,3 +893,9 @@ func (s *BaseSPLParserListener) EnterArithmeticPathSuffix(ctx *ArithmeticPathSuf
 
 // ExitArithmeticPathSuffix is called when production arithmeticPathSuffix is exited.
 func (s *BaseSPLParserListener) ExitArithmeticPathSuffix(ctx *ArithmeticPathSuffixContext) {}
+
+// EnterSignedSearchValue is called when production signedSearchValue is entered.
+func (s *BaseSPLParserListener) EnterSignedSearchValue(ctx *SignedSearchValueContext) {}
+
+// ExitSignedSearchValue is called when production signedSearchValue is exited.
+func (s *BaseSPLParserListener) ExitSignedSearchValue(ctx *SignedSearchValueContext) {}

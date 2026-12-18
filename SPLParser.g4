@@ -53,6 +53,24 @@ func (p *SPLParser) isSearchTermContext() bool {
     return false
 }
 
+// A signed SEARCH number owns exactly the adjacent sign and NUMBER token.
+// Do not split a longer contiguous bare value into a numeric comparison and
+// an implicit keyword term. Quoted values and time spans keep their own rules.
+func (p *SPLParser) isSignedSearchNumber() bool {
+    if !p.isSearchTermContext() { return false }
+    sign, number, next := p.GetTokenStream().LT(1), p.GetTokenStream().LT(2), p.GetTokenStream().LT(3)
+    if (sign.GetTokenType() != SPLParserMINUS && sign.GetTokenType() != SPLParserPLUS) ||
+        number.GetTokenType() != SPLParserNUMBER || sign.GetStop()+1 != number.GetStart() {
+        return false
+    }
+    if next.GetTokenType() == antlr.TokenEOF || number.GetStop()+1 < next.GetStart() { return true }
+    switch next.GetTokenType() {
+    case SPLParserRPAREN, SPLParserRBRACKET, SPLParserPIPE:
+        return true
+    }
+    return false
+}
+
 func (p *SPLParser) isQuotedSearchField() bool {
     token := p.GetTokenStream().LT(1)
     text := token.GetText()
@@ -892,7 +910,9 @@ searchTerm
 
 // Field conditions
 condition
-    : fieldName comparisonOp value
+    : {p.isSearchTermContext()}? fieldName comparisonOp signedSearchValue
+    | {p.isSearchTermContext() && p.isQuotedSearchField()}? QUOTED_STRING comparisonOp signedSearchValue
+    | fieldName comparisonOp value
     | {p.isSearchTermContext() && p.isQuotedSearchField()}? QUOTED_STRING comparisonOp value
     | fieldName IN LPAREN valueList RPAREN      // field IN ("val1", "val2")
     | {p.isSearchTermContext() && p.isQuotedSearchField()}? QUOTED_STRING IN LPAREN valueList RPAREN
@@ -1165,4 +1185,9 @@ valueList
 // token that is independently validated as a complete arithmetic suffix.
 arithmeticPathSuffix
     : {p.isArithmeticPathSuffix()}? REST_PATH (LPAREN argumentList? RPAREN)? {p.hasArithmeticSuffixBoundary()}?
+    ;
+
+// Keep signed SEARCH operands separate from shared eval/command values.
+signedSearchValue
+    : {p.isSignedSearchNumber()}? (MINUS | PLUS) NUMBER
     ;

@@ -749,8 +749,9 @@ func classifyCondition(ctx IConditionContext, budget *parseBudget) predicateShap
 		return predicateShape{}
 	}
 	if conditionHasField(ctx) {
-		comparison := ctx.ComparisonOp() != nil && ctx.Value() != nil && ctx.GetChildCount() == 3 &&
-			ctx.GetChild(0) == conditionFieldNode(ctx) && ctx.GetChild(1) == ctx.ComparisonOp() && ctx.GetChild(2) == ctx.Value()
+		value := conditionValueNode(ctx)
+		comparison := ctx.ComparisonOp() != nil && value != nil && ctx.GetChildCount() == 3 &&
+			ctx.GetChild(0) == conditionFieldNode(ctx) && ctx.GetChild(1) == ctx.ComparisonOp() && ctx.GetChild(2) == value
 		literalIN := ctx.IN() != nil && ctx.ValueList() != nil && ctx.Subsearch() == nil && ctx.GetChildCount() == 5 &&
 			ctx.GetChild(0) == conditionFieldNode(ctx) && ctx.GetChild(1) == ctx.IN() && ctx.GetChild(2) == ctx.LPAREN() &&
 			ctx.GetChild(3) == ctx.ValueList() && ctx.GetChild(4) == ctx.RPAREN()
