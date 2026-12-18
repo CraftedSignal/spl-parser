@@ -5529,6 +5529,10 @@ func (p *SPLParser) RenameCommand() (localctx IRenameCommandContext) {
 		_la = p.GetTokenStream().LA(1)
 	}
 
+	p.GetParserRuleContext().SetStop(p.GetTokenStream().LT(-1))
+
+	validateRenameWildcardCounts(p, localctx.(*RenameCommandContext))
+
 errorExit:
 	if p.HasError() {
 		v := p.GetError()

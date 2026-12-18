@@ -7,7 +7,7 @@
   ],
   "evidence_files": {
     "semantic_boolean_conformance_test.go": "3161a7f82904581b20db62ebfd7deb0a9011a7db9c6b99663ececc3d4801cef4",
-    "README.md": "bf146665ebdd8d2d163ebf95936e48ee8e2e7ba95c2165c412a4d1e9e2c5ddef",
+    "README.md": "e66e7c28a89011ec60c05b8d2d55d118ebc10eae86c2ac52ef1233f15c95f5c8",
     "unknown_command_completeness_test.go": "2579096d2042dea182407b00eb210a96e93a7581f51f465ebfdaed41f35a922d",
     "limits_test.go": "7454c8623fe4bd1ec4526d68bedea990e95339b526d919cd447e5330ad452800",
     "PARSING_LIMITS.md": "dd4ee7b994272a27cc762157ac4c16cac134beef5b6842f85adb375a3e453029",
@@ -31,7 +31,9 @@
     ".github/real-query-corpus.json": "f154c130190215a9fa6816a790c7448c02dc85d10038b836c6bdc714c7f8d522",
     "outputcsv_role_test.go": "a15bd0b9a6cb2cbaf12c6c568a4f329961143d7c51dafc3303c36f163658f1de",
     "testdata/outputcsv-role-expectations.json": "91cd29829e6af7f8c988ec08c66b75575208fac5c709a7580b8741740a8a707b",
-    "outputcsv.go": "0fa0d4575967f0bbbe5f0b99d889f28b965eccf75e6e01da1531bd84809e31fa"
+    "outputcsv.go": "0fa0d4575967f0bbbe5f0b99d889f28b965eccf75e6e01da1531bd84809e31fa",
+    "rename_wildcard.go": "d48d5f0851c40902c2dad61933adae5281ab9e717ac9aa46bade348f1e93c184",
+    "rename_wildcard_test.go": "6675061511d1d2e870af1bf812720bfb0835768cc707500ac5986d07cd619c81"
   },
   "capabilities": [
     {
@@ -194,7 +196,7 @@
       "id": "spl.syntax-commands",
       "contract": "The grammar recognizes a broad command surface while command source remains authoritative for unmodeled execution details.",
       "declared_status": "partial",
-      "doc_ref": "README.md:284-297; README.md:416-440; README.md:528-547",
+      "doc_ref": "README.md:271-280; README.md:284-297; README.md:416-440; README.md:528-547",
       "evidence": [
         {
           "path": "unknown_command_completeness_test.go",
@@ -220,13 +222,28 @@
           "path": "outputcsv.go",
           "symbol": "analyzeOutputcsvStage",
           "what_it_asserts": "Native cached stage analysis acquires source and child ownership before bounded argument validation; source structure alone does not establish backend execution."
+        },
+        {
+          "path": "rename_wildcard_test.go",
+          "symbol": "TestRenameWildcardCountFinite",
+          "what_it_asserts": "All nine quoted authored source/destination asterisk-count pairs from zero through two reject unequal counts through native diagnostics, classifiers and four typed JSON public views; equal counts preserve bounded syntax and conservative lineage."
+        },
+        {
+          "path": "rename_wildcard_test.go",
+          "symbol": "TestRenameWildcardCountOwnedChildren",
+          "what_it_asserts": "Invalid rename wildcard counts remain owned by direct, append and join child queries with native diagnostics and expression incompleteness retained through public projections."
+        },
+        {
+          "path": "rename_wildcard.go",
+          "symbol": "validateRenameWildcardCounts",
+          "what_it_asserts": "One native command guard reuses shared rename operand decoding and the authoritative native error owner; only authenticated authored pairs establish mismatch diagnostics."
         }
       ],
       "evidence_strength": [
         "syntax",
         "shape"
       ],
-      "remaining_gap": "A supported grammar feature does not imply executable field lineage or event-result equivalence for every command option. Stats alias reuse validation compares authored argument token streams with function case folding only; shorthand, function synonyms and equivalent quote/eval spellings are not normalized."
+      "remaining_gap": "A supported grammar feature does not imply executable field lineage or event-result equivalence for every command option. Stats alias reuse validation compares authored argument token streams with function case folding only; shorthand, function synonyms and equivalent quote/eval spellings are not normalized. Rename wildcard validation checks authored asterisk counts only; wildcard field expansion, runtime collisions and backend execution remain unverified."
     },
     {
       "id": "spl.resource",
