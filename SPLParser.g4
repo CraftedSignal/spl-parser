@@ -379,6 +379,7 @@ fieldsCommand
 
 // Rename command (rename <wc-field> AS <wc-field>..., commas optional)
 renameCommand
+@after {validateRenameWildcardCounts(p, $ctx)}
     : RENAME renameSpec (COMMA? renameSpec)*
     ;
 

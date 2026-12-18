@@ -86,11 +86,11 @@ func TestRenameAcceptsQuotedSourceFieldName(t *testing.T) {
 }
 
 func TestQuotedWildcardRenameRemainsOpaque(t *testing.T) {
-	result := ExtractConditions(`index=x | rename "old * field" AS new | where new=1`)
+	result := ExtractConditions(`index=x | rename "old * field" AS "new*" | where new=1`)
 	if result.ExpressionIncomplete || len(result.Errors) != 0 {
 		t.Fatalf("quoted wildcard rename should preserve parse completeness: %+v", result)
 	}
-	if _, exists := result.FieldAliases["new"]; exists {
+	if _, exists := result.FieldAliases["new*"]; exists {
 		t.Fatalf("wildcard source was claimed as an exact alias: %#v", result.FieldAliases)
 	}
 	if result.Dataflow == nil || result.Dataflow.Complete {

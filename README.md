@@ -270,8 +270,12 @@ schema details instead retain source and dataflow warnings. See the
 
 `rename` accepts quoted field names on either side of `AS`, for example
 `rename "old field" AS "new field"`; quoted escapes are decoded before
-aliases and bindings are recorded. Rename patterns containing wildcards remain
-opaque because they do not identify one exact source field.
+aliases and bindings are recorded. Native rename validation rejects source and
+destination names with unequal asterisk counts, including quoted names, following
+the [SPL1 rename rule](https://help.splunk.com/en/splunk-enterprise/spl-search-reference/10.6/search-commands/rename).
+The diagnostic survives predicate recovery and owned child queries. Balanced
+rename patterns containing wildcards remain opaque because they do not identify
+one exact source field; wildcard expansion and backend execution are unverified.
 `dedup` retains field bindings only when `keepevents` is absent or has a
 recognized unquoted false value (including SPL's `f`, `no`, and `0` aliases). True or unresolved values
 make the stage opaque: retained duplicate rows can lose their selected fields,
