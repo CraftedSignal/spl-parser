@@ -7,7 +7,7 @@
   ],
   "evidence_files": {
     "semantic_boolean_conformance_test.go": "3161a7f82904581b20db62ebfd7deb0a9011a7db9c6b99663ececc3d4801cef4",
-    "README.md": "e66e7c28a89011ec60c05b8d2d55d118ebc10eae86c2ac52ef1233f15c95f5c8",
+    "README.md": "56061e92a1b6914c12ebe43bf15f999d7d4f862ac333636a2b73e562044b7534",
     "unknown_command_completeness_test.go": "2579096d2042dea182407b00eb210a96e93a7581f51f465ebfdaed41f35a922d",
     "limits_test.go": "7454c8623fe4bd1ec4526d68bedea990e95339b526d919cd447e5330ad452800",
     "PARSING_LIMITS.md": "dd4ee7b994272a27cc762157ac4c16cac134beef5b6842f85adb375a3e453029",
@@ -32,8 +32,10 @@
     "outputcsv_role_test.go": "a15bd0b9a6cb2cbaf12c6c568a4f329961143d7c51dafc3303c36f163658f1de",
     "testdata/outputcsv-role-expectations.json": "91cd29829e6af7f8c988ec08c66b75575208fac5c709a7580b8741740a8a707b",
     "outputcsv.go": "0fa0d4575967f0bbbe5f0b99d889f28b965eccf75e6e01da1531bd84809e31fa",
-    "rename_wildcard.go": "d48d5f0851c40902c2dad61933adae5281ab9e717ac9aa46bade348f1e93c184",
-    "rename_wildcard_test.go": "6675061511d1d2e870af1bf812720bfb0835768cc707500ac5986d07cd619c81"
+    "rename_wildcard.go": "b5d9d13150e05828d2ebad99ae33342150f4cf10a7a25f26eca568cad5b17795",
+    "rename_wildcard_test.go": "6675061511d1d2e870af1bf812720bfb0835768cc707500ac5986d07cd619c81",
+    "rename_validation.go": "a51eab500f0ff0f8d304d0f1754f6779af79a186aeba4db28ab8d86f143fc4ff",
+    "rename_distinct_alias_test.go": "737ce0e9138fe139da06994a75d154fb3fc6e598288ad9718d5faca6c816d8f5"
   },
   "capabilities": [
     {
@@ -196,7 +198,7 @@
       "id": "spl.syntax-commands",
       "contract": "The grammar recognizes a broad command surface while command source remains authoritative for unmodeled execution details.",
       "declared_status": "partial",
-      "doc_ref": "README.md:271-280; README.md:284-297; README.md:416-440; README.md:528-547",
+      "doc_ref": "README.md:271-281; README.md:284-297; README.md:416-440; README.md:528-547",
       "evidence": [
         {
           "path": "unknown_command_completeness_test.go",
@@ -236,14 +238,29 @@
         {
           "path": "rename_wildcard.go",
           "symbol": "validateRenameWildcardCounts",
-          "what_it_asserts": "One native command guard reuses shared rename operand decoding and the authoritative native error owner; only authenticated authored pairs establish mismatch diagnostics."
+          "what_it_asserts": "The count-policy helper checks decoded authenticated pairs from the shared native controller and retains the first asterisk-count mismatch diagnostic."
+        },
+        {
+          "path": "rename_distinct_alias_test.go",
+          "symbol": "TestRenameDistinctAliasFinite",
+          "what_it_asserts": "All 16 pairs over two concrete sources and two destinations reject exactly repeated sources with distinct destinations through native diagnostics, classifiers and four typed JSON public views."
+        },
+        {
+          "path": "rename_distinct_alias_test.go",
+          "symbol": "TestRenameDistinctAliasOwnedChildren",
+          "what_it_asserts": "Distinct-destination rejection survives direct, append and join child ownership while separate commands keep independent validation state."
+        },
+        {
+          "path": "rename_validation.go",
+          "symbol": "validateRenameCommand",
+          "what_it_asserts": "One authenticated, budgeted native operand traversal shares decoding between authored asterisk counts and exact concrete-source destination validation; recovered and unresolved operands cannot establish concrete conflicts."
         }
       ],
       "evidence_strength": [
         "syntax",
         "shape"
       ],
-      "remaining_gap": "A supported grammar feature does not imply executable field lineage or event-result equivalence for every command option. Stats alias reuse validation compares authored argument token streams with function case folding only; shorthand, function synonyms and equivalent quote/eval spellings are not normalized. Rename wildcard validation checks authored asterisk counts only; wildcard field expansion, runtime collisions and backend execution remain unverified."
+      "remaining_gap": "A supported grammar feature does not imply executable field lineage or event-result equivalence for every command option. Stats alias reuse validation compares authored argument token streams with function case folding only; shorthand, function synonyms and equivalent quote/eval spellings are not normalized. Rename validation checks authored asterisk counts and repeated exact decoded concrete sources with distinct concrete destinations within one command. Same-destination repetition, wildcard/dynamic selectors, field expansion, runtime collisions and backend execution remain outside the concrete-destination guarantee."
     },
     {
       "id": "spl.resource",
