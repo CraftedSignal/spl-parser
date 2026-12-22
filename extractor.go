@@ -5298,6 +5298,15 @@ func (e *conditionExtractor) EnterSearchTerm(ctx *SearchTermContext) {
 	if !e.ownsDataflow(ctx) {
 		return
 	}
+	if subsearch := ctx.Subsearch(); subsearch != nil {
+		if source := e.sourceOf(subsearch); source != "" {
+			e.budget.reserveOutput(1)
+			e.budget.step()
+			e.conditionSources[ctx] = conditionSourceBinding{scalar: &ScalarPredicate{
+				Expression: source, Context: PredicateSearch, PipeStage: e.currentStage,
+			}}
+		}
+	}
 	if ctx.NOT() != nil {
 		e.negated = !e.negated
 	}

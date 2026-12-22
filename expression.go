@@ -291,6 +291,15 @@ func (b *splExpressionBuilder) searchTermExpressions(ctx ISearchTermContext) []*
 	if ctx == nil {
 		return nil
 	}
+	if scalar := b.sources[ctx].scalar; scalar != nil {
+		if hasUnsupportedSearchOperand(ctx.Subsearch(), b.budget) {
+			b.incomplete = true
+			return nil
+		}
+		b.budget.reserveOutput(1)
+		copy := *scalar
+		return []*ConditionExpression{{Operator: BooleanScalar, ConditionIndex: -1, Scalar: &copy}}
+	}
 	if ctx.NOT() != nil {
 		parts := b.searchTermExpressions(ctx.SearchTerm())
 		if len(parts) > 0 {
@@ -454,11 +463,16 @@ func hasUnsupportedSearchOperand(node antlr.Tree, budget *parseBudget) bool {
 			return false
 		}
 	}
-	if term, ok := node.(ISearchTermContext); ok && (term.MACRO() != nil || term.Subsearch() != nil) {
+	if term, ok := node.(ISearchTermContext); ok && term.MACRO() != nil {
 		return true
 	}
-	if _, subsearch := node.(ISubsearchContext); subsearch {
-		return false
+	if condition, ok := node.(IConditionContext); ok {
+		if field := condition.FieldName(); field != nil && trimMatchingQuotes(field.GetText()) == "" {
+			return true
+		}
+		if field := condition.QUOTED_STRING(); field != nil && trimMatchingQuotes(field.GetText()) == "" {
+			return true
+		}
 	}
 	for i := 0; i < node.GetChildCount(); i++ {
 		if hasUnsupportedSearchOperand(node.GetChild(i), budget) {
