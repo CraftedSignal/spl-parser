@@ -2,7 +2,7 @@ package spl
 
 import "github.com/antlr4-go/antlr/v4"
 
-const renameWildcardOperandDiagnostic = "rename wildcard operand requires contiguous ASCII word segments"
+const renameWildcardOperandDiagnostic = "rename wildcard operand requires contiguous ASCII words with optional internal hyphens"
 
 // Only the new rename-local arm needs this authentication. Existing fieldName
 // and quoted alternatives retain their own ownership and decoding behavior.
@@ -26,10 +26,16 @@ func validateRenameWildcardOperand(p *SPLParser, node antlr.Tree, budget *parseB
 	for _, segment := range pattern.AllFieldNameBase() {
 		budget.step()
 		text := segment.GetText()
+		wordStart := true
 		for index := 0; index < len(text); index++ {
 			budget.step()
 			c := text[index]
-			if c == '_' || c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || index > 0 && c >= '0' && c <= '9' {
+			if c == '-' && !wordStart && index+1 < len(text) {
+				wordStart = true
+				continue
+			}
+			if c == '_' || c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || !wordStart && c >= '0' && c <= '9' {
+				wordStart = false
 				continue
 			}
 			nativeCommandError(p, renameWildcardOperandDiagnostic, segment.GetStart())
