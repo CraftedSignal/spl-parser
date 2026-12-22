@@ -14,6 +14,7 @@ func validateRenameWildcardOperand(p *SPLParser, node antlr.Tree, budget *parseB
 	stream := p.GetTokenStream()
 	first, last := pattern.GetStart(), pattern.GetStop()
 	previous := first
+	backslashes := 0
 	for index := first.GetTokenIndex() + 1; index <= last.GetTokenIndex(); index++ {
 		budget.step()
 		next := stream.Get(index)
@@ -21,7 +22,20 @@ func validateRenameWildcardOperand(p *SPLParser, node antlr.Tree, budget *parseB
 			nativeCommandError(p, renameWildcardOperandDiagnostic, next)
 			return false
 		}
+		if next.GetTokenType() == SPLParserBACKSLASH {
+			backslashes++
+		} else if backslashes > 0 {
+			if backslashes%2 != 0 {
+				nativeCommandError(p, renameWildcardOperandDiagnostic, next)
+				return false
+			}
+			backslashes = 0
+		}
 		previous = next
+	}
+	if backslashes%2 != 0 {
+		nativeCommandError(p, renameWildcardOperandDiagnostic, last)
+		return false
 	}
 	for _, segment := range pattern.AllFieldNameBase() {
 		budget.step()
