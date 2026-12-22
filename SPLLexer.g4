@@ -72,6 +72,7 @@ LBRACE      : '{' ;
 RBRACE      : '}' ;
 COMMA       : ',' ;
 COLON       : ':' ;
+BACKSLASH   : '\\' ;
 DQUOTE      : '"' ;
 PLUS        : '+' ;
 MINUS       : '-' ;

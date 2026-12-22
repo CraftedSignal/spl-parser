@@ -391,6 +391,8 @@ renameSpec
 // and token adjacency before any authored-count or concrete-name policy.
 renameWildcardOperand
     : fieldNameBase (WILDCARD fieldNameBase)+
+    | fieldNameBase (BACKSLASH BACKSLASH)+ COLON WILDCARD fieldNameBase?
+    | fieldNameBase COLON WILDCARD fieldNameBase?
     ;
 
 // Rex command
