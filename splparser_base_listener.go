@@ -116,6 +116,12 @@ func (s *BaseSPLParserListener) EnterRenameSpec(ctx *RenameSpecContext) {}
 // ExitRenameSpec is called when production renameSpec is exited.
 func (s *BaseSPLParserListener) ExitRenameSpec(ctx *RenameSpecContext) {}
 
+// EnterRenameWildcardOperand is called when production renameWildcardOperand is entered.
+func (s *BaseSPLParserListener) EnterRenameWildcardOperand(ctx *RenameWildcardOperandContext) {}
+
+// ExitRenameWildcardOperand is called when production renameWildcardOperand is exited.
+func (s *BaseSPLParserListener) ExitRenameWildcardOperand(ctx *RenameWildcardOperandContext) {}
+
 // EnterRexCommand is called when production rexCommand is entered.
 func (s *BaseSPLParserListener) EnterRexCommand(ctx *RexCommandContext) {}
 

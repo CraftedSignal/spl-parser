@@ -384,7 +384,13 @@ renameCommand
     ;
 
 renameSpec
-    : (fieldName | QUOTED_STRING) AS (fieldName | QUOTED_STRING)
+    : (fieldName | QUOTED_STRING | renameWildcardOperand) AS (fieldName | QUOTED_STRING | renameWildcardOperand)
+    ;
+
+// Rename-local candidates; the controller authenticates ASCII word segments
+// and token adjacency before any authored-count or concrete-name policy.
+renameWildcardOperand
+    : fieldNameBase (WILDCARD fieldNameBase)+
     ;
 
 // Rex command

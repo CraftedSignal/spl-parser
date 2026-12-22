@@ -20,6 +20,9 @@ func validateRenameCommand(p *SPLParser, ctx IRenameCommandContext) {
 			spec.GetStop().GetTokenIndex() <= as.GetTokenIndex() {
 			continue
 		}
+		if !validateRenameWildcardOperand(p, spec.GetChild(0), budget) || !validateRenameWildcardOperand(p, spec.GetChild(2), budget) {
+			return // Operand authentication precedes count and concrete-name policy.
+		}
 		oldName, newName := renameSpecNames(spec, budget)
 		if !validateRenameWildcardCounts(p, oldName, newName, budget, as) {
 			return

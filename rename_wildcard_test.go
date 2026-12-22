@@ -52,7 +52,11 @@ func TestRenameWildcardCountAuthoredControls(t *testing.T) {
 
 func checkRenameWildcard(t *testing.T, stage string, invalid, opaque bool) {
 	t.Helper()
-	query := "index=main | " + stage
+	checkRenameWildcardQuery(t, "index=main | "+stage, stage, invalid, opaque)
+}
+
+func checkRenameWildcardQuery(t *testing.T, query, stage string, invalid, opaque bool) {
+	t.Helper()
 	errors := transactionNativeErrors(query)
 	if invalid {
 		if len(errors) != 1 || !strings.Contains(errors[0], "wildcard count mismatch") {

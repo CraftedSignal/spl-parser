@@ -71,6 +71,10 @@ func (v *BaseSPLParserVisitor) VisitRenameSpec(ctx *RenameSpecContext) interface
 	return v.VisitChildren(ctx)
 }
 
+func (v *BaseSPLParserVisitor) VisitRenameWildcardOperand(ctx *RenameWildcardOperandContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
 func (v *BaseSPLParserVisitor) VisitRexCommand(ctx *RexCommandContext) interface{} {
 	return v.VisitChildren(ctx)
 }
