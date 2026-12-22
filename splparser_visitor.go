@@ -55,6 +55,9 @@ type SPLParserVisitor interface {
 	// Visit a parse tree produced by SPLParser#renameSpec.
 	VisitRenameSpec(ctx *RenameSpecContext) interface{}
 
+	// Visit a parse tree produced by SPLParser#renameWildcardOperand.
+	VisitRenameWildcardOperand(ctx *RenameWildcardOperandContext) interface{}
+
 	// Visit a parse tree produced by SPLParser#rexCommand.
 	VisitRexCommand(ctx *RexCommandContext) interface{}
 

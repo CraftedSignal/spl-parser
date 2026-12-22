@@ -55,6 +55,9 @@ type SPLParserListener interface {
 	// EnterRenameSpec is called when entering the renameSpec production.
 	EnterRenameSpec(c *RenameSpecContext)
 
+	// EnterRenameWildcardOperand is called when entering the renameWildcardOperand production.
+	EnterRenameWildcardOperand(c *RenameWildcardOperandContext)
+
 	// EnterRexCommand is called when entering the rexCommand production.
 	EnterRexCommand(c *RexCommandContext)
 
@@ -489,6 +492,9 @@ type SPLParserListener interface {
 
 	// ExitRenameSpec is called when exiting the renameSpec production.
 	ExitRenameSpec(c *RenameSpecContext)
+
+	// ExitRenameWildcardOperand is called when exiting the renameWildcardOperand production.
+	ExitRenameWildcardOperand(c *RenameWildcardOperandContext)
 
 	// ExitRexCommand is called when exiting the rexCommand production.
 	ExitRexCommand(c *RexCommandContext)

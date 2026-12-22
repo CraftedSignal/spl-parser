@@ -270,7 +270,13 @@ schema details instead retain source and dataflow warnings. See the
 
 `rename` accepts quoted field names on either side of `AS`, for example
 `rename "old field" AS "new field"`; quoted escapes are decoded before
-aliases and bindings are recorded. Native rename validation rejects source and
+aliases and bindings are recorded. Unquoted middle-wildcard operands such as
+`rename pre*mid*post AS out*tail*end` are recognized when each nonempty segment
+is an ASCII word (`[A-Za-z_][A-Za-z0-9_]*`) owned by the existing field-name
+vocabulary. These new operands require contiguous normalized tokens; gaps and
+other segment spellings remain outside this arm. Existing field-name and quoted
+forms retain their separate coverage. Balanced wildcard stages stay opaque and
+publish no concrete aliases or bindings. Native rename validation rejects source and
 destination names with unequal asterisk counts, including quoted names, following
 the [SPL1 rename rule](https://help.splunk.com/en/splunk-enterprise/spl-search-reference/10.6/search-commands/rename).
 Native validation also rejects one concrete source with distinct concrete

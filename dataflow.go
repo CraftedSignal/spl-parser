@@ -386,6 +386,8 @@ func renameSpecFieldName(node antlr.Tree, budget *parseBudget) string {
 	text := ""
 	if field, ok := node.(IFieldNameContext); ok {
 		text = field.GetText()
+	} else if pattern, ok := node.(IRenameWildcardOperandContext); ok {
+		text = pattern.GetText()
 	} else if token, ok := node.(antlr.TerminalNode); ok {
 		text = token.GetText()
 	}
@@ -394,6 +396,9 @@ func renameSpecFieldName(node antlr.Tree, budget *parseBudget) string {
 	}
 	if field, ok := node.(IFieldNameContext); ok {
 		return splFieldName(field)
+	}
+	if _, ok := node.(IRenameWildcardOperandContext); ok {
+		return text
 	}
 	if token, ok := node.(antlr.TerminalNode); ok && token.GetSymbol().GetTokenType() == SPLParserQUOTED_STRING {
 		return decodeSPLQuotedOperand(trimMatchingQuotes(text))
