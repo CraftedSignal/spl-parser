@@ -275,7 +275,13 @@ aliases and bindings are recorded. Unquoted middle-wildcard operands such as
 is an ASCII word (`[A-Za-z_][A-Za-z0-9_]*`) owned by the existing field-name
 vocabulary. These new operands require contiguous normalized tokens; gaps and
 other segment spellings remain outside this arm. Existing field-name and quoted
-forms retain their separate coverage. Balanced wildcard stages stay opaque and
+forms retain their separate coverage. A bounded rename-local extension also
+accepts grammar-owned segments made of ASCII words separated by single internal
+hyphens, such as `rename price-a*price-b AS price-a*Newprice-b`. Every subword
+starts with a letter or underscore; subsequent characters may also be digits.
+The same adjacency and authored-asterisk-count rules apply. This extends the
+supported spelling without changing wildcard expansion or backend guarantees.
+Balanced wildcard stages stay opaque and
 publish no concrete aliases or bindings. Native rename validation rejects source and
 destination names with unequal asterisk counts, including quoted names, following
 the [SPL1 rename rule](https://help.splunk.com/en/splunk-enterprise/spl-search-reference/10.6/search-commands/rename).
