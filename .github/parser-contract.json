@@ -39,7 +39,8 @@
     "rename_middle_wildcard_test.go": "6b6f7edbef39737dc29bb25186ce42f53aabaa6cea369dc2228e89fb4a90897d",
     "rename_wildcard_operand.go": "8d45d352fbd4bc0ce836a6284440649ad492ded4acd88e7abf076c920ec772e4",
     "rename_hyphen_wildcard_test.go": "ce05af75dbee5db599b7e3d8c4de5254e4054ea4a249ae9bd9545ba9645fcf07",
-    "search_subsearch_expression_test.go": "604061bc625b3941b7775714703f253e4157ff6115c9b8a83963f221bd7cdb68"
+    "search_subsearch_expression_test.go": "604061bc625b3941b7775714703f253e4157ff6115c9b8a83963f221bd7cdb68",
+    "empty_field_test.go": "d42489d8d0b36989e1cdf043ac138b647b08d074623acd645d24a3e98302f8ae"
   },
   "capabilities": [
     {
