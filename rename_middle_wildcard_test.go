@@ -151,7 +151,7 @@ func checkRenameMiddleWildcardOwnedChildren(t *testing.T, stage string, invalid 
 					checkRenameWildcardRejected(t, api, v)
 					checkRenameWildcardRejected(t, api+" child", *child)
 				} else {
-					if len(v.Errors) != 0 || v.ExpressionIncomplete != strings.HasPrefix(query, "index=parent [search") || len(child.Errors) != 0 || child.ExpressionIncomplete || child.Dataflow == nil {
+					if len(v.Errors) != 0 || v.ExpressionIncomplete || len(child.Errors) != 0 || child.ExpressionIncomplete || child.Dataflow == nil {
 						t.Fatalf("%s clean child lost: %+v", api, v)
 					}
 					found := false

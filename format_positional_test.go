@@ -152,9 +152,9 @@ func TestFormatPositionalSearchFilterSubsearch(t *testing.T) {
 	}
 	baseline := ExtractConditions(`index=x [search index=y | format] | where marker=1`)
 	semanticBaseline := AnalyzeQuery(`index=x [search index=y | format] | where marker=1`)
-	// Dynamic search-filter subsearch operands already make the outer expression
-	// incomplete. Formatting syntax must preserve that caller contract.
-	if r.ExpressionIncomplete != baseline.ExpressionIncomplete || a.ExpressionIncomplete != semanticBaseline.ExpressionIncomplete || !reflect.DeepEqual(a.Expression, semanticBaseline.Expression) || !reflect.DeepEqual(r.Expression, baseline.Expression) || len(r.Conditions) != len(baseline.Conditions) || !hasCondition(r.Conditions, "marker", "=", "1") {
+	// The parent source expression remains complete even when the nested
+	// search-filter query has dynamic dataflow.
+	if r.ExpressionIncomplete || a.ExpressionIncomplete || baseline.ExpressionIncomplete || semanticBaseline.ExpressionIncomplete || r.Expression == nil || a.Expression == nil || r.Expression.Operator != baseline.Expression.Operator || a.Expression.Operator != semanticBaseline.Expression.Operator || len(r.Conditions) != len(baseline.Conditions) || !hasCondition(r.Conditions, "marker", "=", "1") {
 		t.Fatalf("search-filter expression or sentinel changed: %+v", r)
 	}
 }

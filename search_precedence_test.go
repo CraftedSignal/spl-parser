@@ -290,7 +290,7 @@ func TestSearchBareWordSpans(t *testing.T) {
 }
 
 func TestUnsupportedSearchOperandDoesNotInventExpression(t *testing.T) {
-	for _, query := range []string{"a=1 AND `macro` OR b=2", `a=1 AND [ search c=3 ] OR b=2`} {
+	for _, query := range []string{"a=1 AND `macro` OR b=2"} {
 		t.Run(query, func(t *testing.T) {
 			result := ExtractConditions(query)
 			if result.Expression != nil {
@@ -307,6 +307,10 @@ func TestUnsupportedSearchOperandDoesNotInventExpression(t *testing.T) {
 				t.Fatal("missing semantic incomplete-expression diagnostic")
 			}
 		})
+	}
+	result := ExtractConditions(`a=1 AND [ search c=3 ] OR b=2`)
+	if result.ExpressionIncomplete || result.Expression == nil || result.Expression.Operator != BooleanAnd {
+		t.Fatalf("standalone subsearch source was not preserved: %+v", result)
 	}
 }
 

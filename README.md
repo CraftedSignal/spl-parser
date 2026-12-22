@@ -144,6 +144,12 @@ projection when scalars occur. Malformed or unresolved syntax still reports
 `ExpressionIncomplete`; resource entries such as `_spl.outputlookup` do not
 become expression leaves.
 
+A standalone bracketed subsearch used as a term in a search expression is also
+retained as an opaque `BooleanScalar` leaf with its exact bracketed source.
+Its child query remains available through `Subsearches`; the scalar does not
+evaluate returned values or claim that the child query's dataflow is complete.
+Subsearches in other grammar roles keep their existing representations.
+
 Each flat `Condition.LogicalOp` records the effective connector to the previous
 condition when the expression is a complete one-to-one field projection,
 including connectors normalized through negation. The flat list does not

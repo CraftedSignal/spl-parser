@@ -670,7 +670,7 @@ func TestOutputcsvReviewOriginalAggregation(t *testing.T) {
 func TestOutputcsvReviewSearchOperandBoundaries(t *testing.T) {
 	for _, query := range []string{`outputcsv [search child=yes]`, `search outputcsv [search child=yes]`} {
 		r := ExtractConditions(query)
-		if !r.ExpressionIncomplete || len(r.Subsearches) != 1 {
+		if r.ExpressionIncomplete || r.Expression == nil || len(r.Subsearches) != 1 {
 			t.Fatalf("real search changed %s: %+v", query, r)
 		}
 	}
