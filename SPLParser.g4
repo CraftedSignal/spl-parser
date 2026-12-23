@@ -391,7 +391,7 @@ renameSpec
 // and token adjacency before any authored-count or concrete-name policy.
 renameWildcardOperand
     : WILDCARD fieldNameBase
-    | fieldNameBase (WILDCARD fieldNameBase)+
+    | fieldNameBase (WILDCARD fieldNameBase)+ WILDCARD?
     | {p.GetTokenStream().LT(1).GetStop()+1 == p.GetTokenStream().LT(2).GetStart()}? fieldNameBase WILDCARD
     | fieldNameBase (BACKSLASH BACKSLASH)+ COLON WILDCARD fieldNameBase?
     | fieldNameBase COLON WILDCARD fieldNameBase?

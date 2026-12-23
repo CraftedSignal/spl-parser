@@ -38,6 +38,25 @@ func TestRenameMiddleWildcardAuthored(t *testing.T) {
 	}
 }
 
+func TestRenameTrailingWildcardAfterMiddleSegments(t *testing.T) {
+	for _, tc := range []struct{ stage, source, destination string }{
+		{"rename pre*mid* AS out*tail*", "pre*mid*", "out*tail*"},
+		{"rename pre*mid*post* AS out*tail*end*", "pre*mid*post*", "out*tail*end*"},
+	} {
+		t.Run(tc.stage, func(t *testing.T) {
+			checkRenameMiddleWildcardAuthored(t, tc.stage, tc.source, tc.destination)
+		})
+	}
+	for _, stage := range []string{
+		"rename pre*mid* AS out*tail",
+		"rename pre*mid AS out*tail*end*",
+	} {
+		t.Run(stage, func(t *testing.T) {
+			checkRenameWildcardQuery(t, "index=x | "+stage, stage, true, true)
+		})
+	}
+}
+
 func checkRenameMiddleWildcardAuthored(t *testing.T, authoredStage, expectedSource, expectedDestination string) {
 	t.Helper()
 	query := "index=x | " + authoredStage
@@ -97,7 +116,7 @@ func TestRenameMiddleWildcardExcludedAndGaps(t *testing.T) {
 		"pre*mid```comment```*post", "pre*mid\\\n*post", "pre*mid\u00a0*post",
 		"pre.mid*mid*post", "pre::mid*mid*post",
 		"pre*2*post", "2pre*mid*post", "pré*mid*post", "pre{}*mid*post",
-		"<<FIELD>>*mid*post", "*pre*mid", "pre*mid*", "pre**mid*post",
+		"<<FIELD>>*mid*post", "*pre*mid", "pre**mid*post",
 		"pre*AS*post",
 	} {
 		t.Run(operand, func(t *testing.T) {
