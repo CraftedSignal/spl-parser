@@ -7,7 +7,7 @@
   ],
   "evidence_files": {
     "semantic_boolean_conformance_test.go": "3161a7f82904581b20db62ebfd7deb0a9011a7db9c6b99663ececc3d4801cef4",
-    "README.md": "7e26522a01b3ba493d020b9056ce84e30160fbae728cb2f0b0e3423daac41c32",
+    "README.md": "9c29f6d84acbdfc5998448aaa93dafbb2f6bffe0c3aae63cf5c7b7069dcdb7e4",
     "unknown_command_completeness_test.go": "2579096d2042dea182407b00eb210a96e93a7581f51f465ebfdaed41f35a922d",
     "limits_test.go": "7454c8623fe4bd1ec4526d68bedea990e95339b526d919cd447e5330ad452800",
     "PARSING_LIMITS.md": "dd4ee7b994272a27cc762157ac4c16cac134beef5b6842f85adb375a3e453029",
@@ -44,7 +44,9 @@
     "expression.go": "4a556a679fd955cafafe3515d5f63f4cd7109e19b50c4bafe7c3840fc7ae89d3",
     "extractor.go": "ea4a718da7a247c3657a6c4aae685f72b9ee8262e03c8242cdd005154f8b579e",
     "multisearch_ownership_test.go": "3f01a5764432949d34914f6b9efd3c08d2e0cfb34fe0de3792fef5ac7d46262c",
-    "appendcols_expression_test.go": "354ff55db87886ba6fdf97bd669e6468bcbe52948a44e62bda98e8d08bc38e23"
+    "appendcols_expression_test.go": "354ff55db87886ba6fdf97bd669e6468bcbe52948a44e62bda98e8d08bc38e23",
+    "mstats_span_options_test.go": "d878052ae0f5679d367bf869f104476f4ed5556d92bdb4abc84d5f28bff39635",
+    "SPLParser.g4": "871f999b15ed34f93d3e790b58a391263c503042846adfb5d43364141f2f0b7b"
   },
   "capabilities": [
     {
@@ -227,7 +229,7 @@
     },
     {
       "id": "spl.syntax-commands",
-      "contract": "The grammar recognizes a broad command surface while command source remains authoritative for unmodeled execution details. Rename-local unquoted middle-wildcard operands preserve complete authored pairs for asterisk-count validation when contiguous normalized tokens form nonempty ASCII word segments owned by the existing field-name vocabulary. Balanced wildcard output remains opaque with no concrete aliases or bindings. A separate bounded extension accepts grammar-owned ASCII-word subwords separated by single internal hyphens within the same contiguous normalized middle-wildcard operands, including the documented price-a*price-b pair. Sixteen independently expected authored count pairs zero through three preserve native mismatch diagnostics or opaque wildcard output; exact decoded/source/AS and owned-child checks retain no concrete wildcard aliases or bindings. This adds syntax/shape evidence only, without expansion, runtime, null/missing or backend-execution promotion.",
+      "contract": "The grammar recognizes a broad command surface while command source remains authoritative for unmodeled execution details. Rename-local unquoted middle-wildcard operands preserve complete authored pairs for asterisk-count validation when contiguous normalized tokens form nonempty ASCII word segments owned by the existing field-name vocabulary. Balanced wildcard output remains opaque with no concrete aliases or bindings. A separate bounded extension accepts grammar-owned ASCII-word subwords separated by single internal hyphens within the same contiguous normalized middle-wildcard operands, including the documented price-a*price-b pair. Sixteen independently expected authored count pairs zero through three preserve native mismatch diagnostics or opaque wildcard output; exact decoded/source/AS and owned-child checks retain no concrete wildcard aliases or bindings. This adds syntax/shape evidence only, without expansion, runtime, null/missing or backend-execution promotion. A bounded mstats grammar extension accepts standalone span=<timespan> and optional every=<timespan> suffixes after the metric expression when no BY field list is present, preserving the opaque stage source without time-window execution claims.",
       "declared_status": "partial",
       "doc_ref": "README.md:271-288; README.md:284-297; README.md:416-440; README.md:528-547",
       "evidence": [
@@ -340,13 +342,18 @@
           "path": "rename_hyphen_wildcard_test.go",
           "symbol": "TestRenameHyphenWildcardResources",
           "what_it_asserts": "Canceled and tiny-work public calls reject atomically without partial conditions or dataflow; early rejection does not establish guard-phase execution."
+        },
+        {
+          "path": "mstats_span_options_test.go",
+          "symbol": "TestMstatsStandaloneSpanOptionsAcrossPublicAPIs",
+          "what_it_asserts": "The documented mstats standalone span=10s and optional every=20s forms parse without errors or expression incompleteness through ExtractConditions, AnalyzeQuery and ClassifyPipelineStages; the mstats stage remains opaque and retains its authored source. No metric or time-window execution is asserted."
         }
       ],
       "evidence_strength": [
         "syntax",
         "shape"
       ],
-      "remaining_gap": "A supported grammar feature does not imply executable field lineage or event-result equivalence for every command option. Stats alias reuse validation compares authored argument token streams with function case folding only; shorthand, function synonyms and equivalent quote/eval spellings are not normalized. Rename validation checks authored asterisk counts and repeated exact decoded concrete sources with distinct concrete destinations within one command. Same-destination repetition, wildcard/dynamic selectors, field expansion, runtime collisions and backend execution remain outside the concrete-destination guarantee. The new middle-wildcard arm excludes leading/trailing/repeated stars, dotted/colon/structured/template/numeric-leading/non-ASCII segment forms; existing fieldName and quoted alternatives retain their prior scope. Its guard checks normalized adjacency, not a universal authored-source equivalence theorem. Wildcard expansion and runtime behavior remain unverified. The hyphen extension preserves existing fieldNameBase ownership and contextual vocabulary; gaps around hyphens/stars, empty or repeated-hyphen subwords, backslashes and other punctuation remain excluded from this arm. Earlier closure scope statements remain historical limits of their own evidence."
+      "remaining_gap": "A supported grammar feature does not imply executable field lineage or event-result equivalence for every command option. Stats alias reuse validation compares authored argument token streams with function case folding only; shorthand, function synonyms and equivalent quote/eval spellings are not normalized. Rename validation checks authored asterisk counts and repeated exact decoded concrete sources with distinct concrete destinations within one command. Same-destination repetition, wildcard/dynamic selectors, field expansion, runtime collisions and backend execution remain outside the concrete-destination guarantee. The new middle-wildcard arm excludes leading/trailing/repeated stars, dotted/colon/structured/template/numeric-leading/non-ASCII segment forms; existing fieldName and quoted alternatives retain their prior scope. Its guard checks normalized adjacency, not a universal authored-source equivalence theorem. Wildcard expansion and runtime behavior remain unverified. The hyphen extension preserves existing fieldNameBase ownership and contextual vocabulary; gaps around hyphens/stars, empty or repeated-hyphen subwords, backslashes and other punctuation remain excluded from this arm. Earlier closure scope statements remain historical limits of their own evidence. Standalone mstats span/every timing suffixes are recognized syntactically; option constraints and metric/time-window execution remain opaque."
     },
     {
       "id": "spl.resource",

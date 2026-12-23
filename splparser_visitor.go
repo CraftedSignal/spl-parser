@@ -301,6 +301,15 @@ type SPLParserVisitor interface {
 	// Visit a parse tree produced by SPLParser#mstatsCommand.
 	VisitMstatsCommand(ctx *MstatsCommandContext) interface{}
 
+	// Visit a parse tree produced by SPLParser#mstatsTimeOptions.
+	VisitMstatsTimeOptions(ctx *MstatsTimeOptionsContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#mstatsSpanOption.
+	VisitMstatsSpanOption(ctx *MstatsSpanOptionContext) interface{}
+
+	// Visit a parse tree produced by SPLParser#mstatsEveryOption.
+	VisitMstatsEveryOption(ctx *MstatsEveryOptionContext) interface{}
+
 	// Visit a parse tree produced by SPLParser#inputlookupCommand.
 	VisitInputlookupCommand(ctx *InputlookupCommandContext) interface{}
 

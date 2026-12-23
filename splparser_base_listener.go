@@ -610,6 +610,24 @@ func (s *BaseSPLParserListener) EnterMstatsCommand(ctx *MstatsCommandContext) {}
 // ExitMstatsCommand is called when production mstatsCommand is exited.
 func (s *BaseSPLParserListener) ExitMstatsCommand(ctx *MstatsCommandContext) {}
 
+// EnterMstatsTimeOptions is called when production mstatsTimeOptions is entered.
+func (s *BaseSPLParserListener) EnterMstatsTimeOptions(ctx *MstatsTimeOptionsContext) {}
+
+// ExitMstatsTimeOptions is called when production mstatsTimeOptions is exited.
+func (s *BaseSPLParserListener) ExitMstatsTimeOptions(ctx *MstatsTimeOptionsContext) {}
+
+// EnterMstatsSpanOption is called when production mstatsSpanOption is entered.
+func (s *BaseSPLParserListener) EnterMstatsSpanOption(ctx *MstatsSpanOptionContext) {}
+
+// ExitMstatsSpanOption is called when production mstatsSpanOption is exited.
+func (s *BaseSPLParserListener) ExitMstatsSpanOption(ctx *MstatsSpanOptionContext) {}
+
+// EnterMstatsEveryOption is called when production mstatsEveryOption is entered.
+func (s *BaseSPLParserListener) EnterMstatsEveryOption(ctx *MstatsEveryOptionContext) {}
+
+// ExitMstatsEveryOption is called when production mstatsEveryOption is exited.
+func (s *BaseSPLParserListener) ExitMstatsEveryOption(ctx *MstatsEveryOptionContext) {}
+
 // EnterInputlookupCommand is called when production inputlookupCommand is entered.
 func (s *BaseSPLParserListener) EnterInputlookupCommand(ctx *InputlookupCommandContext) {}
 

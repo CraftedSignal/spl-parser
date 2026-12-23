@@ -301,6 +301,15 @@ type SPLParserListener interface {
 	// EnterMstatsCommand is called when entering the mstatsCommand production.
 	EnterMstatsCommand(c *MstatsCommandContext)
 
+	// EnterMstatsTimeOptions is called when entering the mstatsTimeOptions production.
+	EnterMstatsTimeOptions(c *MstatsTimeOptionsContext)
+
+	// EnterMstatsSpanOption is called when entering the mstatsSpanOption production.
+	EnterMstatsSpanOption(c *MstatsSpanOptionContext)
+
+	// EnterMstatsEveryOption is called when entering the mstatsEveryOption production.
+	EnterMstatsEveryOption(c *MstatsEveryOptionContext)
+
 	// EnterInputlookupCommand is called when entering the inputlookupCommand production.
 	EnterInputlookupCommand(c *InputlookupCommandContext)
 
@@ -738,6 +747,15 @@ type SPLParserListener interface {
 
 	// ExitMstatsCommand is called when exiting the mstatsCommand production.
 	ExitMstatsCommand(c *MstatsCommandContext)
+
+	// ExitMstatsTimeOptions is called when exiting the mstatsTimeOptions production.
+	ExitMstatsTimeOptions(c *MstatsTimeOptionsContext)
+
+	// ExitMstatsSpanOption is called when exiting the mstatsSpanOption production.
+	ExitMstatsSpanOption(c *MstatsSpanOptionContext)
+
+	// ExitMstatsEveryOption is called when exiting the mstatsEveryOption production.
+	ExitMstatsEveryOption(c *MstatsEveryOptionContext)
 
 	// ExitInputlookupCommand is called when exiting the inputlookupCommand production.
 	ExitInputlookupCommand(c *InputlookupCommandContext)

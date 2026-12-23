@@ -33,6 +33,13 @@ func (p *SPLParser) isFromStagePiped() bool {
     return token.GetTokenIndex() > 0 && p.GetTokenStream().Get(token.GetTokenIndex()-1).GetTokenType() == SPLParserPIPE
 }
 
+func (p *SPLParser) isMstatsSpanOption() bool {
+    return p.GetTokenStream().LT(1).GetText() == "span"
+}
+func (p *SPLParser) isMstatsEveryOption() bool {
+    return p.GetTokenStream().LT(1).GetText() == "every"
+}
+
 func (p *SPLParser) isSearchListNumericWildcard() bool {
     return searchListNumericWildcard(p)
 }
@@ -826,6 +833,19 @@ mstatsCommand
     : MSTATS tstatsPreOption* (statsFunction (COMMA? statsFunction)*)?
       (WHERE searchExpression)?
       ((BY | GROUPBY) (tstatsPostOption | fieldOrQuoted)+)?
+      (mstatsTimeOptions)?
+    ;
+
+mstatsTimeOptions
+    : mstatsSpanOption mstatsEveryOption?
+    ;
+
+mstatsSpanOption
+    : {p.isMstatsSpanOption()}? IDENTIFIER EQ TIME_SPAN
+    ;
+
+mstatsEveryOption
+    : {p.isMstatsEveryOption()}? IDENTIFIER EQ TIME_SPAN
     ;
 
 // Inputlookup command with optional where clause

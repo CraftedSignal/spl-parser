@@ -399,6 +399,18 @@ func (v *BaseSPLParserVisitor) VisitMstatsCommand(ctx *MstatsCommandContext) int
 	return v.VisitChildren(ctx)
 }
 
+func (v *BaseSPLParserVisitor) VisitMstatsTimeOptions(ctx *MstatsTimeOptionsContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitMstatsSpanOption(ctx *MstatsSpanOptionContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
+func (v *BaseSPLParserVisitor) VisitMstatsEveryOption(ctx *MstatsEveryOptionContext) interface{} {
+	return v.VisitChildren(ctx)
+}
+
 func (v *BaseSPLParserVisitor) VisitInputlookupCommand(ctx *InputlookupCommandContext) interface{} {
 	return v.VisitChildren(ctx)
 }
