@@ -41,9 +41,9 @@
     "rename_hyphen_wildcard_test.go": "ce05af75dbee5db599b7e3d8c4de5254e4054ea4a249ae9bd9545ba9645fcf07",
     "search_subsearch_expression_test.go": "604061bc625b3941b7775714703f253e4157ff6115c9b8a83963f221bd7cdb68",
     "empty_field_test.go": "d42489d8d0b36989e1cdf043ac138b647b08d074623acd645d24a3e98302f8ae",
-    "expression.go": "31e19c1110156080f5a655f7fee2e8ad3714f67fc5840db5796d8f79a431570e",
+    "expression.go": "44a7460a7a4e8b56be98a1b61937a76c0e1b8b026db511da9ea2a23a69311090",
     "extractor.go": "ea4a718da7a247c3657a6c4aae685f72b9ee8262e03c8242cdd005154f8b579e",
-    "multisearch_ownership_test.go": "8ed91394b3b3aec63a7f00984c53f0b683e22ae5cf167d9df4a7d04b5b13e010"
+    "multisearch_ownership_test.go": "3f01a5764432949d34914f6b9efd3c08d2e0cfb34fe0de3792fef5ac7d46262c"
   },
   "capabilities": [
     {

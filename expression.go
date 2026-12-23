@@ -236,7 +236,8 @@ func splMultisearchStage(ctx ISearchCommandContext, budget *parseBudget) bool {
 		return false
 	}
 	terms := ctx.SearchExpression().AllSearchTerm()
-	if len(terms) < 3 || terms[0].BareWord() == nil || !strings.EqualFold(terms[0].BareWord().GetText(), "multisearch") {
+	if len(terms) < 3 || len(ctx.SearchExpression().AllLogicalOp()) != 0 ||
+		terms[0].BareWord() == nil || !strings.EqualFold(terms[0].BareWord().GetText(), "multisearch") {
 		return false
 	}
 	for _, term := range terms[1:] {

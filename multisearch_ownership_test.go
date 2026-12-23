@@ -55,3 +55,13 @@ func TestMultisearchWithOneSubsearchRemainsIncomplete(t *testing.T) {
 		t.Fatalf("one-branch multisearch claimed complete syntax: incomplete=%t expression=%+v", result.ExpressionIncomplete, result.Expression)
 	}
 }
+
+func TestMultisearchWithBooleanOperatorBetweenBranchesRemainsIncomplete(t *testing.T) {
+	result := ExtractConditions(`| multisearch [search a=1] OR [search b=2]`)
+	if len(result.Errors) != 0 {
+		t.Fatalf("multisearch parse errors: %v", result.Errors)
+	}
+	if !result.ExpressionIncomplete || result.Expression != nil {
+		t.Fatalf("Boolean-separated branches claimed complete multisearch syntax: incomplete=%t expression=%+v", result.ExpressionIncomplete, result.Expression)
+	}
+}
