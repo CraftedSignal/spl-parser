@@ -485,11 +485,13 @@ chart series or time-bucket execution. The generated `TimechartOption`
 accessors are preserved; generated listener and visitor interfaces gain the
 new `timechartWeekSnap` rule.
 
-`mstats` also accepts standalone `span=<timespan>` and optional
-`every=<timespan>` suffixes after its metric expression, such as
-`| mstats avg(active_logins) span=10s every=20s`. The stage remains opaque in
-dataflow; parsing these options does not evaluate metric aggregation or time
-window behavior.
+`mstats` accepts `span=<timespan>` at its clause boundaries around the metric
+terms, `WHERE`, and `BY` portions, including after `BY`. It also accepts the
+documented `span=auto` value and optional `every=<timespan>` after a concrete
+span, such as `| mstats avg(active_logins) span=10s every=20s`. The parser keeps
+these options out of `WHERE` predicates and preserves the command as an opaque
+dataflow stage; it does not evaluate metric aggregation, validate downsampling
+constraints, or execute time-window behavior.
 
 ## API Reference
 

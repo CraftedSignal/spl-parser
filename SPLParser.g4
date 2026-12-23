@@ -34,10 +34,25 @@ func (p *SPLParser) isFromStagePiped() bool {
 }
 
 func (p *SPLParser) isMstatsSpanOption() bool {
-    return p.GetTokenStream().LT(1).GetText() == "span"
+    tokens := p.GetTokenStream()
+    if tokens.LT(1).GetText() != "span" || tokens.LT(2).GetText() != "=" {
+        return false
+    }
+    return tokens.LT(3).GetTokenType() == SPLParserTIME_SPAN || tokens.LT(3).GetText() == "auto"
 }
 func (p *SPLParser) isMstatsEveryOption() bool {
-    return p.GetTokenStream().LT(1).GetText() == "every"
+    tokens := p.GetTokenStream()
+    return tokens.LT(1).GetText() == "every" && tokens.LT(2).GetText() == "=" && tokens.LT(3).GetTokenType() == SPLParserTIME_SPAN
+}
+func (p *SPLParser) isMstatsAutoSpan() bool {
+    return p.GetTokenStream().LT(1).GetText() == "auto"
+}
+func (p *SPLParser) isMstatsSpanOptionInWhere() bool {
+    if !p.isMstatsSpanOption() {
+        return false
+    }
+    _, ok := p.GetParserRuleContext().GetParent().(*MstatsCommandContext)
+    return ok
 }
 
 func (p *SPLParser) isSearchListNumericWildcard() bool {
@@ -831,7 +846,9 @@ tstatsPostOption
 // Syntax: | mstats avg(_value) count(_value) WHERE metric_name="*.cpu.percent" by metric_name span=30s
 mstatsCommand
     : MSTATS tstatsPreOption* (statsFunction (COMMA? statsFunction)*)?
+      (mstatsTimeOptions)?
       (WHERE searchExpression)?
+      (mstatsTimeOptions)?
       ((BY | GROUPBY) (tstatsPostOption | fieldOrQuoted)+)?
       (mstatsTimeOptions)?
     ;
@@ -841,7 +858,7 @@ mstatsTimeOptions
     ;
 
 mstatsSpanOption
-    : {p.isMstatsSpanOption()}? IDENTIFIER EQ TIME_SPAN
+    : {p.isMstatsSpanOption()}? IDENTIFIER EQ (TIME_SPAN | {p.isMstatsAutoSpan()}? IDENTIFIER)
     ;
 
 mstatsEveryOption
@@ -909,7 +926,7 @@ subsearch
 // Search expression (the filtering part)
 // Terms can be connected by explicit AND/OR or implicitly (adjacent = AND)
 searchExpression
-    : searchTerm (logicalOp? searchTerm)*
+    : searchTerm ({!p.isMstatsSpanOptionInWhere()}? logicalOp? searchTerm)*
     ;
 
 searchTerm
