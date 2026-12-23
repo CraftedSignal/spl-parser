@@ -230,6 +230,13 @@ Unresolved macros in search terms make that search's dataflow opaque because
 the expansion can introduce pipeline commands; its command metadata remains
 `search`. Backticks inside quoted strings or comments do not trigger macro
 opacity.
+
+`multisearch` is retained as an opaque stage. Its bracketed child searches
+remain independently owned at `subsearches/<n>` and their predicates are not
+promoted into the parent query's Boolean expression. The parser does not model
+the generated event stream or interleaving, and does not claim Splunk execution
+equivalence. The documented command requires at least two streaming searches
+and interleaves their events ([Splunk reference](https://help.splunk.com/en/splunk-enterprise/spl-search-reference/10.2/search-commands/multisearch)).
 Native `inputlookup` WHERE predicates read a separate parentless opaque
 source scope, so earlier pipeline field bindings and origin hints do not
 attach to lookup-row predicates. The command output remains opaque; lookup
@@ -463,6 +470,7 @@ These selectors do not become grouping fields or dataflow bindings.
 | lookup | Supported |
 | join/append | Supported |
 | subsearch | Supported |
+| multisearch | Partial: child ownership retained; generated rows are opaque |
 | Boolean operators | Supported |
 | Comparison operators | Supported |
 | Wildcards | Supported |

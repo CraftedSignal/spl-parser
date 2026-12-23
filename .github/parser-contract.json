@@ -7,7 +7,7 @@
   ],
   "evidence_files": {
     "semantic_boolean_conformance_test.go": "3161a7f82904581b20db62ebfd7deb0a9011a7db9c6b99663ececc3d4801cef4",
-    "README.md": "cf9b9006e708424ca3e7b9a613df0f61c74132f84504334a7814df57fc39edd4",
+    "README.md": "7e26522a01b3ba493d020b9056ce84e30160fbae728cb2f0b0e3423daac41c32",
     "unknown_command_completeness_test.go": "2579096d2042dea182407b00eb210a96e93a7581f51f465ebfdaed41f35a922d",
     "limits_test.go": "7454c8623fe4bd1ec4526d68bedea990e95339b526d919cd447e5330ad452800",
     "PARSING_LIMITS.md": "dd4ee7b994272a27cc762157ac4c16cac134beef5b6842f85adb375a3e453029",
@@ -40,7 +40,10 @@
     "rename_wildcard_operand.go": "c5f2861c0cb3062d8059ae46e5738795526378e6908d1da6526bb46560aed254",
     "rename_hyphen_wildcard_test.go": "ce05af75dbee5db599b7e3d8c4de5254e4054ea4a249ae9bd9545ba9645fcf07",
     "search_subsearch_expression_test.go": "604061bc625b3941b7775714703f253e4157ff6115c9b8a83963f221bd7cdb68",
-    "empty_field_test.go": "d42489d8d0b36989e1cdf043ac138b647b08d074623acd645d24a3e98302f8ae"
+    "empty_field_test.go": "d42489d8d0b36989e1cdf043ac138b647b08d074623acd645d24a3e98302f8ae",
+    "expression.go": "31e19c1110156080f5a655f7fee2e8ad3714f67fc5840db5796d8f79a431570e",
+    "extractor.go": "ea4a718da7a247c3657a6c4aae685f72b9ee8262e03c8242cdd005154f8b579e",
+    "multisearch_ownership_test.go": "8ed91394b3b3aec63a7f00984c53f0b683e22ae5cf167d9df4a7d04b5b13e010"
   },
   "capabilities": [
     {
@@ -480,6 +483,33 @@
         "robustness"
       ],
       "remaining_gap": "Origins and validity are unresolved; recovery prevents a strict consumption claim and no corpus-wide independent correctness oracle is supplied."
+    },
+    {
+      "id": "spl.multisearch-source-ownership",
+      "contract": "A leading multisearch pipeline stage remains opaque while each bracketed child query and its search predicates are retained under separate subsearches/<n> paths and are not promoted into the parent Boolean expression. This source-ownership guarantee does not model generated rows, event interleaving, null/missing behavior, or Splunk execution equivalence.",
+      "declared_status": "partial",
+      "doc_ref": "README.md:233-238,472",
+      "evidence": [
+        {
+          "path": "multisearch_ownership_test.go",
+          "symbol": "TestMultisearchSubsearchPredicatesKeepChildOwnership",
+          "what_it_asserts": "The minimized two-branch multisearch example preserves both child predicate lists and dataflow paths while the parent remains free of child predicates in both public APIs."
+        },
+        {
+          "path": "expression.go",
+          "symbol": "knownNonPredicatePipelineCommand",
+          "what_it_asserts": "Recognizes multisearch as a command stage that contributes no parent Boolean filter."
+        },
+        {
+          "path": "extractor.go",
+          "symbol": "extractPortableSPLConditionsDepth",
+          "what_it_asserts": "Portable recovery does not re-promote multisearch child predicates into the parent query."
+        }
+      ],
+      "evidence_strength": [
+        "shape"
+      ],
+      "remaining_gap": "Generated event rows and interleaving are not represented. Child commands and predicates are parsed, but their returned data is not evaluated and no backend execution equivalence is claimed."
     }
   ],
   "fuzz_targets": [

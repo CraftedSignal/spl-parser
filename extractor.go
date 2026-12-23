@@ -810,7 +810,7 @@ func extractPortableSPLConditionsDepth(normalized string, depth int, budget *par
 		}
 
 		// A join or append subsearch filters its own rows, as JoinInfo records.
-		if trimmed := strings.TrimSpace(segment); hasWordAt(trimmed, 0, "join") || hasWordAt(trimmed, 0, "append") {
+		if trimmed := strings.TrimSpace(segment); hasWordAt(trimmed, 0, "join") || hasWordAt(trimmed, 0, "append") || hasWordAt(trimmed, 0, "multisearch") {
 			continue
 		}
 		conditions = budget.appendConditions(conditions, extractSubsearchConditions(segment, depth, budget)...)
