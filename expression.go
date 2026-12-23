@@ -143,7 +143,12 @@ func (b *splExpressionBuilder) tree(node antlr.Tree) *ConditionExpression {
 			}
 		}
 		if implicitPipelineCommand(ctx, b.budget) {
-			if !knownNonPredicatePipelineCommand(ctx.GetStart().GetText()) {
+			command := ctx.GetStart().GetText()
+			if strings.EqualFold(command, "multisearch") {
+				if !splMultisearchStage(ctx, b.budget) {
+					b.incomplete = true
+				}
+			} else if !knownNonPredicatePipelineCommand(command) {
 				b.incomplete = true
 			}
 			return nil
@@ -224,6 +229,24 @@ func knownNonPredicatePipelineCommand(name string) bool {
 		return true
 	}
 	return false
+}
+
+func splMultisearchStage(ctx ISearchCommandContext, budget *parseBudget) bool {
+	if ctx == nil || !implicitPipelineCommand(ctx, budget) || ctx.SearchExpression() == nil {
+		return false
+	}
+	terms := ctx.SearchExpression().AllSearchTerm()
+	if len(terms) < 3 || len(ctx.SearchExpression().AllLogicalOp()) != 0 ||
+		terms[0].BareWord() == nil || !strings.EqualFold(terms[0].BareWord().GetText(), "multisearch") {
+		return false
+	}
+	for _, term := range terms[1:] {
+		budget.step()
+		if term.Subsearch() == nil {
+			return false
+		}
+	}
+	return true
 }
 
 func collectSPLSearchExpressions(tree antlr.Tree, budget *parseBudget) []ISearchExpressionContext {
