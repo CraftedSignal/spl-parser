@@ -36,7 +36,7 @@
     "rename_wildcard_test.go": "1cbb2ea69b5fecacced4059b0ab5017422a4586751e3666421f410cbc82c2028",
     "rename_validation.go": "dbf003caa0f39343f38bde5b9db60b238fad395ba91202c034daa459d1fb3c38",
     "rename_distinct_alias_test.go": "737ce0e9138fe139da06994a75d154fb3fc6e598288ad9718d5faca6c816d8f5",
-    "rename_middle_wildcard_test.go": "6b6f7edbef39737dc29bb25186ce42f53aabaa6cea369dc2228e89fb4a90897d",
+    "rename_middle_wildcard_test.go": "7e0fc8a73f40b4ffae49f6aeecfeb8a2c0a04db33964b11d0ec296744e265c83",
     "rename_wildcard_operand.go": "c5f2861c0cb3062d8059ae46e5738795526378e6908d1da6526bb46560aed254",
     "rename_hyphen_wildcard_test.go": "ce05af75dbee5db599b7e3d8c4de5254e4054ea4a249ae9bd9545ba9645fcf07",
     "search_subsearch_expression_test.go": "604061bc625b3941b7775714703f253e4157ff6115c9b8a83963f221bd7cdb68",
