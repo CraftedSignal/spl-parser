@@ -222,10 +222,11 @@ func implicitPipelineCommand(ctx ISearchCommandContext, budget *parseBudget) boo
 }
 
 // These known generic stages add no event predicate: resource writes are
-// represented by metadata, and makeresults generates rows for later stages.
+// represented by metadata, makeresults generates rows for later stages, and
+// appendcols combines columns without adding a parent event predicate.
 func knownNonPredicatePipelineCommand(name string) bool {
 	switch strings.ToLower(name) {
-	case "outputlookup", "collect", "makeresults":
+	case "outputlookup", "collect", "makeresults", "appendcols":
 		return true
 	}
 	return false
