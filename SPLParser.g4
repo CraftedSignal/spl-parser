@@ -384,13 +384,15 @@ renameCommand
     ;
 
 renameSpec
-    : (fieldName | QUOTED_STRING | renameWildcardOperand) AS (fieldName | QUOTED_STRING | renameWildcardOperand)
+    : (renameWildcardOperand | fieldName | QUOTED_STRING) AS (renameWildcardOperand | fieldName | QUOTED_STRING)
     ;
 
 // Rename-local candidates; the controller authenticates ASCII word segments
 // and token adjacency before any authored-count or concrete-name policy.
 renameWildcardOperand
-    : fieldNameBase (WILDCARD fieldNameBase)+
+    : WILDCARD fieldNameBase
+    | fieldNameBase (WILDCARD fieldNameBase)+
+    | {p.GetTokenStream().LT(1).GetStop()+1 == p.GetTokenStream().LT(2).GetStart()}? fieldNameBase WILDCARD
     | fieldNameBase (BACKSLASH BACKSLASH)+ COLON WILDCARD fieldNameBase?
     | fieldNameBase COLON WILDCARD fieldNameBase?
     ;
