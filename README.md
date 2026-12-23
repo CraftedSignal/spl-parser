@@ -485,6 +485,12 @@ chart series or time-bucket execution. The generated `TimechartOption`
 accessors are preserved; generated listener and visitor interfaces gain the
 new `timechartWeekSnap` rule.
 
+`mstats` also accepts standalone `span=<timespan>` and optional
+`every=<timespan>` suffixes after its metric expression, such as
+`| mstats avg(active_logins) span=10s every=20s`. The stage remains opaque in
+dataflow; parsing these options does not evaluate metric aggregation or time
+window behavior.
+
 ## API Reference
 
 ### Types
