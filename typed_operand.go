@@ -114,6 +114,19 @@ func conditionHasField(ctx IConditionContext) bool {
 	return ctx != nil && (ctx.FieldName() != nil || ctx.QUOTED_STRING() != nil)
 }
 
+func conditionValueNode(ctx IConditionContext) antlr.ParserRuleContext {
+	if ctx == nil {
+		return nil
+	}
+	if value := ctx.Value(); value != nil {
+		return value
+	}
+	if value := ctx.SignedSearchValue(); value != nil {
+		return value
+	}
+	return nil
+}
+
 func conditionFieldNode(ctx IConditionContext) antlr.Tree {
 	if ctx == nil {
 		return nil
@@ -329,6 +342,9 @@ func directConditionOperands(ctx IConditionContext, syntax PredicateContext, bud
 	}
 	if ctx.Value() != nil {
 		rhs = operandFromValue(ctx.Value(), syntax)
+	} else if value := ctx.SignedSearchValue(); value != nil && syntax == PredicateSearch {
+		source := value.GetText()
+		rhs = &Operand{Kind: OperandNumber, Source: source, Value: source}
 	}
 	if ctx.IN() != nil && ctx.ValueList() != nil {
 		for _, item := range valueListEntries(ctx.ValueList()) {

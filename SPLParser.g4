@@ -62,15 +62,49 @@ func (p *SPLParser) isSearchListPattern() bool { return searchListPattern(p) }
 func (p *SPLParser) isSearchListPatternPartAdjacent() bool { return isSearchListPatternPartAdjacent(p) }
 
 func (p *SPLParser) isSearchTermContext() bool {
-    for ctx := p.GetParserRuleContext(); ctx != nil; {
-        if ctx.GetRuleIndex() == SPLParserRULE_searchTerm {
+    return p.isSearchOwner(p.GetParserRuleContext(), false, false, false)
+}
+
+// The caller chooses whether a search-expression owner is admissible and
+// whether enclosing query/WHERE/EVAL owners terminate the search.
+func (p *SPLParser) isSearchOwner(ctx antlr.ParserRuleContext, allowExpression, stopAtOwner, charge bool) bool {
+    for ctx != nil {
+        if charge {
+            if bounded, ok := p.GetTokenStream().(*budgetTokenStream); ok { bounded.budget.step() }
+        }
+        switch ctx.GetRuleIndex() {
+        case SPLParserRULE_searchTerm:
             return true
+        case SPLParserRULE_searchExpression:
+            if allowExpression { return true }
+        case SPLParserRULE_whereCommand, SPLParserRULE_evalAssignment, SPLParserRULE_evalCommand, SPLParserRULE_query:
+            if stopAtOwner { return false }
         }
         parent, ok := ctx.GetParent().(antlr.ParserRuleContext)
-        if !ok {
-            return false
-        }
+        if !ok { return false }
         ctx = parent
+    }
+    return false
+}
+
+func (p *SPLParser) isSignedSearchEntry() bool {
+    return p.isSearchOwner(p.GetParserRuleContext(), true, true, true)
+}
+
+// A signed SEARCH number owns exactly the adjacent sign and NUMBER token.
+// Do not split a longer contiguous bare value into a numeric comparison and
+// an implicit keyword term. Quoted values and time spans keep their own rules.
+func (p *SPLParser) isSignedSearchNumber(ctx *SignedSearchValueContext) bool {
+    if ctx == nil || !p.isSearchOwner(ctx, false, true, true) { return false }
+    sign, number, next := p.GetTokenStream().LT(1), p.GetTokenStream().LT(2), p.GetTokenStream().LT(3)
+    if (sign.GetTokenType() != SPLParserMINUS && sign.GetTokenType() != SPLParserPLUS) ||
+        number.GetTokenType() != SPLParserNUMBER || sign.GetStop()+1 != number.GetStart() {
+        return false
+    }
+    if next.GetTokenType() == antlr.TokenEOF || number.GetStop()+1 < next.GetStart() { return true }
+    switch next.GetTokenType() {
+    case SPLParserRPAREN, SPLParserRBRACKET, SPLParserPIPE:
+        return true
     }
     return false
 }
@@ -940,7 +974,9 @@ searchTerm
 
 // Field conditions
 condition
-    : fieldName comparisonOp value
+    : {p.isSignedSearchEntry()}? fieldName comparisonOp signedSearchValue
+    | {p.isSignedSearchEntry() && p.isQuotedSearchField()}? QUOTED_STRING comparisonOp signedSearchValue
+    | fieldName comparisonOp value
     | {p.isSearchTermContext() && p.isQuotedSearchField()}? QUOTED_STRING comparisonOp value
     | fieldName IN LPAREN valueList RPAREN      // field IN ("val1", "val2")
     | {p.isSearchTermContext() && p.isQuotedSearchField()}? QUOTED_STRING IN LPAREN valueList RPAREN
@@ -988,7 +1024,9 @@ notExpression
 // Keep short conditions before the general arithmetic fallback, but require
 // RHS arithmetic to consume its operators before a short condition can win.
 comparisonExpression
-    : additiveExpression NOT? IN LPAREN argumentList RPAREN // Eval membership and its postfix negation
+    : {p.isStandaloneExpressionFunction($ctx)}? condition
+    | {!p.isStandaloneExpressionFunction($ctx)}?
+      ( additiveExpression NOT? IN LPAREN argumentList RPAREN // Eval membership and its postfix negation
     | additiveExpression LIKE additiveExpression
     | evalAdditiveExpression comparisonOp arithmeticRhs
     | arithmeticRhs comparisonOp evalAdditiveExpression
@@ -996,6 +1034,7 @@ comparisonExpression
     | fieldName comparisonOp functionCall  // user=lower(src_user), ahead of condition: not user=lower AND (src_user)
     | condition  // Field conditions like field=value
     | additiveExpression (comparisonOp additiveExpression)?
+      )
     ;
 
 // Require an actual RHS arithmetic operator before the short field=value
@@ -1213,4 +1252,9 @@ valueList
 // token that is independently validated as a complete arithmetic suffix.
 arithmeticPathSuffix
     : {p.isArithmeticPathSuffix()}? REST_PATH (LPAREN argumentList? RPAREN)? {p.hasArithmeticSuffixBoundary()}?
+    ;
+
+// Keep signed SEARCH operands separate from shared eval/command values.
+signedSearchValue
+    : {p.isSignedSearchNumber($ctx)}? (MINUS | PLUS) NUMBER
     ;
