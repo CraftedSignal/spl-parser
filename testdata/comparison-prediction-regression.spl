@@ -1,0 +1,55 @@
+``` =============================================================================```
+``` FILES COPIED TO USB DRIVES — Enhanced with Intune Device Control Identifiers```
+``` =============================================================================```
+``` Detects files written to USB-mounted removable drives and enriches alerts```
+``` with VID_PID, InstancePathId, and SerialNumberId from fleet-wide PnP events```
+``` so analysts can cross-reference Intune's approved device exclusion list.```
+``````
+``` DATA SOURCES: DeviceEvents (UsbDriveMounted, PnpDeviceConnected),```
+```               DeviceFileEvents (FileCreated)```
+``` PLATFORM:     Microsoft Sentinel (TimeGenerated). For Defender XDR Advanced```
+```               Hunting, replace TimeGenerated with Timestamp.```
+``` MITRE:        TA0010 → T1052.001 (Exfiltration Over USB)```
+``` AUTHOR:       Nicholas Isakson```
+``` =============================================================================```
+``` TUNABLE THRESHOLDS```
+``` Fleet-wide PnP scan window — reduce to 14d if performance degrades```
+``` Must match Rule Period in analytics rule config```
+``` Step 1: USB mount events```
+``` Step 2: File creation on removable drives```
+```DATA SOURCE (kql, index=YOUR_INDEX_1): replace the placeholder with your data source.
+> DeviceFileEvents```
+search index=YOUR_INDEX_1 earliest=-2h
+| where isnull(InitiatingProcessAccountName) OR InitiatingProcessAccountName != "system"
+| where ActionType = "FileCreated"
+| search NOT FolderPath="C:\\*" NOT FolderPath="\\\\*"
+| table ReportId DeviceId InitiatingProcessAccountDomain InitiatingProcessAccountName InitiatingProcessAccountUpn FileName FolderPath SHA256 _time SensitivityLabel IsAzureInfoProtectionApplied
+``` Step 3: Core detection — file written to USB-mounted drive```
+```DATA SOURCE (kql, index=YOUR_INDEX_2): replace the placeholder with your data source.
+> DeviceEvents```
+| join max=0 DeviceId [search index=YOUR_INDEX_2 earliest=-2h | where ActionType = "UsbDriveMounted" | eval ParsedFields=AdditionalFields | eval DriveLetter=tostring(json_extract(ParsedFields, "DriveLetter")), MountTime=_time, ProductName=rtrim(ltrim(tostring(json_extract(ParsedFields, "ProductName")))), SerialNumber=rtrim(ltrim(tostring(json_extract(ParsedFields, "SerialNumber")))), Manufacturer=rtrim(ltrim(tostring(json_extract(ParsedFields, "Manufacturer")))) | table DeviceId DeviceName DriveLetter MountTime ProductName SerialNumber Manufacturer]
+| where match(FolderPath, "(?i)^" . replace(DriveLetter, "([^A-Za-z0-9 ])", "\\\\\\1"))
+| where _time >= MountTime
+| fillnull value="" ReportId
+| sort 0 -MountTime
+| dedup ReportId
+``` Step 4: DiskDrive PnP — bridge between ProductName and USB serial (fleet-wide)```
+``` USBSTOR path encodes ProductName between Prod_ and &Rev_, serial in last segment```
+``` Step 5: USB-class PnP — VID_PID source, joined to DiskDrive via shared serial```
+``` Step 6: Build device reference — DiskDrive + USB joined by serial```
+``` → Intune: InstancePathId```
+``` → Intune: VID_PID```
+``` → Intune: SerialNumberId```
+``` Step 7: Enrich detections and output```
+```DATA SOURCE (kql, index=YOUR_INDEX_2): replace the placeholder with your data source.
+> DeviceEvents```
+```DATA SOURCE (kql, index=YOUR_INDEX_2): replace the placeholder with your data source.
+> DeviceEvents```
+| join type=left max=0 ProductName [search index=YOUR_INDEX_2 earliest=-30d | where ActionType = "PnpDeviceConnected" | eval Pnp=AdditionalFields | where tostring(json_extract(Pnp, "ClassName")) = "DiskDrive" | eval DiskInstancePath=tostring(json_extract(Pnp, "DeviceId")) | search DiskInstancePath="USBSTOR\\*" | eval DiskProductName=rtrim(ltrim(replace(if(match(DiskInstancePath, "Prod_(.+?)&Rev_"), replace(DiskInstancePath, "^[\\s\\S]*?(?:Prod_(.+?)&Rev_)[\\s\\S]*$", "\\1"), null()), "_", " "))) | rex field=DiskInstancePath "USBSTOR\\\\[^\\\\]+\\\\(?<DiskSerial>[^&]+)" | where DiskProductName != "" AND DiskSerial != "" | stats first(DiskProductName) AS DiskProductName, max(_time) AS DiskPnpLastSeen, values(DeviceName) AS DiskSeenOnMachines BY DiskSerial | eval DiskSeenOnMachines=mvindex(DiskSeenOnMachines, 0, 9) | join max=0 DiskSerial [search index=YOUR_INDEX_2 earliest=-30d | where ActionType = "PnpDeviceConnected" | eval Pnp=AdditionalFields | where tostring(json_extract(Pnp, "ClassName")) = "USB" | eval UsbInstancePathId=tostring(json_extract(Pnp, "DeviceId")) | search UsbInstancePathId="USB\\VID_*" | rex field=UsbInstancePathId "USB\\\\(?<UsbVID_PID>VID_[0-9A-Fa-f]+&PID_[0-9A-Fa-f]+)" | rex field=UsbInstancePathId "USB\\\\VID_[0-9A-Fa-f]+&PID_[0-9A-Fa-f]+\\\\(?<UsbSerial>.+)$" | where UsbVID_PID != "" AND UsbSerial != "" AND (isnull(UsbSerial) OR NOT match(UsbSerial, "(?i)(^|[^0-9A-Za-z])&($|[^0-9A-Za-z])")) | stats first(UsbInstancePathId) AS UsbInstancePathId, first(UsbVID_PID) AS UsbVID_PID BY UsbSerial | eval DiskSerial=UsbSerial] | eval IntuneInstancePathId=UsbInstancePathId, IntuneVID_PID=UsbVID_PID, IntuneSerialNumberId=DiskSerial | table DiskProductName IntuneInstancePathId IntuneVID_PID IntuneSerialNumberId DiskSeenOnMachines DiskPnpLastSeen | eval ProductName=DiskProductName]
+| eval HostName=if(match(DeviceName, "(?i)(^|[^0-9A-Za-z])\\.($|[^0-9A-Za-z])"), substr(DeviceName, 1, if(match(DeviceName, "\\."), len(replace(DeviceName, "\\.[\\s\\S]*$", "")), -1)), DeviceName)
+| eval DnsDomain=if(match(DeviceName, "(?i)(^|[^0-9A-Za-z])\\.($|[^0-9A-Za-z])"), substr(DeviceName, if(match(DeviceName, "\\."), len(replace(DeviceName, "\\.[\\s\\S]*$", "")), -1) + 1 + 1), "")
+| eval FileHashAlgorithm="SHA256"
+| table _time DeviceName HostName DnsDomain InitiatingProcessAccountDomain InitiatingProcessAccountName InitiatingProcessAccountUpn FileName FolderPath SHA256 FileHashAlgorithm DriveLetter MountTime ProductName SerialNumber Manufacturer IntuneVID_PID IntuneInstancePathId IntuneSerialNumberId DiskSeenOnMachines DiskPnpLastSeen SensitivityLabel IsAzureInfoProtectionApplied ReportId DeviceId
+| eval sort_key=if(isnull(DeviceId), 0, 1)
+| sort 0 sort_key, DeviceId, -_time
+| fields - sort_key

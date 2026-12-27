@@ -41,12 +41,12 @@
     "rename_hyphen_wildcard_test.go": "ce05af75dbee5db599b7e3d8c4de5254e4054ea4a249ae9bd9545ba9645fcf07",
     "search_subsearch_expression_test.go": "604061bc625b3941b7775714703f253e4157ff6115c9b8a83963f221bd7cdb68",
     "empty_field_test.go": "d42489d8d0b36989e1cdf043ac138b647b08d074623acd645d24a3e98302f8ae",
-    "expression.go": "4a556a679fd955cafafe3515d5f63f4cd7109e19b50c4bafe7c3840fc7ae89d3",
-    "extractor.go": "ea4a718da7a247c3657a6c4aae685f72b9ee8262e03c8242cdd005154f8b579e",
+    "expression.go": "1c20a6cae08bec185878a12fbe01c648019e73ac70329f21de5aaed20a44506b",
+    "extractor.go": "ac55cbbfdcafd9aa4dc315e1c9976ed038c731f4dfbba371d4cbd684de7c2e00",
     "multisearch_ownership_test.go": "3f01a5764432949d34914f6b9efd3c08d2e0cfb34fe0de3792fef5ac7d46262c",
     "appendcols_expression_test.go": "354ff55db87886ba6fdf97bd669e6468bcbe52948a44e62bda98e8d08bc38e23",
     "mstats_span_options_test.go": "ebc9169fc296abd3e9ad8182f6ddc81a97bb44c5d52b552324754fcaba95eb9b",
-    "SPLParser.g4": "626a8ec4c92546b548f5061aeeb518357c273385b9a248cd0a5536658dfe5db8"
+    "SPLParser.g4": "2272438e4a168e0dafba20ae24351045eeff76e148e30410fae825f9f475d851"
   },
   "capabilities": [
     {
