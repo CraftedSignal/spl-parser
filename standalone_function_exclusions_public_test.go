@@ -1,8 +1,9 @@
 package spl_test
 
 import (
-	spl "github.com/craftedsignal/spl-parser"
 	"testing"
+
+	spl "github.com/craftedsignal/spl-parser"
 )
 
 // These authored expressions are outside the proposed tiny-call subset.

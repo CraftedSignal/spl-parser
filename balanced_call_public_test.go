@@ -1,9 +1,10 @@
 package spl_test
 
 import (
-	spl "github.com/craftedsignal/spl-parser"
 	"strings"
 	"testing"
+
+	spl "github.com/craftedsignal/spl-parser"
 )
 
 func TestBalancedEvalComplexAuthoredOwnership(t *testing.T) {

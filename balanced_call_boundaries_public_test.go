@@ -1,8 +1,9 @@
 package spl_test
 
 import (
-	spl "github.com/craftedsignal/spl-parser"
 	"testing"
+
+	spl "github.com/craftedsignal/spl-parser"
 )
 
 func TestBalancedWhereUppercaseBoundaries(t *testing.T) {
