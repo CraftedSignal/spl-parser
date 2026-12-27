@@ -1,9 +1,11 @@
 package spl_test
 
 import (
-	antlr "github.com/antlr4-go/antlr/v4"
-	spl "github.com/craftedsignal/spl-parser"
 	"testing"
+
+	antlr "github.com/antlr4-go/antlr/v4"
+
+	spl "github.com/craftedsignal/spl-parser"
 )
 
 type standaloneSyntaxListener struct {
