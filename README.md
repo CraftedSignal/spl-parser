@@ -755,3 +755,12 @@ semantic conversion copies the slice. Other rejection reasons, unmodeled
 options, options not reached after an earlier failure, and valid values do not
 produce these records. An absent record does not certify validity or general
 vendor behavior; the aggregate rejection fact above keeps its existing scope.
+Each record also includes `ValueSyntax` when its existing native option context
+exposes a recognized shape: `field-name`, `template`, `quoted-string`,
+`number`, or `time-span`. A template means the option's `FieldName` context
+directly owns a `TEMPLATE_VAR`; a field-name is the non-template `FieldName`
+alternative. A number is classified from either the direct option `NUMBER`
+terminal or a number nested inside `FieldName`. This describes parser shape
+only. In particular, quoted text is not scanned for templates and does not
+prove that a value is static. Empty or future unknown shapes remain
+inconclusive.

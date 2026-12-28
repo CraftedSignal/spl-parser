@@ -1,0 +1,664 @@
+{
+  "cases": [
+    {
+      "name": "stats allnum / bare field-name",
+      "query": "index=main | stats allnum=maybe count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "stats",
+        "option": "allnum",
+        "value": "maybe",
+        "source": "allnum=maybe",
+        "value_syntax": "field-name"
+      }
+    },
+    {
+      "name": "stats allnum / quoted string",
+      "query": "index=main | stats allnum=\"maybe\" count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "stats",
+        "option": "allnum",
+        "value": "maybe",
+        "source": "allnum=\"maybe\"",
+        "value_syntax": "quoted-string"
+      }
+    },
+    {
+      "name": "stats allnum / number",
+      "query": "index=main | stats allnum=2 count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "stats",
+        "option": "allnum",
+        "value": "2",
+        "source": "allnum=2",
+        "value_syntax": "number"
+      }
+    },
+    {
+      "name": "stats allnum / direct foreach template",
+      "query": "index=main | stats allnum=<<FIELD>> count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "stats",
+        "option": "allnum",
+        "value": "<<FIELD>>",
+        "source": "allnum=<<FIELD>>",
+        "value_syntax": "template"
+      }
+    },
+    {
+      "name": "stats allnum / time-span",
+      "query": "index=main | stats allnum=1h count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "stats",
+        "option": "allnum",
+        "value": "1h",
+        "source": "allnum=1h",
+        "value_syntax": "time-span"
+      }
+    },
+    {
+      "name": "stats dedup_splitvals / bare field-name",
+      "query": "index=main | stats count by host dedup_splitvals=maybe",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "stats",
+        "option": "dedup_splitvals",
+        "value": "maybe",
+        "source": "dedup_splitvals=maybe",
+        "value_syntax": "field-name"
+      }
+    },
+    {
+      "name": "stats dedup_splitvals / quoted string",
+      "query": "index=main | stats count by host dedup_splitvals=\"maybe\"",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "stats",
+        "option": "dedup_splitvals",
+        "value": "maybe",
+        "source": "dedup_splitvals=\"maybe\"",
+        "value_syntax": "quoted-string"
+      }
+    },
+    {
+      "name": "stats dedup_splitvals / number",
+      "query": "index=main | stats count by host dedup_splitvals=2",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "stats",
+        "option": "dedup_splitvals",
+        "value": "2",
+        "source": "dedup_splitvals=2",
+        "value_syntax": "number"
+      }
+    },
+    {
+      "name": "stats dedup_splitvals / direct foreach template",
+      "query": "index=main | stats count by host dedup_splitvals=<<FIELD>>",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "stats",
+        "option": "dedup_splitvals",
+        "value": "<<FIELD>>",
+        "source": "dedup_splitvals=<<FIELD>>",
+        "value_syntax": "template"
+      }
+    },
+    {
+      "name": "stats dedup_splitvals / time-span",
+      "query": "index=main | stats count by host dedup_splitvals=1h",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "stats",
+        "option": "dedup_splitvals",
+        "value": "1h",
+        "source": "dedup_splitvals=1h",
+        "value_syntax": "time-span"
+      }
+    },
+    {
+      "name": "eventstats allnum / bare field-name",
+      "query": "index=main | eventstats allnum=maybe count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "eventstats",
+        "option": "allnum",
+        "value": "maybe",
+        "source": "allnum=maybe",
+        "value_syntax": "field-name"
+      }
+    },
+    {
+      "name": "eventstats allnum / quoted string",
+      "query": "index=main | eventstats allnum=\"maybe\" count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "eventstats",
+        "option": "allnum",
+        "value": "maybe",
+        "source": "allnum=\"maybe\"",
+        "value_syntax": "quoted-string"
+      }
+    },
+    {
+      "name": "eventstats allnum / number",
+      "query": "index=main | eventstats allnum=2 count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "eventstats",
+        "option": "allnum",
+        "value": "2",
+        "source": "allnum=2",
+        "value_syntax": "number"
+      }
+    },
+    {
+      "name": "eventstats allnum / direct foreach template",
+      "query": "index=main | eventstats allnum=<<FIELD>> count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "eventstats",
+        "option": "allnum",
+        "value": "<<FIELD>>",
+        "source": "allnum=<<FIELD>>",
+        "value_syntax": "template"
+      }
+    },
+    {
+      "name": "eventstats allnum / time-span",
+      "query": "index=main | eventstats allnum=1h count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "eventstats",
+        "option": "allnum",
+        "value": "1h",
+        "source": "allnum=1h",
+        "value_syntax": "time-span"
+      }
+    },
+    {
+      "name": "streamstats current / bare field-name",
+      "query": "index=main | streamstats current=maybe count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "streamstats",
+        "option": "current",
+        "value": "maybe",
+        "source": "current=maybe",
+        "value_syntax": "field-name"
+      }
+    },
+    {
+      "name": "streamstats current / quoted string",
+      "query": "index=main | streamstats current=\"maybe\" count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "streamstats",
+        "option": "current",
+        "value": "maybe",
+        "source": "current=\"maybe\"",
+        "value_syntax": "quoted-string"
+      }
+    },
+    {
+      "name": "streamstats current / number",
+      "query": "index=main | streamstats current=2 count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "streamstats",
+        "option": "current",
+        "value": "2",
+        "source": "current=2",
+        "value_syntax": "number"
+      }
+    },
+    {
+      "name": "streamstats current / direct foreach template",
+      "query": "index=main | streamstats current=<<FIELD>> count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "streamstats",
+        "option": "current",
+        "value": "<<FIELD>>",
+        "source": "current=<<FIELD>>",
+        "value_syntax": "template"
+      }
+    },
+    {
+      "name": "streamstats current / time-span",
+      "query": "index=main | streamstats current=1h count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "streamstats",
+        "option": "current",
+        "value": "1h",
+        "source": "current=1h",
+        "value_syntax": "time-span"
+      }
+    },
+    {
+      "name": "streamstats global / bare field-name",
+      "query": "index=main | streamstats global=maybe count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "streamstats",
+        "option": "global",
+        "value": "maybe",
+        "source": "global=maybe",
+        "value_syntax": "field-name"
+      }
+    },
+    {
+      "name": "streamstats global / quoted string",
+      "query": "index=main | streamstats global=\"maybe\" count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "streamstats",
+        "option": "global",
+        "value": "maybe",
+        "source": "global=\"maybe\"",
+        "value_syntax": "quoted-string"
+      }
+    },
+    {
+      "name": "streamstats global / number",
+      "query": "index=main | streamstats global=2 count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "streamstats",
+        "option": "global",
+        "value": "2",
+        "source": "global=2",
+        "value_syntax": "number"
+      }
+    },
+    {
+      "name": "streamstats global / direct foreach template",
+      "query": "index=main | streamstats global=<<FIELD>> count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "streamstats",
+        "option": "global",
+        "value": "<<FIELD>>",
+        "source": "global=<<FIELD>>",
+        "value_syntax": "template"
+      }
+    },
+    {
+      "name": "streamstats global / time-span",
+      "query": "index=main | streamstats global=1h count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "streamstats",
+        "option": "global",
+        "value": "1h",
+        "source": "global=1h",
+        "value_syntax": "time-span"
+      }
+    },
+    {
+      "name": "streamstats allnum / bare field-name",
+      "query": "index=main | streamstats allnum=maybe count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "streamstats",
+        "option": "allnum",
+        "value": "maybe",
+        "source": "allnum=maybe",
+        "value_syntax": "field-name"
+      }
+    },
+    {
+      "name": "streamstats allnum / quoted string",
+      "query": "index=main | streamstats allnum=\"maybe\" count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "streamstats",
+        "option": "allnum",
+        "value": "maybe",
+        "source": "allnum=\"maybe\"",
+        "value_syntax": "quoted-string"
+      }
+    },
+    {
+      "name": "streamstats allnum / number",
+      "query": "index=main | streamstats allnum=2 count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "streamstats",
+        "option": "allnum",
+        "value": "2",
+        "source": "allnum=2",
+        "value_syntax": "number"
+      }
+    },
+    {
+      "name": "streamstats allnum / direct foreach template",
+      "query": "index=main | streamstats allnum=<<FIELD>> count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "streamstats",
+        "option": "allnum",
+        "value": "<<FIELD>>",
+        "source": "allnum=<<FIELD>>",
+        "value_syntax": "template"
+      }
+    },
+    {
+      "name": "streamstats allnum / time-span",
+      "query": "index=main | streamstats allnum=1h count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "streamstats",
+        "option": "allnum",
+        "value": "1h",
+        "source": "allnum=1h",
+        "value_syntax": "time-span"
+      }
+    },
+    {
+      "name": "streamstats reset_on_change / bare field-name",
+      "query": "index=main | streamstats reset_on_change=maybe count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "streamstats",
+        "option": "reset_on_change",
+        "value": "maybe",
+        "source": "reset_on_change=maybe",
+        "value_syntax": "field-name"
+      }
+    },
+    {
+      "name": "streamstats reset_on_change / quoted string",
+      "query": "index=main | streamstats reset_on_change=\"maybe\" count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "streamstats",
+        "option": "reset_on_change",
+        "value": "maybe",
+        "source": "reset_on_change=\"maybe\"",
+        "value_syntax": "quoted-string"
+      }
+    },
+    {
+      "name": "streamstats reset_on_change / number",
+      "query": "index=main | streamstats reset_on_change=2 count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "streamstats",
+        "option": "reset_on_change",
+        "value": "2",
+        "source": "reset_on_change=2",
+        "value_syntax": "number"
+      }
+    },
+    {
+      "name": "streamstats reset_on_change / direct foreach template",
+      "query": "index=main | streamstats reset_on_change=<<FIELD>> count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "streamstats",
+        "option": "reset_on_change",
+        "value": "<<FIELD>>",
+        "source": "reset_on_change=<<FIELD>>",
+        "value_syntax": "template"
+      }
+    },
+    {
+      "name": "streamstats reset_on_change / time-span",
+      "query": "index=main | streamstats reset_on_change=1h count by host",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "streamstats",
+        "option": "reset_on_change",
+        "value": "1h",
+        "source": "reset_on_change=1h",
+        "value_syntax": "time-span"
+      }
+    },
+    {
+      "name": "top showcount / bare field-name",
+      "query": "index=main | top showcount=maybe uri",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "top",
+        "option": "showcount",
+        "value": "maybe",
+        "source": "showcount=maybe",
+        "value_syntax": "field-name"
+      }
+    },
+    {
+      "name": "top showcount / quoted string",
+      "query": "index=main | top showcount=\"maybe\" uri",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "top",
+        "option": "showcount",
+        "value": "maybe",
+        "source": "showcount=\"maybe\"",
+        "value_syntax": "quoted-string"
+      }
+    },
+    {
+      "name": "top showcount / number",
+      "query": "index=main | top showcount=2 uri",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "top",
+        "option": "showcount",
+        "value": "2",
+        "source": "showcount=2",
+        "value_syntax": "number"
+      }
+    },
+    {
+      "name": "top showcount / direct foreach template",
+      "query": "index=main | top showcount=<<FIELD>> uri",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "top",
+        "option": "showcount",
+        "value": "<<FIELD>>",
+        "source": "showcount=<<FIELD>>",
+        "value_syntax": "template"
+      }
+    },
+    {
+      "name": "top showperc / bare field-name",
+      "query": "index=main | top showperc=maybe uri",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "top",
+        "option": "showperc",
+        "value": "maybe",
+        "source": "showperc=maybe",
+        "value_syntax": "field-name"
+      }
+    },
+    {
+      "name": "top showperc / quoted string",
+      "query": "index=main | top showperc=\"maybe\" uri",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "top",
+        "option": "showperc",
+        "value": "maybe",
+        "source": "showperc=\"maybe\"",
+        "value_syntax": "quoted-string"
+      }
+    },
+    {
+      "name": "top showperc / number",
+      "query": "index=main | top showperc=2 uri",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "top",
+        "option": "showperc",
+        "value": "2",
+        "source": "showperc=2",
+        "value_syntax": "number"
+      }
+    },
+    {
+      "name": "top showperc / direct foreach template",
+      "query": "index=main | top showperc=<<FIELD>> uri",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "top",
+        "option": "showperc",
+        "value": "<<FIELD>>",
+        "source": "showperc=<<FIELD>>",
+        "value_syntax": "template"
+      }
+    },
+    {
+      "name": "top useother / bare field-name",
+      "query": "index=main | top useother=maybe uri",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "top",
+        "option": "useother",
+        "value": "maybe",
+        "source": "useother=maybe",
+        "value_syntax": "field-name"
+      }
+    },
+    {
+      "name": "top useother / quoted string",
+      "query": "index=main | top useother=\"maybe\" uri",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "top",
+        "option": "useother",
+        "value": "maybe",
+        "source": "useother=\"maybe\"",
+        "value_syntax": "quoted-string"
+      }
+    },
+    {
+      "name": "top useother / number",
+      "query": "index=main | top useother=2 uri",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "top",
+        "option": "useother",
+        "value": "2",
+        "source": "useother=2",
+        "value_syntax": "number"
+      }
+    },
+    {
+      "name": "top useother / direct foreach template",
+      "query": "index=main | top useother=<<FIELD>> uri",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "top",
+        "option": "useother",
+        "value": "<<FIELD>>",
+        "source": "useother=<<FIELD>>",
+        "value_syntax": "template"
+      }
+    },
+    {
+      "name": "rare showcount / bare field-name",
+      "query": "index=main | rare showcount=maybe uri",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "rare",
+        "option": "showcount",
+        "value": "maybe",
+        "source": "showcount=maybe",
+        "value_syntax": "field-name"
+      }
+    },
+    {
+      "name": "rare showcount / quoted string",
+      "query": "index=main | rare showcount=\"maybe\" uri",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "rare",
+        "option": "showcount",
+        "value": "maybe",
+        "source": "showcount=\"maybe\"",
+        "value_syntax": "quoted-string"
+      }
+    },
+    {
+      "name": "rare showcount / number",
+      "query": "index=main | rare showcount=2 uri",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "rare",
+        "option": "showcount",
+        "value": "2",
+        "source": "showcount=2",
+        "value_syntax": "number"
+      }
+    },
+    {
+      "name": "rare showcount / direct foreach template",
+      "query": "index=main | rare showcount=<<FIELD>> uri",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "rare",
+        "option": "showcount",
+        "value": "<<FIELD>>",
+        "source": "showcount=<<FIELD>>",
+        "value_syntax": "template"
+      }
+    },
+    {
+      "name": "rare showperc / bare field-name",
+      "query": "index=main | rare showperc=maybe uri",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "rare",
+        "option": "showperc",
+        "value": "maybe",
+        "source": "showperc=maybe",
+        "value_syntax": "field-name"
+      }
+    },
+    {
+      "name": "rare showperc / quoted string",
+      "query": "index=main | rare showperc=\"maybe\" uri",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "rare",
+        "option": "showperc",
+        "value": "maybe",
+        "source": "showperc=\"maybe\"",
+        "value_syntax": "quoted-string"
+      }
+    },
+    {
+      "name": "rare showperc / number",
+      "query": "index=main | rare showperc=2 uri",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "rare",
+        "option": "showperc",
+        "value": "2",
+        "source": "showperc=2",
+        "value_syntax": "number"
+      }
+    },
+    {
+      "name": "rare showperc / direct foreach template",
+      "query": "index=main | rare showperc=<<FIELD>> uri",
+      "diagnostic": {
+        "kind": "boolean-value",
+        "command": "rare",
+        "option": "showperc",
+        "value": "<<FIELD>>",
+        "source": "showperc=<<FIELD>>",
+        "value_syntax": "template"
+      }
+    }
+  ]
+}
