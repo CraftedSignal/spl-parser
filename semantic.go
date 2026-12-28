@@ -265,7 +265,26 @@ func cloneSemanticAggregations(values []Aggregation, budget *parseBudget) []Aggr
 		return nil
 	}
 	budget.reserveOutput(len(values))
-	return append([]Aggregation(nil), values...)
+	out := make([]Aggregation, len(values))
+	for i, aggregation := range values {
+		budget.step()
+		out[i] = aggregation
+		if aggregation.Argument == nil {
+			continue
+		}
+		budget.reserveOutput(1)
+		argument := *aggregation.Argument
+		if argument.ReferencedFields != nil {
+			if len(argument.ReferencedFields) == 0 {
+				budget.step()
+				argument.ReferencedFields = []string{}
+			} else {
+				argument.ReferencedFields = cloneSemanticStrings(argument.ReferencedFields, budget)
+			}
+		}
+		out[i].Argument = &argument
+	}
+	return out
 }
 
 func cloneSemanticStrings(values []string, budget *parseBudget) []string {

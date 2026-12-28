@@ -7,7 +7,7 @@
   ],
   "evidence_files": {
     "semantic_boolean_conformance_test.go": "3161a7f82904581b20db62ebfd7deb0a9011a7db9c6b99663ececc3d4801cef4",
-    "README.md": "daa8f0cfacf9a007302aa85e3bdb6828cfc45aa68450b9ec77a33b19f73b1895",
+    "README.md": "848591e4f4059d315a4d529e2412a11f228ff1fbe209bfb93384f0eec71b01e5",
     "unknown_command_completeness_test.go": "2579096d2042dea182407b00eb210a96e93a7581f51f465ebfdaed41f35a922d",
     "limits_test.go": "7454c8623fe4bd1ec4526d68bedea990e95339b526d919cd447e5330ad452800",
     "PARSING_LIMITS.md": "dd4ee7b994272a27cc762157ac4c16cac134beef5b6842f85adb375a3e453029",
@@ -42,11 +42,15 @@
     "search_subsearch_expression_test.go": "604061bc625b3941b7775714703f253e4157ff6115c9b8a83963f221bd7cdb68",
     "empty_field_test.go": "d42489d8d0b36989e1cdf043ac138b647b08d074623acd645d24a3e98302f8ae",
     "expression.go": "1c20a6cae08bec185878a12fbe01c648019e73ac70329f21de5aaed20a44506b",
-    "extractor.go": "ac55cbbfdcafd9aa4dc315e1c9976ed038c731f4dfbba371d4cbd684de7c2e00",
+    "extractor.go": "9502115bdedf4f173bcf72a0d9d2a4a7383aac72f5816a9b12d6f52f1ae6b797",
     "multisearch_ownership_test.go": "3f01a5764432949d34914f6b9efd3c08d2e0cfb34fe0de3792fef5ac7d46262c",
     "appendcols_expression_test.go": "354ff55db87886ba6fdf97bd669e6468bcbe52948a44e62bda98e8d08bc38e23",
     "mstats_span_options_test.go": "ebc9169fc296abd3e9ad8182f6ddc81a97bb44c5d52b552324754fcaba95eb9b",
-    "SPLParser.g4": "2272438e4a168e0dafba20ae24351045eeff76e148e30410fae825f9f475d851"
+    "SPLParser.g4": "2272438e4a168e0dafba20ae24351045eeff76e148e30410fae825f9f475d851",
+    "semantic.go": "86baca3654da11860b1bd9c8b845995d010d888c48bd7f657e0b102c1d20e0a8",
+    "aggregation_argument.go": "68a9d9021ed7a70a0e3814356adbfdc7ed648cd707be6ef9f7202b653aa385bc",
+    "aggregation_argument_test.go": "d731c18683972050b5d1d6bf265834e69f323ba6a7fcc5d5bdf7471a934f0af2",
+    "aggregation_test.go": "00e538cf423dc709ededcdc5096344437bf5deb4d2706f4d56d74bb6f057713c"
   },
   "capabilities": [
     {
@@ -523,6 +527,33 @@
         "shape"
       ],
       "remaining_gap": "Generated event rows and interleaving are not represented. Child commands and predicates are parsed, but their returned data is not evaluated and no backend execution equivalence is claimed."
+    },
+    {
+      "id": "spl.native-aggregation-argument-references",
+      "contract": "For non-plain-field stats-like arguments, Aggregation.Argument may retain an AST-derived kind, outer function name, unique authored field references and completeness. Existing Field and argument omission for plain fields and bare count are preserved. Semantic conversion owns a deep copy, including reference-list storage and explicit empty-list shape. This is authored-source shape only.",
+      "declared_status": "partial",
+      "doc_ref": "README.md:723",
+      "evidence": [
+        {
+          "path": "aggregation_argument_test.go",
+          "symbol": "TestNativeAggregationArgumentReferences",
+          "what_it_asserts": "The minimized nested eval expression, literal-only expression, single-quoted field reference and multiple-aggregation examples retain independently expected AST argument facts, ordered references and legacy plain-field/bare-count shapes."
+        },
+        {
+          "path": "aggregation_argument_test.go",
+          "symbol": "TestSemanticAggregationArgumentOwnership",
+          "what_it_asserts": "semanticFromExtraction preserves the full aggregation argument fact shape and explicit non-nil empty reference slices, while mutations in either model do not affect the other."
+        },
+        {
+          "path": "aggregation_test.go",
+          "symbol": "TestExtractConditions_StatsAggregations",
+          "what_it_asserts": "Existing aggregation command, function, Field, Column and alias expectations remain exact; expression arguments receive an independent eval/action fact expectation."
+        }
+      ],
+      "evidence_strength": [
+        "shape"
+      ],
+      "remaining_gap": "ReferencedFields identify authored native AST roles and do not resolve input bindings, prove field availability or lineage, evaluate SPL expressions, establish macro/subsearch semantics, or prove backend execution equivalence. Unknown and recovered roles remain opaque/incomplete; dynamic field expansion is not modeled."
     }
   ],
   "fuzz_targets": [

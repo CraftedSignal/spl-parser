@@ -111,14 +111,15 @@ type ParseResult struct {
 // AuthoredAlias preserves AS text when it cannot be asserted as the output
 // name. Conditions with a higher PipeStage filter the aggregated results.
 type Aggregation struct {
-	StageID       string `json:"stage_id,omitempty"`
-	BindingID     string `json:"binding_id,omitempty"`
-	Command       string `json:"command"`                  // stats, eventstats, streamstats, chart, timechart, tstats, mstats, top or rare
-	Function      string `json:"function"`                 // Lower-case aggregation function, e.g. count, dc, sum
-	Field         string `json:"field,omitempty"`          // Aggregated field when the argument is a plain field
-	Column        string `json:"column,omitempty"`         // Known output column; omitted when the command does not determine its name
-	AuthoredAlias string `json:"authored_alias,omitempty"` // AS text that is not an output name, such as in prestats mode
-	PipeStage     int    `json:"pipe_stage"`               // Pipeline stage of the aggregating command
+	StageID       string               `json:"stage_id,omitempty"`
+	BindingID     string               `json:"binding_id,omitempty"`
+	Command       string               `json:"command"`                  // stats, eventstats, streamstats, chart, timechart, tstats, mstats, top or rare
+	Function      string               `json:"function"`                 // Lower-case aggregation function, e.g. count, dc, sum
+	Field         string               `json:"field,omitempty"`          // Aggregated field when the argument is a plain field
+	Argument      *AggregationArgument `json:"argument,omitempty"`       // Native expression argument when it is not a plain field
+	Column        string               `json:"column,omitempty"`         // Known output column; omitted when the command does not determine its name
+	AuthoredAlias string               `json:"authored_alias,omitempty"` // AS text that is not an output name, such as in prestats mode
+	PipeStage     int                  `json:"pipe_stage"`               // Pipeline stage of the aggregating command
 }
 
 // FieldProvenance indicates where a field originates relative to a join
@@ -3674,6 +3675,9 @@ func newAggregation(ctx *StatsFunctionContext, stage int, outputNameUnknown bool
 				aggregation.Field = field
 			} else if extractFirstFieldFromExpression(ctx.Expression(), budget) == argument {
 				aggregation.Field = argument
+			}
+			if aggregation.Field == "" {
+				aggregation.Argument = nativeAggregationArgument(ctx.Expression(), budget)
 			}
 		}
 		column += "(" + argument + ")"
