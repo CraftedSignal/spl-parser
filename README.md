@@ -733,3 +733,12 @@ output for plain field arguments and the omitted argument on bare `count` remain
 unchanged. Semantic conversion deep-copies this fact, including its reference
 list. These authored references do not resolve input bindings, prove runtime
 expression behavior, or establish backend execution equivalence.
+
+### Native statistical option rejection
+
+`ParseResult.StatisticalOptionsRejected` and `SemanticQuery.StatisticalOptionsRejected`
+report whether the native bounded `stats`, `eventstats`, or `streamstats` option
+checker rejected an option in that result or a propagated child result. The
+fact is preserved in typed JSON. A true value identifies this parser checker's
+rejection; false does not certify general syntax or vendor validity. It is
+independent of cancellation, resource limits, and generic parser diagnostics.

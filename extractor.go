@@ -79,30 +79,31 @@ type ScalarPredicate struct {
 
 // ParseResult contains all conditions extracted from the query
 type ParseResult struct {
-	Dataflow                  *QueryDataflow       `json:"dataflow,omitempty"`
-	Conditions                []Condition          `json:"conditions"`
-	Expression                *ConditionExpression `json:"expression,omitempty"`
-	ExpressionIncomplete      bool                 `json:"expression_incomplete,omitempty"`
-	Warnings                  []string             `json:"warnings,omitempty"`
-	GroupByFields             []string             `json:"group_by_fields,omitempty"` // Fields from stats/eventstats/streamstats BY clauses
-	Aggregations              []Aggregation        `json:"aggregations,omitempty"`    // Aggregations computed by stats-like commands, in query order
-	ComputedFields            map[string]string    `json:"computed_fields,omitempty"` // Map of computed field name -> source field (from eval/rex)
-	FieldAliases              map[string]string    `json:"field_aliases,omitempty"`   // Map of new name -> original name (from rename)
-	Commands                  []string             `json:"commands,omitempty"`        // List of commands used in the query (stats, eventstats, etc.)
-	Joins                     []JoinInfo           `json:"joins,omitempty"`           // Extracted join/append info
-	Subsearches               []*ParseResult       `json:"subsearches,omitempty"`     // Recursively parsed direct subsearches
-	Errors                    []string             `json:"errors,omitempty"`
-	computedFieldStages       map[string]int
-	computedFieldActive       map[string]bool
-	computedFieldRenamed      map[string]bool
-	opaqueStatsStage          int
-	hasOpaqueStatsStage       bool
-	invalidStatsOption        bool
-	invalidStatsAliasReuse    bool
-	authoritativeCommandError bool
-	invalidStreamstatsOption  bool
-	invalidRex                bool
-	currentOutputFields       map[string]bool // Proven final fields after the latest opaque stats stage
+	Dataflow                   *QueryDataflow       `json:"dataflow,omitempty"`
+	Conditions                 []Condition          `json:"conditions"`
+	Expression                 *ConditionExpression `json:"expression,omitempty"`
+	ExpressionIncomplete       bool                 `json:"expression_incomplete,omitempty"`
+	StatisticalOptionsRejected bool                 `json:"statistical_options_rejected,omitempty"`
+	Warnings                   []string             `json:"warnings,omitempty"`
+	GroupByFields              []string             `json:"group_by_fields,omitempty"` // Fields from stats/eventstats/streamstats BY clauses
+	Aggregations               []Aggregation        `json:"aggregations,omitempty"`    // Aggregations computed by stats-like commands, in query order
+	ComputedFields             map[string]string    `json:"computed_fields,omitempty"` // Map of computed field name -> source field (from eval/rex)
+	FieldAliases               map[string]string    `json:"field_aliases,omitempty"`   // Map of new name -> original name (from rename)
+	Commands                   []string             `json:"commands,omitempty"`        // List of commands used in the query (stats, eventstats, etc.)
+	Joins                      []JoinInfo           `json:"joins,omitempty"`           // Extracted join/append info
+	Subsearches                []*ParseResult       `json:"subsearches,omitempty"`     // Recursively parsed direct subsearches
+	Errors                     []string             `json:"errors,omitempty"`
+	computedFieldStages        map[string]int
+	computedFieldActive        map[string]bool
+	computedFieldRenamed       map[string]bool
+	opaqueStatsStage           int
+	hasOpaqueStatsStage        bool
+	invalidStatsOption         bool
+	invalidStatsAliasReuse     bool
+	authoritativeCommandError  bool
+	invalidStreamstatsOption   bool
+	invalidRex                 bool
+	currentOutputFields        map[string]bool // Proven final fields after the latest opaque stats stage
 }
 
 // Aggregation is one stats-like calculation and any output column it names.
@@ -2623,30 +2624,31 @@ func extractConditionsWithRole(query string, budget *parseBudget, child bool) (r
 	}
 	warnings = append(warnings, dataflowWarnings...)
 	result = &ParseResult{
-		Dataflow:                  dataflow,
-		ExpressionIncomplete:      incomplete,
-		Warnings:                  warnings,
-		Conditions:                conditions,
-		Expression:                expression,
-		GroupByFields:             extractor.groupByFields,
-		Aggregations:              extractor.aggregations,
-		ComputedFields:            extractor.computedFields,
-		computedFieldStages:       extractor.computedFieldStages,
-		computedFieldActive:       extractor.computedFieldActive,
-		computedFieldRenamed:      extractor.computedFieldRenamed,
-		opaqueStatsStage:          extractor.opaqueStatsStage,
-		hasOpaqueStatsStage:       extractor.opaqueStatsStage >= 0,
-		invalidStatsOption:        extractor.invalidStatsOption,
-		invalidStatsAliasReuse:    extractor.invalidStatsAliasReuse,
-		invalidStreamstatsOption:  extractor.invalidStreamstatsOption,
-		invalidRex:                extractor.invalidRex,
-		currentOutputFields:       extractor.currentOutputFields,
-		FieldAliases:              extractor.fieldAliases,
-		Commands:                  extractor.commands,
-		Joins:                     extractor.joins,
-		Subsearches:               extractor.subsearches,
-		Errors:                    allErrors,
-		authoritativeCommandError: nativeStream.authoritativeCommandError,
+		Dataflow:                   dataflow,
+		ExpressionIncomplete:       incomplete,
+		StatisticalOptionsRejected: extractor.invalidStatsOption,
+		Warnings:                   warnings,
+		Conditions:                 conditions,
+		Expression:                 expression,
+		GroupByFields:              extractor.groupByFields,
+		Aggregations:               extractor.aggregations,
+		ComputedFields:             extractor.computedFields,
+		computedFieldStages:        extractor.computedFieldStages,
+		computedFieldActive:        extractor.computedFieldActive,
+		computedFieldRenamed:       extractor.computedFieldRenamed,
+		opaqueStatsStage:           extractor.opaqueStatsStage,
+		hasOpaqueStatsStage:        extractor.opaqueStatsStage >= 0,
+		invalidStatsOption:         extractor.invalidStatsOption,
+		invalidStatsAliasReuse:     extractor.invalidStatsAliasReuse,
+		invalidStreamstatsOption:   extractor.invalidStreamstatsOption,
+		invalidRex:                 extractor.invalidRex,
+		currentOutputFields:        extractor.currentOutputFields,
+		FieldAliases:               extractor.fieldAliases,
+		Commands:                   extractor.commands,
+		Joins:                      extractor.joins,
+		Subsearches:                extractor.subsearches,
+		Errors:                     allErrors,
+		authoritativeCommandError:  nativeStream.authoritativeCommandError,
 	}
 	return finalizeSPLDataflowResult(result, budget)
 }
