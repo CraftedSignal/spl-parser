@@ -7,7 +7,7 @@
   ],
   "evidence_files": {
     "semantic_boolean_conformance_test.go": "3161a7f82904581b20db62ebfd7deb0a9011a7db9c6b99663ececc3d4801cef4",
-    "README.md": "06ce0aef04613b313375e7f79d0f14d31d36496197ff440feba542888d80102b",
+    "README.md": "de2ac9f0200fbdb8577d10deb91e9eb15409fb7a8e894df4eed461c20f598741",
     "unknown_command_completeness_test.go": "2579096d2042dea182407b00eb210a96e93a7581f51f465ebfdaed41f35a922d",
     "limits_test.go": "7454c8623fe4bd1ec4526d68bedea990e95339b526d919cd447e5330ad452800",
     "PARSING_LIMITS.md": "dd4ee7b994272a27cc762157ac4c16cac134beef5b6842f85adb375a3e453029",
@@ -54,9 +54,11 @@
     "statistical_option_rejection_fact_test.go": "49f1d5c666a9d232d653048d73b388a533df68abe5277a63f03eda7adb1a349e",
     "stats_options.go": "e95febe92019f96b36aa0eed4188cf31748ed6b0048b0054e315c02438f67a36",
     "streamstats_options.go": "1c298adf0e720c2550d815d4fc3852e840c7eecec319e27fe2310066713219e4",
-    "statistical_option_diagnostics.go": "bd15e09d49ca037a83633690c5b8b8c8aef2dd57459e0fc3f66977881277b6c8",
+    "statistical_option_diagnostics.go": "8ef87aa9ed7fb3240a889c85d8a21802e525d72a4c8a4a64269753967a07ca49",
     "statistical_option_diagnostics_contract_test.go": "272d0a17ed533eb3a08573b062766097ea0994aa805f78546fab33b6b5256536",
-    "testdata/statistical_option_diagnostics_expectations.json": "47bee81c214aa25dc24ce73c913539aa7544648f9413ed9c31831e50fad4505b"
+    "testdata/statistical_option_diagnostics_expectations.json": "47bee81c214aa25dc24ce73c913539aa7544648f9413ed9c31831e50fad4505b",
+    "statistical_option_value_syntax_contract_test.go": "dd9c698e9a51d503362f431d220e1d4b865e544e003dc4ded3b05904fe60e420",
+    "testdata/statistical_option_value_syntax_expectations.json": "235b757cb0e52df158176cf173268b7d4ec9c9700e8dd5560ee40d0accf5a8d9"
   },
   "capabilities": [
     {
@@ -251,7 +253,7 @@
       "id": "spl.syntax-commands",
       "contract": "The grammar recognizes a broad command surface while command source remains authoritative for unmodeled execution details. Rename-local unquoted middle-wildcard operands preserve complete authored pairs for asterisk-count validation when contiguous normalized tokens form nonempty ASCII word segments owned by the existing field-name vocabulary. Balanced wildcard output remains opaque with no concrete aliases or bindings. A separate bounded extension accepts grammar-owned ASCII-word subwords separated by single internal hyphens within the same contiguous normalized middle-wildcard operands, including the documented price-a*price-b pair. Sixteen independently expected authored count pairs zero through three preserve native mismatch diagnostics or opaque wildcard output; exact decoded/source/AS and owned-child checks retain no concrete wildcard aliases or bindings. This adds syntax/shape evidence only, without expansion, runtime, null/missing or backend-execution promotion. A bounded mstats grammar extension accepts span=<timespan> at clause boundaries around metric terms, WHERE and BY, including before WHERE and between WHERE and BY, plus span=auto and optional every=<timespan>. The options are kept out of WHERE predicates and the stage remains opaque without metric or time-window execution claims.",
       "declared_status": "partial",
-      "doc_ref": "README.md:271-288; README.md:284-297; README.md:416-440; README.md:528-547; README.md:488-496; README.md:737-758; mstats_span_options_test.go:TestMstatsSpanOptionsAtClauseBoundaries",
+      "doc_ref": "README.md:271-288; README.md:284-297; README.md:416-440; README.md:528-547; README.md:488-496; README.md:737-758; mstats_span_options_test.go:TestMstatsSpanOptionsAtClauseBoundaries; README.md:737-766",
       "evidence": [
         {
           "path": "unknown_command_completeness_test.go",
@@ -377,6 +379,11 @@
           "path": "statistical_option_diagnostics_contract_test.go",
           "symbol": "TestStatisticalOptionDiagnosticsOracle",
           "what_it_asserts": "Independent finite expectations cover every recognized native statistical Boolean-option family, accepted spellings, rejected values, authored option source, unsupported/non-Boolean/duplicate/placement and short-circuit controls, all four parse/analyze APIs, typed JSON, child-local ownership and semantic slice-copy ownership while retaining the legacy six-case rejection facts."
+        },
+        {
+          "path": "statistical_option_value_syntax_contract_test.go",
+          "symbol": "TestStatisticalOptionValueSyntaxOracle",
+          "what_it_asserts": "Fifty-five independently authored native option forms cover field-name, direct foreach template, quoted-string, number and grammar-owned time-span shapes across all twelve recognized Boolean-option families and all four public extraction/semantic APIs. Existing Kind/Command/Option/Value/Source facts are checked for every input before the additive ValueSyntax API boundary, then exact typed and JSON shape values are asserted."
         }
       ],
       "evidence_strength": [
