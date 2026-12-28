@@ -10,9 +10,10 @@ import (
 
 func TestExtractConditions_StatsAggregations(t *testing.T) {
 	tests := []struct {
-		name     string
-		query    string
-		expected []Aggregation
+		name              string
+		query             string
+		expected          []Aggregation
+		expectedArguments []*AggregationArgument
 	}{
 		{
 			name:     "default count column",
@@ -41,6 +42,9 @@ func TestExtractConditions_StatsAggregations(t *testing.T) {
 			name:     "expression argument",
 			query:    `index=main | stats count(eval(action="failure")) as failures by user`,
 			expected: []Aggregation{{Command: "stats", Function: "count", Column: "failures"}},
+			expectedArguments: []*AggregationArgument{{
+				Kind: AggregationArgumentCall, Function: "eval", ReferencedFields: []string{"action"}, Complete: true,
+			}},
 		},
 		{
 			name:     "eventstats",
@@ -92,6 +96,7 @@ func TestExtractConditions_StatsAggregations(t *testing.T) {
 				}
 				aggregation.StageID, aggregation.BindingID = "", ""
 				aggregation.PipeStage = 0
+				aggregation.Argument = nil
 				got[i] = aggregation
 			}
 			if len(got) == 0 {
@@ -99,6 +104,16 @@ func TestExtractConditions_StatsAggregations(t *testing.T) {
 			}
 			if !reflect.DeepEqual(got, tt.expected) {
 				t.Fatalf("aggregations = %+v, want %+v", result.Aggregations, tt.expected)
+			}
+			if tt.expectedArguments != nil {
+				if len(result.Aggregations) != len(tt.expectedArguments) {
+					t.Fatalf("argument count = %d, want %d", len(result.Aggregations), len(tt.expectedArguments))
+				}
+				for i, expected := range tt.expectedArguments {
+					if !reflect.DeepEqual(result.Aggregations[i].Argument, expected) {
+						t.Errorf("aggregation %d argument = %+v, want %+v", i, result.Aggregations[i].Argument, expected)
+					}
+				}
 			}
 		})
 	}

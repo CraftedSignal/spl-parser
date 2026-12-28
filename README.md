@@ -719,3 +719,17 @@ validation action, distinguishing a consumed selector from error recovery.
 ### Corpus inventory integrity
 
 The frozen `testdata/corpus.json` inventory records 201 source occurrences and runs both `ExtractConditions` and `AnalyzeQuery` for each. The source labels are retained as categories; individual upstream origins and revisions are unresolved, and validity is unresolved. The generated Sigma corpus is separate. CI retains full public results and checks inventory integrity using the pinned shared verifier. Diagnostics and incomplete expressions in root and owned child queries remain visible debt; an inventory pass does not establish strict consumption, independent correctness, or Splunk execution equivalence. The explicit `--gate strict` remains a release-readiness check and cannot pass while those gaps remain.
+
+### Native aggregation argument references
+
+For stats-like functions whose argument is not one plain field (including an
+expression such as `dc(eval(if(tag="a", tag, null())))`), extraction may expose
+an `Aggregation.Argument` with its native argument kind, outer function name,
+unique authored field references, and completeness. Field references come from
+native expression roles; function names and double-quoted literal contents are
+not fields, while single-quoted field operands are. Macros, subsearches, and
+unrecognized expression roles remain opaque and incomplete. Existing `Field`
+output for plain field arguments and the omitted argument on bare `count` remain
+unchanged. Semantic conversion deep-copies this fact, including its reference
+list. These authored references do not resolve input bindings, prove runtime
+expression behavior, or establish backend execution equivalence.
