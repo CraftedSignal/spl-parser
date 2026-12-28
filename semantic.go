@@ -9,20 +9,21 @@ import (
 // It resolves ANTLR/listener output into stable condition-bearing nodes so
 // callers do not need to understand parse-tree details or condition indexes.
 type SemanticQuery struct {
-	Dataflow                   *QueryDataflow      `json:"dataflow,omitempty"`
-	Aggregations               []Aggregation       `json:"aggregations,omitempty"`
-	ExpressionIncomplete       bool                `json:"expression_incomplete,omitempty"`
-	StatisticalOptionsRejected bool                `json:"statistical_options_rejected,omitempty"`
-	Conditions                 []Condition         `json:"conditions,omitempty"`
-	Expression                 *SemanticExpression `json:"expression,omitempty"`
-	GroupByFields              []string            `json:"group_by_fields,omitempty"`
-	ComputedFields             map[string]string   `json:"computed_fields,omitempty"`
-	FieldAliases               map[string]string   `json:"field_aliases,omitempty"`
-	Commands                   []string            `json:"commands,omitempty"`
-	Joins                      []SemanticJoin      `json:"joins,omitempty"`
-	Subsearches                []*SemanticQuery    `json:"subsearches,omitempty"`
-	Errors                     []string            `json:"errors,omitempty"`
-	Warnings                   []string            `json:"warnings,omitempty"`
+	Dataflow                     *QueryDataflow                `json:"dataflow,omitempty"`
+	Aggregations                 []Aggregation                 `json:"aggregations,omitempty"`
+	ExpressionIncomplete         bool                          `json:"expression_incomplete,omitempty"`
+	StatisticalOptionsRejected   bool                          `json:"statistical_options_rejected,omitempty"`
+	StatisticalOptionDiagnostics []StatisticalOptionDiagnostic `json:"statistical_option_diagnostics,omitempty"`
+	Conditions                   []Condition                   `json:"conditions,omitempty"`
+	Expression                   *SemanticExpression           `json:"expression,omitempty"`
+	GroupByFields                []string                      `json:"group_by_fields,omitempty"`
+	ComputedFields               map[string]string             `json:"computed_fields,omitempty"`
+	FieldAliases                 map[string]string             `json:"field_aliases,omitempty"`
+	Commands                     []string                      `json:"commands,omitempty"`
+	Joins                        []SemanticJoin                `json:"joins,omitempty"`
+	Subsearches                  []*SemanticQuery              `json:"subsearches,omitempty"`
+	Errors                       []string                      `json:"errors,omitempty"`
+	Warnings                     []string                      `json:"warnings,omitempty"`
 }
 
 // SemanticExpression preserves boolean grouping while pointing directly at
@@ -81,17 +82,18 @@ func semanticFromExtraction(result *ParseResult, budget *parseBudget) *SemanticQ
 
 	budget.reserveOutput(1)
 	semantic := &SemanticQuery{
-		Dataflow:                   cloneQueryDataflow(result.Dataflow, budget),
-		Aggregations:               cloneSemanticAggregations(result.Aggregations, budget),
-		ExpressionIncomplete:       result.ExpressionIncomplete,
-		StatisticalOptionsRejected: result.StatisticalOptionsRejected,
-		Conditions:                 cloneSemanticConditions(result.Conditions, budget),
-		GroupByFields:              cloneSemanticStrings(result.GroupByFields, budget),
-		ComputedFields:             cloneSemanticStringMap(result.ComputedFields, budget),
-		FieldAliases:               cloneSemanticStringMap(result.FieldAliases, budget),
-		Commands:                   cloneSemanticStrings(result.Commands, budget),
-		Errors:                     cloneSemanticStrings(result.Errors, budget),
-		Warnings:                   cloneSemanticStrings(result.Warnings, budget),
+		Dataflow:                     cloneQueryDataflow(result.Dataflow, budget),
+		Aggregations:                 cloneSemanticAggregations(result.Aggregations, budget),
+		ExpressionIncomplete:         result.ExpressionIncomplete,
+		StatisticalOptionsRejected:   result.StatisticalOptionsRejected,
+		StatisticalOptionDiagnostics: cloneStatisticalOptionDiagnostics(result.StatisticalOptionDiagnostics, budget),
+		Conditions:                   cloneSemanticConditions(result.Conditions, budget),
+		GroupByFields:                cloneSemanticStrings(result.GroupByFields, budget),
+		ComputedFields:               cloneSemanticStringMap(result.ComputedFields, budget),
+		FieldAliases:                 cloneSemanticStringMap(result.FieldAliases, budget),
+		Commands:                     cloneSemanticStrings(result.Commands, budget),
+		Errors:                       cloneSemanticStrings(result.Errors, budget),
+		Warnings:                     cloneSemanticStrings(result.Warnings, budget),
 	}
 	if len(result.Errors) == 0 {
 		semantic.Expression = semanticExpressionFromParseExpression(result.Expression, semantic.Conditions, budget)
