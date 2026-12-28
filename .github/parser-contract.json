@@ -7,7 +7,7 @@
   ],
   "evidence_files": {
     "semantic_boolean_conformance_test.go": "3161a7f82904581b20db62ebfd7deb0a9011a7db9c6b99663ececc3d4801cef4",
-    "README.md": "848591e4f4059d315a4d529e2412a11f228ff1fbe209bfb93384f0eec71b01e5",
+    "README.md": "1c85d088e1cbe77ddda4b138cc3696712c63eb94945bed1c8bfe23ff6d37ec02",
     "unknown_command_completeness_test.go": "2579096d2042dea182407b00eb210a96e93a7581f51f465ebfdaed41f35a922d",
     "limits_test.go": "7454c8623fe4bd1ec4526d68bedea990e95339b526d919cd447e5330ad452800",
     "PARSING_LIMITS.md": "dd4ee7b994272a27cc762157ac4c16cac134beef5b6842f85adb375a3e453029",
@@ -42,15 +42,16 @@
     "search_subsearch_expression_test.go": "604061bc625b3941b7775714703f253e4157ff6115c9b8a83963f221bd7cdb68",
     "empty_field_test.go": "d42489d8d0b36989e1cdf043ac138b647b08d074623acd645d24a3e98302f8ae",
     "expression.go": "1c20a6cae08bec185878a12fbe01c648019e73ac70329f21de5aaed20a44506b",
-    "extractor.go": "9502115bdedf4f173bcf72a0d9d2a4a7383aac72f5816a9b12d6f52f1ae6b797",
+    "extractor.go": "9088b558ade4ddfa4b729979529b972063d06d8d27478a55fc078fa90eb8c5c3",
     "multisearch_ownership_test.go": "3f01a5764432949d34914f6b9efd3c08d2e0cfb34fe0de3792fef5ac7d46262c",
     "appendcols_expression_test.go": "354ff55db87886ba6fdf97bd669e6468bcbe52948a44e62bda98e8d08bc38e23",
     "mstats_span_options_test.go": "ebc9169fc296abd3e9ad8182f6ddc81a97bb44c5d52b552324754fcaba95eb9b",
     "SPLParser.g4": "2272438e4a168e0dafba20ae24351045eeff76e148e30410fae825f9f475d851",
-    "semantic.go": "86baca3654da11860b1bd9c8b845995d010d888c48bd7f657e0b102c1d20e0a8",
+    "semantic.go": "83320e3959fe8db7b4e4560cc9c4b73ff534aaaf7f783e93f5ec8db473c2ce06",
     "aggregation_argument.go": "68a9d9021ed7a70a0e3814356adbfdc7ed648cd707be6ef9f7202b653aa385bc",
     "aggregation_argument_test.go": "d731c18683972050b5d1d6bf265834e69f323ba6a7fcc5d5bdf7471a934f0af2",
-    "aggregation_test.go": "00e538cf423dc709ededcdc5096344437bf5deb4d2706f4d56d74bb6f057713c"
+    "aggregation_test.go": "00e538cf423dc709ededcdc5096344437bf5deb4d2706f4d56d74bb6f057713c",
+    "statistical_option_rejection_fact_test.go": "49f1d5c666a9d232d653048d73b388a533df68abe5277a63f03eda7adb1a349e"
   },
   "capabilities": [
     {
@@ -224,6 +225,16 @@
           "path": "outputcsv_role_test.go",
           "symbol": "TestOutputcsvReviewOwnershipRegressions",
           "what_it_asserts": "Query-local recovery ownership retains independent child predicates and diagnostics across repeated dynamic output stages, preceding child stages and malformed sibling controls."
+        },
+        {
+          "path": "statistical_option_rejection_fact_test.go",
+          "symbol": "TestStatisticalOptionsRejectedFactAcrossPublicModels",
+          "what_it_asserts": "Independent finite accepted/rejected stats, eventstats and streamstats examples preserve the expected rejection fact, diagnostics, expression completeness and dataflow state across ExtractConditions, ExtractConditionsContext, AnalyzeQuery, AnalyzeQueryContext and typed JSON, including nested propagation."
+        },
+        {
+          "path": "statistical_option_rejection_fact_test.go",
+          "symbol": "TestStatisticalOptionsRejectedFactIgnoresFailuresOutsideOptionGate",
+          "what_it_asserts": "Canceled context, work-budget exhaustion and generic incomplete syntax remain false for the option-rejection fact."
         }
       ],
       "evidence_strength": [
