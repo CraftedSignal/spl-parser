@@ -33,6 +33,9 @@ func (e *conditionExtractor) validateStreamstatsOptions(options []IStreamstatsOp
 		switch name {
 		case "current", "global", "allnum", "reset_on_change":
 			valid = statsOptionBool(value)
+			if !valid {
+				appendStatisticalOptionDiagnostic(e, "streamstats", name, value, option)
+			}
 		case "window":
 			valid = statsOptionNonnegativeInteger(value)
 		case "time_window":

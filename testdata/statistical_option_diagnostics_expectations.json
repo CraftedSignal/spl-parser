@@ -1,0 +1,281 @@
+{
+  "accepted_values": [
+    "true",
+    "t",
+    "yes",
+    "1",
+    "false",
+    "f",
+    "no",
+    "0",
+    "TRUE",
+    "False",
+    "\"true\""
+  ],
+  "families": [
+    {
+      "name": "stats allnum",
+      "command": "stats",
+      "option": "allnum",
+      "template": "stats allnum={value} count by host",
+      "rejected_value": "maybe",
+      "source": "allnum=maybe"
+    },
+    {
+      "name": "stats dedup_splitvals",
+      "command": "stats",
+      "option": "dedup_splitvals",
+      "template": "stats count by host dedup_splitvals={value}",
+      "rejected_value": "maybe",
+      "source": "dedup_splitvals=maybe"
+    },
+    {
+      "name": "eventstats allnum",
+      "command": "eventstats",
+      "option": "allnum",
+      "template": "eventstats allnum={value} count by host",
+      "rejected_value": "maybe",
+      "source": "allnum=maybe"
+    },
+    {
+      "name": "streamstats current",
+      "command": "streamstats",
+      "option": "current",
+      "template": "streamstats current={value} count by host",
+      "rejected_value": "maybe",
+      "source": "current=maybe"
+    },
+    {
+      "name": "streamstats global",
+      "command": "streamstats",
+      "option": "global",
+      "template": "streamstats global={value} count by host",
+      "rejected_value": "maybe",
+      "source": "global=maybe"
+    },
+    {
+      "name": "streamstats allnum",
+      "command": "streamstats",
+      "option": "allnum",
+      "template": "streamstats allnum={value} count by host",
+      "rejected_value": "maybe",
+      "source": "allnum=maybe"
+    },
+    {
+      "name": "streamstats reset_on_change",
+      "command": "streamstats",
+      "option": "reset_on_change",
+      "template": "streamstats reset_on_change={value} count by host",
+      "rejected_value": "maybe",
+      "source": "reset_on_change=maybe"
+    },
+    {
+      "name": "top showcount",
+      "command": "top",
+      "option": "showcount",
+      "template": "top showcount={value} uri",
+      "rejected_value": "maybe",
+      "source": "showcount=maybe"
+    },
+    {
+      "name": "top showperc",
+      "command": "top",
+      "option": "showperc",
+      "template": "top showperc={value} uri",
+      "rejected_value": "maybe",
+      "source": "showperc=maybe"
+    },
+    {
+      "name": "top useother",
+      "command": "top",
+      "option": "useother",
+      "template": "top useother={value} uri",
+      "rejected_value": "maybe",
+      "source": "useother=maybe"
+    },
+    {
+      "name": "rare showcount",
+      "command": "rare",
+      "option": "showcount",
+      "template": "rare showcount={value} uri",
+      "rejected_value": "maybe",
+      "source": "showcount=maybe"
+    },
+    {
+      "name": "rare showperc",
+      "command": "rare",
+      "option": "showperc",
+      "template": "rare showperc={value} uri",
+      "rejected_value": "maybe",
+      "source": "showperc=maybe"
+    }
+  ],
+  "source_controls": [
+    {
+      "name": "Unicode-prefixed multiline source stops before stats; no diagnostic",
+      "query": "index=é | stats allnum =\n\"maybe\" count by host",
+      "records": []
+    },
+    {
+      "name": "ASCII multiline quoted option reaches stats Boolean checker",
+      "query": "index=main | stats allnum =\n\"maybe\" count by host",
+      "records": [
+        {
+          "kind": "boolean-value",
+          "command": "stats",
+          "option": "allnum",
+          "value": "maybe",
+          "source": "allnum =\n\"maybe\""
+        }
+      ]
+    },
+    {
+      "name": "Unquoted Unicode prefix stops before stats; no diagnostic",
+      "query": "index=雪　| stats allnum=maybe count by host",
+      "records": []
+    },
+    {
+      "name": "Quoted Chinese prefix and mapped option spaces reach Boolean checker",
+      "query": "index=\"雪\"　| stats allnum　=　\"maybe\" count by host",
+      "records": [
+        {
+          "kind": "boolean-value",
+          "command": "stats",
+          "option": "allnum",
+          "value": "maybe",
+          "source": "allnum　=　\"maybe\""
+        }
+      ]
+    },
+    {
+      "name": "Quoted Chinese option value and mapped spaces preserve authored source",
+      "query": "index=main | stats allnum　=　\"雪\" count by host",
+      "records": [
+        {
+          "kind": "boolean-value",
+          "command": "stats",
+          "option": "allnum",
+          "value": "雪",
+          "source": "allnum　=　\"雪\""
+        }
+      ]
+    }
+  ],
+  "no_record_controls": [
+    {
+      "name": "unknown stats option short-circuits later boolean",
+      "query": "index=main | stats madeup=1 allnum=maybe count by host"
+    },
+    {
+      "name": "unmodeled eventstats window short-circuits later boolean",
+      "query": "index=main | eventstats window=3 allnum=maybe count by host"
+    },
+    {
+      "name": "disallowed eventstats option",
+      "query": "index=main | eventstats dedup_splitvals=maybe count by host"
+    },
+    {
+      "name": "nonboolean streamstats window",
+      "query": "index=main | streamstats window=maybe count by host"
+    },
+    {
+      "name": "rare useother remains unmodeled",
+      "query": "index=main | rare useother=maybe uri"
+    },
+    {
+      "name": "stats boolean option in disallowed suffix position",
+      "query": "index=main | stats count by host allnum=maybe"
+    },
+    {
+      "name": "stats duplicate option rejection",
+      "query": "index=main | stats allnum=true allnum=false count by host"
+    }
+  ],
+  "legacy_cases": [
+    {
+      "name": "eventstats unknown window",
+      "query": "index=security | eventstats window=3 count by User",
+      "rejected": true,
+      "incomplete": true,
+      "errors": [
+        "invalid or unsupported eventstats option"
+      ],
+      "flow": false,
+      "nested": false,
+      "records": []
+    },
+    {
+      "name": "valid eventstats allnum",
+      "query": "index=security | eventstats allnum=true avg(bytes) AS n BY host",
+      "rejected": false,
+      "incomplete": false,
+      "errors": null,
+      "flow": true,
+      "nested": false,
+      "records": []
+    },
+    {
+      "name": "valid streamstats window",
+      "query": "index=security | streamstats window=3 count by User",
+      "rejected": false,
+      "incomplete": false,
+      "errors": null,
+      "flow": true,
+      "nested": false,
+      "records": []
+    },
+    {
+      "name": "rejected stats option",
+      "query": "search index=main | stats allnum=maybe avg(bytes) AS n BY host | where n>1",
+      "rejected": true,
+      "incomplete": true,
+      "errors": [
+        "invalid or unsupported stats option"
+      ],
+      "flow": false,
+      "nested": false,
+      "records": [
+        {
+          "kind": "boolean-value",
+          "command": "stats",
+          "option": "allnum",
+          "value": "maybe",
+          "source": "allnum=maybe"
+        }
+      ]
+    },
+    {
+      "name": "rejected streamstats option",
+      "query": "search index=main | streamstats window=maybe count | where host=\"after\"",
+      "rejected": true,
+      "incomplete": true,
+      "errors": [
+        "invalid or unsupported streamstats option"
+      ],
+      "flow": false,
+      "nested": false,
+      "records": []
+    },
+    {
+      "name": "nested rejected stats option",
+      "query": "search index=main | join host [ search index=other | stats allnum=maybe avg(bytes) AS n BY host ]",
+      "rejected": true,
+      "incomplete": true,
+      "errors": [
+        "invalid or unsupported stats option in subsearch"
+      ],
+      "flow": false,
+      "nested": true,
+      "records": [],
+      "child_records": [
+        {
+          "kind": "boolean-value",
+          "command": "stats",
+          "option": "allnum",
+          "value": "maybe",
+          "source": "allnum=maybe"
+        }
+      ]
+    }
+  ]
+}

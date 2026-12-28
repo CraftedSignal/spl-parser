@@ -45,7 +45,12 @@ func (e *conditionExtractor) validateStatsOptions(command string, options []IStr
 		switch name {
 		case "allnum":
 			optionBit = 1
-			valid = prefix && statsOptionBool(value)
+			if prefix {
+				valid = statsOptionBool(value)
+				if !valid {
+					appendStatisticalOptionDiagnostic(e, command, name, value, option)
+				}
+			}
 		case "partitions":
 			optionBit = 2
 			valid = command == "stats" && prefix && statsOptionNonnegativeInteger(value)
@@ -54,7 +59,12 @@ func (e *conditionExtractor) validateStatsOptions(command string, options []IStr
 			valid = command == "stats" && prefix
 		case "dedup_splitvals":
 			optionBit = 8
-			valid = command == "stats" && suffix && statsOptionBool(value)
+			if command == "stats" && suffix {
+				valid = statsOptionBool(value)
+				if !valid {
+					appendStatisticalOptionDiagnostic(e, command, name, value, option)
+				}
+			}
 		}
 		if seen&optionBit != 0 {
 			valid = false

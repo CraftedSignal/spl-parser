@@ -742,3 +742,16 @@ checker rejected an option in that result or a propagated child result. The
 fact is preserved in typed JSON. A true value identifies this parser checker's
 rejection; false does not certify general syntax or vendor validity. It is
 independent of cancellation, resource limits, and generic parser diagnostics.
+
+`ParseResult.StatisticalOptionDiagnostics` and
+`SemanticQuery.StatisticalOptionDiagnostics` optionally retain typed
+`boolean-value` records when the existing native checker rejects a recognized
+Boolean option value: `stats` allnum/dedup_splitvals, `eventstats` allnum,
+`streamstats` current/global/allnum/reset_on_change, `top` showcount/showperc/
+useother, and `rare` showcount/showperc. Each record includes the lowercase
+command and option, the checker's decoded value, and the exact authored option
+text. Records stay with their owning query, including subsearch children, and
+semantic conversion copies the slice. Other rejection reasons, unmodeled
+options, options not reached after an earlier failure, and valid values do not
+produce these records. An absent record does not certify validity or general
+vendor behavior; the aggregate rejection fact above keeps its existing scope.

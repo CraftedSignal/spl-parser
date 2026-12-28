@@ -7,7 +7,7 @@
   ],
   "evidence_files": {
     "semantic_boolean_conformance_test.go": "3161a7f82904581b20db62ebfd7deb0a9011a7db9c6b99663ececc3d4801cef4",
-    "README.md": "1c85d088e1cbe77ddda4b138cc3696712c63eb94945bed1c8bfe23ff6d37ec02",
+    "README.md": "06ce0aef04613b313375e7f79d0f14d31d36496197ff440feba542888d80102b",
     "unknown_command_completeness_test.go": "2579096d2042dea182407b00eb210a96e93a7581f51f465ebfdaed41f35a922d",
     "limits_test.go": "7454c8623fe4bd1ec4526d68bedea990e95339b526d919cd447e5330ad452800",
     "PARSING_LIMITS.md": "dd4ee7b994272a27cc762157ac4c16cac134beef5b6842f85adb375a3e453029",
@@ -42,16 +42,21 @@
     "search_subsearch_expression_test.go": "604061bc625b3941b7775714703f253e4157ff6115c9b8a83963f221bd7cdb68",
     "empty_field_test.go": "d42489d8d0b36989e1cdf043ac138b647b08d074623acd645d24a3e98302f8ae",
     "expression.go": "1c20a6cae08bec185878a12fbe01c648019e73ac70329f21de5aaed20a44506b",
-    "extractor.go": "9088b558ade4ddfa4b729979529b972063d06d8d27478a55fc078fa90eb8c5c3",
+    "extractor.go": "522b7da8b75e5f14aad2bc912e0e9891665d6bd094e9f9028e591e886ae833eb",
     "multisearch_ownership_test.go": "3f01a5764432949d34914f6b9efd3c08d2e0cfb34fe0de3792fef5ac7d46262c",
     "appendcols_expression_test.go": "354ff55db87886ba6fdf97bd669e6468bcbe52948a44e62bda98e8d08bc38e23",
     "mstats_span_options_test.go": "ebc9169fc296abd3e9ad8182f6ddc81a97bb44c5d52b552324754fcaba95eb9b",
     "SPLParser.g4": "2272438e4a168e0dafba20ae24351045eeff76e148e30410fae825f9f475d851",
-    "semantic.go": "83320e3959fe8db7b4e4560cc9c4b73ff534aaaf7f783e93f5ec8db473c2ce06",
+    "semantic.go": "1460daba083ea9fd756d4d022f9077e7f9ae0427fa9b57fb4dc24abb07a3223b",
     "aggregation_argument.go": "68a9d9021ed7a70a0e3814356adbfdc7ed648cd707be6ef9f7202b653aa385bc",
     "aggregation_argument_test.go": "d731c18683972050b5d1d6bf265834e69f323ba6a7fcc5d5bdf7471a934f0af2",
     "aggregation_test.go": "00e538cf423dc709ededcdc5096344437bf5deb4d2706f4d56d74bb6f057713c",
-    "statistical_option_rejection_fact_test.go": "49f1d5c666a9d232d653048d73b388a533df68abe5277a63f03eda7adb1a349e"
+    "statistical_option_rejection_fact_test.go": "49f1d5c666a9d232d653048d73b388a533df68abe5277a63f03eda7adb1a349e",
+    "stats_options.go": "e95febe92019f96b36aa0eed4188cf31748ed6b0048b0054e315c02438f67a36",
+    "streamstats_options.go": "1c298adf0e720c2550d815d4fc3852e840c7eecec319e27fe2310066713219e4",
+    "statistical_option_diagnostics.go": "bd15e09d49ca037a83633690c5b8b8c8aef2dd57459e0fc3f66977881277b6c8",
+    "statistical_option_diagnostics_contract_test.go": "272d0a17ed533eb3a08573b062766097ea0994aa805f78546fab33b6b5256536",
+    "testdata/statistical_option_diagnostics_expectations.json": "47bee81c214aa25dc24ce73c913539aa7544648f9413ed9c31831e50fad4505b"
   },
   "capabilities": [
     {
@@ -246,7 +251,7 @@
       "id": "spl.syntax-commands",
       "contract": "The grammar recognizes a broad command surface while command source remains authoritative for unmodeled execution details. Rename-local unquoted middle-wildcard operands preserve complete authored pairs for asterisk-count validation when contiguous normalized tokens form nonempty ASCII word segments owned by the existing field-name vocabulary. Balanced wildcard output remains opaque with no concrete aliases or bindings. A separate bounded extension accepts grammar-owned ASCII-word subwords separated by single internal hyphens within the same contiguous normalized middle-wildcard operands, including the documented price-a*price-b pair. Sixteen independently expected authored count pairs zero through three preserve native mismatch diagnostics or opaque wildcard output; exact decoded/source/AS and owned-child checks retain no concrete wildcard aliases or bindings. This adds syntax/shape evidence only, without expansion, runtime, null/missing or backend-execution promotion. A bounded mstats grammar extension accepts span=<timespan> at clause boundaries around metric terms, WHERE and BY, including before WHERE and between WHERE and BY, plus span=auto and optional every=<timespan>. The options are kept out of WHERE predicates and the stage remains opaque without metric or time-window execution claims.",
       "declared_status": "partial",
-      "doc_ref": "README.md:271-288; README.md:284-297; README.md:416-440; README.md:528-547; README.md:488-496; mstats_span_options_test.go:TestMstatsSpanOptionsAtClauseBoundaries",
+      "doc_ref": "README.md:271-288; README.md:284-297; README.md:416-440; README.md:528-547; README.md:488-496; README.md:737-758; mstats_span_options_test.go:TestMstatsSpanOptionsAtClauseBoundaries",
       "evidence": [
         {
           "path": "unknown_command_completeness_test.go",
@@ -367,6 +372,11 @@
           "path": "mstats_span_options_test.go",
           "symbol": "TestMstatsSpanOptionsAtClauseBoundaries",
           "what_it_asserts": "The official mstats span forms before WHERE, between WHERE and BY, after BY, and span=auto retain the authored opaque stage across ExtractConditions, AnalyzeQuery and ClassifyPipelineStages; documented WHERE predicates remain conditions and span/every do not leak as predicates or unresolved field references. No aggregation, downsampling or time-window execution is asserted."
+        },
+        {
+          "path": "statistical_option_diagnostics_contract_test.go",
+          "symbol": "TestStatisticalOptionDiagnosticsOracle",
+          "what_it_asserts": "Independent finite expectations cover every recognized native statistical Boolean-option family, accepted spellings, rejected values, authored option source, unsupported/non-Boolean/duplicate/placement and short-circuit controls, all four parse/analyze APIs, typed JSON, child-local ownership and semantic slice-copy ownership while retaining the legacy six-case rejection facts."
         }
       ],
       "evidence_strength": [
