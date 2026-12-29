@@ -58,7 +58,8 @@
     "statistical_option_diagnostics_contract_test.go": "272d0a17ed533eb3a08573b062766097ea0994aa805f78546fab33b6b5256536",
     "testdata/statistical_option_diagnostics_expectations.json": "47bee81c214aa25dc24ce73c913539aa7544648f9413ed9c31831e50fad4505b",
     "statistical_option_value_syntax_contract_test.go": "dd9c698e9a51d503362f431d220e1d4b865e544e003dc4ded3b05904fe60e420",
-    "testdata/statistical_option_value_syntax_expectations.json": "235b757cb0e52df158176cf173268b7d4ec9c9700e8dd5560ee40d0accf5a8d9"
+    "testdata/statistical_option_value_syntax_expectations.json": "235b757cb0e52df158176cf173268b7d4ec9c9700e8dd5560ee40d0accf5a8d9",
+    "dataflow_row_count_test.go": "69156785519bf092ad309c19118f930f5bcff0e773531bc93e36caeb601da553"
   },
   "capabilities": [
     {
@@ -180,6 +181,16 @@
           "path": "outputcsv_role_test.go",
           "symbol": "TestOutputcsvReviewXMLAndChildScopes",
           "what_it_asserts": "Four public JSON views preserve opaque output scopes, generated _xml overwrite input identity and independently owned dynamic filename child output scopes."
+        },
+        {
+          "path": "dataflow_row_count_test.go",
+          "symbol": "TestNativeHeadRowCountLiteralFacts",
+          "what_it_asserts": "Native head direct unsigned-decimal tokens are retained verbatim on their own stage; options and expressions withhold the fact, and parse recovery keeps existing status."
+        },
+        {
+          "path": "dataflow_row_count_test.go",
+          "symbol": "TestNativeHeadRowCountLiteralNestedOwnership",
+          "what_it_asserts": "Outer and nested child head count facts remain attached to their own native query stages."
         }
       ],
       "evidence_strength": [
