@@ -34,15 +34,16 @@ type ScopeReference struct {
 }
 
 type DataflowStage struct {
-	ID            string           `json:"id"`
-	Pipeline      int              `json:"pipeline"`
-	PipeStage     int              `json:"pipe_stage"`
-	Command       string           `json:"command"`
-	Source        string           `json:"source"`
-	Effect        string           `json:"effect"`
-	Inputs        []ScopeReference `json:"inputs,omitempty"`
-	OutputScopeID string           `json:"output_scope_id"`
-	BindingIDs    []string         `json:"binding_ids,omitempty"`
+	ID              string           `json:"id"`
+	Pipeline        int              `json:"pipeline"`
+	PipeStage       int              `json:"pipe_stage"`
+	Command         string           `json:"command"`
+	Source          string           `json:"source"`
+	RowCountLiteral string           `json:"row_count_literal,omitempty"`
+	Effect          string           `json:"effect"`
+	Inputs          []ScopeReference `json:"inputs,omitempty"`
+	OutputScopeID   string           `json:"output_scope_id"`
+	BindingIDs      []string         `json:"binding_ids,omitempty"`
 }
 
 type FieldBinding struct {
@@ -559,6 +560,7 @@ func (b *splDataflowBuilder) build(tree antlr.Tree) (*QueryDataflow, []string) {
 			PipeStage: b.extractor.stageNumbers[ctx], Source: source,
 			Inputs: []ScopeReference{{ScopeID: input}},
 		}
+		stage.RowCountLiteral = splDirectHeadRowCountLiteral(ctx.HeadCommand())
 		b.stageCommand(ctx, &stage)
 		if ctx.FromCommand() != nil || cachedMakeresults(ctx) != nil {
 			// FROM is a generating command. It starts a new relation and must
@@ -596,6 +598,25 @@ func (b *splDataflowBuilder) build(tree antlr.Tree) (*QueryDataflow, []string) {
 	}
 	b.flow.OutputScopeID = b.current
 	return b.flow, b.warnings
+}
+
+// splDirectHeadRowCountLiteral retains only the direct numeric token from the
+// simple head count form. Options and stopping expressions make the command's
+// row behavior more complex, so they do not produce this source fact.
+func splDirectHeadRowCountLiteral(ctx IHeadCommandContext) string {
+	if ctx == nil || ctx.NUMBER() == nil || len(ctx.AllHeadOption()) != 0 || ctx.Expression() != nil {
+		return ""
+	}
+	literal := ctx.NUMBER().GetText()
+	if literal == "" {
+		return ""
+	}
+	for i := 0; i < len(literal); i++ {
+		if literal[i] < '0' || literal[i] > '9' {
+			return ""
+		}
+	}
+	return literal
 }
 
 func (b *splDataflowBuilder) addStandaloneChildren(ctx *PipelineStageContext, stage *DataflowStage, input string) {
